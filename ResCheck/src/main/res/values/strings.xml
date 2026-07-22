@@ -48,6 +48,7 @@
     <string name="text_screen_unknown_caps">Undefined</string>
     <string name="screen_size">Screen size</string>
     <string name="menu_filter">Filter</string>
+    <string name="text_filter_hint">Filter specs&#8230;</string>
     <string name="text_nothing_found">No match for the filter</string>
     <string name="text_low_ram_device_yes">Yes</string>
     <string name="text_low_ram_device_no">No</string>

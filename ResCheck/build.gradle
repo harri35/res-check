@@ -1,10 +1,8 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.android.app)
+    alias(libs.plugins.compose.compiler)
 }
 
 apply plugin: 'checkstyle'
@@ -37,12 +35,14 @@ android {
     namespace 'com.harrikirik.rescheck'
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
+        compose = true
     }
 
-    kotlinOptions {
-        jvmTarget = libs.versions.jvmTarget.get()
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+        }
     }
 
     compileOptions {
@@ -76,17 +76,14 @@ android {
 
 	defaultConfig {
         compileSdk = libs.versions.android.sdk.compile.get().toInteger()
-        targetSdkVersion(libs.versions.android.sdk.target.get())
-        minSdkVersion(libs.versions.android.sdk.min.get())
+        targetSdkVersion(libs.versions.android.sdk.target.get().toInteger())
+        minSdkVersion(libs.versions.android.sdk.min.get().toInteger())
         applicationId "com.harrikirik.rescheck"
 
         signingConfig signingConfigs.defaultSigning
 
         versionCode project.ext.versionCode
         versionName project.ext.versionName
-
-        // Enabling multidex support.
-        multiDexEnabled true
 
         println "CONF: versionName is set to: " + versionName
         println "CONF: versionCode is set to: " + versionCode
@@ -153,16 +150,24 @@ tasks.register('checkstyle', Checkstyle) {
 build.mustRunAfter clean
 
 dependencies {
-    implementation libs.appcompat
-    implementation libs.recyclerview
-    implementation(variantOf(libs.stickyheadersrecyclerview) { artifactType("aar") })
-    implementation libs.leanback
+    implementation libs.androidx.appcompat
     implementation libs.timber
-    implementation libs.core.ktx
-    implementation libs.multidex
-    implementation libs.androidx.activity
-    implementation libs.androidx.activity.ktx
-    coreLibraryDesugaring libs.core.library.desugaring
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.activity.compose
+
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+    implementation libs.compose.tooling.preview
+    implementation libs.compose.material3
+    implementation libs.compose.icons.extended
+    implementation libs.androidx.tv.material
+    implementation libs.androidx.viewmodel.compose
+    implementation libs.androidx.lifecycle.runtime.compose
+
+    debugImplementation libs.compose.ui.tooling
+
+    coreLibraryDesugaring libs.desugaring
 }
 
 def initVersioning() {
