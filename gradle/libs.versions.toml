@@ -4,10 +4,10 @@ android-sdk-min = "21"
 android-sdk-target = "36"
 android-sdk-compile = "36"
 
-android-gradle-plugin = "8.9.1"
+android-gradle-plugin = "9.3.0"
 
-kotlin = "2.1.20"
-kotlin-ksp = "2.1.20-2.0.0" # This one needs a compatible ksp version code https://github.com/google/ksp/releases
+kotlin = "2.2.10"
+kotlin-ksp = "2.3.2" # This one needs a compatible ksp version code https://github.com/google/ksp/releases
 
 app-compat = '1.5.1'
 recycler-view = '1.2.1'
