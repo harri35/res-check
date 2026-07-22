@@ -9,9 +9,14 @@ import android.util.DisplayMetrics
 import android.view.View
 import android.view.WindowManager
 import com.harrikirik.rescheck.R
-import com.harrikirik.rescheck.dto.*
+import com.harrikirik.rescheck.dto.BaseInfoObject
+import com.harrikirik.rescheck.dto.CategorisedInfoItem
+import com.harrikirik.rescheck.dto.InfoCategory
+import com.harrikirik.rescheck.dto.InfoImageItem
+import com.harrikirik.rescheck.dto.InfoItem
 import timber.log.Timber
-import java.util.*
+import java.util.ArrayList
+import java.util.Arrays
 
 /**
  * Util class to get the actual device info

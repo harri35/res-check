@@ -16,11 +16,11 @@ import kotlinx.coroutines.flow.stateIn
 
 class SpecViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _fullInfo = MutableStateFlow<List<BaseInfoObject>>(emptyList())
+    private val fullInfo = MutableStateFlow<List<BaseInfoObject>>(emptyList())
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery
 
-    val filteredInfo: StateFlow<List<BaseInfoObject>> = combine(_fullInfo, _searchQuery) { info, query ->
+    val filteredInfo: StateFlow<List<BaseInfoObject>> = combine(fullInfo, _searchQuery) { info, query ->
         if (query.isEmpty()) {
             info
         } else {
@@ -39,7 +39,7 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshInfo() {
-        _fullInfo.value = InfoUtil.getFullInfo(getApplication())
+        fullInfo.value = InfoUtil.getFullInfo(getApplication())
     }
 
     fun onSearchQueryChanged(query: String) {
