@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <string name="app_name">ResCheck</string>
     <string name="menu_copy_to_clipboard">Copy to Clipboard</string>
     <string name="menu_share_with">Share with ..</string>
@@ -48,6 +47,7 @@
     <string name="text_screen_unknown_caps">Undefined</string>
     <string name="screen_size">Screen size</string>
     <string name="menu_filter">Filter</string>
+    <string name="text_filter_hint">Filter specs&#8230;</string>
     <string name="text_nothing_found">No match for the filter</string>
     <string name="text_low_ram_device_yes">Yes</string>
     <string name="text_low_ram_device_no">No</string>
@@ -75,5 +75,8 @@
     <string name="text_openg_gl_version">OpenGL version</string>
     <string name="text_opengl_es">"OpenGL ES %1$s"</string>
     <string name="menu_open_tv">Open TV view</string>
-
+    <string name="cd_close_search">Close search</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_copy_to_clipboard">Copy to clipboard</string>
+    <string name="cd_share">Share</string>
 </resources>

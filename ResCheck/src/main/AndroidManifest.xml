@@ -35,7 +35,6 @@
 
         <activity
             android:name="com.harrikirik.rescheck.activity.TvActivity"
-            android:theme="@style/Theme.Leanback"
             android:exported="true">
 
         <intent-filter>

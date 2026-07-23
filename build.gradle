@@ -1,17 +1,16 @@
 plugins {
-    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.app) apply false
     alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.parcelize) apply false
+    alias(libs.plugins.parcelize) apply false
     alias(libs.plugins.kotlin.kapt) apply false
-    alias(libs.plugins.kotlin.ksp) apply false
-    alias(libs.plugins.ktlint.gradle)
-    alias(libs.plugins.gradleVersions)
-    alias(libs.plugins.detekt)
+    alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 subprojects {
     // KTLint (Kotlin code style enforcer)
-    apply(plugin: libs.plugins.ktlint.gradle.get().pluginId)
+    apply(plugin: libs.plugins.ktlint.get().pluginId)
     ktlint {
         outputToConsole = true
     }
@@ -67,25 +66,4 @@ tasks.register('clean', Delete) {
     group = "Build"
     description = "Delete the build directory. Useful if you need to make a clean build."
     delete rootProject.layout.buildDirectory
-}
-
-// Don't show non stable updates for current stable versions
-def isNonStable = { String version ->
-    def stableKeyword = ["RELEASE", "FINAL", "GA"].any { keyword -> version.toUpperCase().contains(keyword) }
-    def regex = /^[0-9,.v-]+(-r)?$/
-    return !stableKeyword && !(version ==~ regex)
-}
-
-dependencyUpdates {
-    checkForGradleUpdate = true
-
-    resolutionStrategy {
-        componentSelection {
-            all {
-                if (isNonStable(candidate.version) && !isNonStable(currentVersion)) {
-                    reject("Release candidate")
-                }
-            }
-        }
-    }
 }
