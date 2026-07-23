@@ -35,6 +35,12 @@ import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.dto.InfoCategory
 import com.harrikirik.rescheck.dto.InfoImageItem
 import com.harrikirik.rescheck.dto.InfoItem
+import com.harrikirik.rescheck.ui.theme.Accent
+import com.harrikirik.rescheck.ui.theme.Accent70
+import com.harrikirik.rescheck.ui.theme.Background1
+import com.harrikirik.rescheck.ui.theme.Background2
+import com.harrikirik.rescheck.ui.theme.DividerLow
+import java.util.Locale
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -45,7 +51,7 @@ fun TvSpecScreen(viewModel: SpecViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF303030))
+                .background(Background1)
                 .padding(horizontal = 48.dp, vertical = 27.dp)
         ) {
             if (infoItems.isEmpty()) {
@@ -79,12 +85,12 @@ fun TvCategoryHeader(category: InfoCategory) {
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         colors = SurfaceDefaults.colors(
-            containerColor = Color(0xFF52667C),
-            contentColor = Color.White
+            containerColor = Background2,
+            contentColor = Accent
         )
     ) {
         Text(
-            text = category.name.uppercase(),
+            text = category.name.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(16.dp),
             fontWeight = FontWeight.Bold
@@ -100,16 +106,16 @@ fun TvSpecItem(item: InfoItem) {
         modifier = Modifier.fillMaxWidth(),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color.White.copy(alpha = 0.1f),
-            contentColor = Color.White,
-            focusedContentColor = Color.White
+            focusedContainerColor = DividerLow,
+            contentColor = Accent,
+            focusedContentColor = Accent
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = item.key.uppercase(),
+                text = item.key.uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.7f)
+                color = Accent70
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -131,23 +137,23 @@ fun TvSpecImageItem(item: InfoImageItem) {
         modifier = Modifier.fillMaxWidth(),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color.White.copy(alpha = 0.1f),
-            contentColor = Color.White,
-            focusedContentColor = Color.White
+            focusedContainerColor = DividerLow,
+            contentColor = Accent,
+            focusedContentColor = Accent
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = item.key.uppercase(),
+                text = item.key.uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.7f)
+                color = Accent70
             )
             Spacer(modifier = Modifier.height(4.dp))
             Image(
                 painter = painterResource(id = item.drawableId),
-                contentDescription = null,
+                contentDescription = item.key,
                 modifier = Modifier.size(48.dp),
-                colorFilter = ColorFilter.tint(Color.White)
+                colorFilter = ColorFilter.tint(Accent)
             )
         }
     }

@@ -110,6 +110,7 @@ object InfoUtil {
 
     private fun getBuildVersionName(): String = if (TextUtils.equals(Build.VERSION.CODENAME, "REL")) Build.VERSION.RELEASE else Build.VERSION.CODENAME
 
+    @Suppress("CyclomaticComplexMethod")
     private fun getAndroidVersionName(context: Context): String {
         val versionInt = Build.VERSION.SDK_INT
         var versionName: String? = null
@@ -180,6 +181,7 @@ object InfoUtil {
         return items
     }
 
+    @Suppress("LongMethod")
     private fun getScreenInfo(context: Context): ArrayList<BaseInfoObject> {
         val conf = context.resources.configuration
 
@@ -261,6 +263,7 @@ object InfoUtil {
         return items
     }
 
+    @Suppress("MagicNumber")
     private fun getMemoryInfo(context: Context): ArrayList<BaseInfoObject> {
         val items = ArrayList<BaseInfoObject>()
         val cat = InfoCategory(context.getString(R.string.text_device_memory))
@@ -333,7 +336,9 @@ object InfoUtil {
 
     /**
      * Return the available memory size in bytes. <br></br>
-     * PS: This is usually the same as [.getMemoryClass] but may be also bigger is some cases, for example for rooted devices with custom builds or when android:largeHeap="true" is set in the Manifest<br></br>
+     * PS: This is usually the same as [.getMemoryClass] but may be also bigger is some cases,
+     * for example for rooted devices with custom builds or when android:largeHeap="true"
+     * is set in the Manifest<br></br>
      * PPS: Going over this will crash the app.
      */
     private val allowedMemory: Long
@@ -357,8 +362,10 @@ object InfoUtil {
     /**
      * Gives the device memory class, eg the max memory size in bytes that the app should use.<br></br>
      * PS: Should be equal or smaller than [.getAllowedMemory]<br></br>
-     * PPS: Going over this may or may not crash the app depending on the actual #getAllowedMemory() value. But it is strongly advised to stay under this limit.
+     * PPS: Going over this may or may not crash the app depending on the actual #getAllowedMemory() value.
+     * But it is strongly advised to stay under this limit.
      */
+    @Suppress("MagicNumber")
     private fun getMemoryClass(context: Context): Long {
         val defaultValue = 16L * 1024L * 1024L
 

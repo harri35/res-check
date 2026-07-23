@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,11 +48,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.dto.BaseInfoObject
 import com.harrikirik.rescheck.dto.InfoCategory
 import com.harrikirik.rescheck.dto.InfoImageItem
 import com.harrikirik.rescheck.dto.InfoItem
+import com.harrikirik.rescheck.ui.theme.Accent
+import com.harrikirik.rescheck.ui.theme.Accent70
+import com.harrikirik.rescheck.ui.theme.DividerLow
 import com.harrikirik.rescheck.util.Util
+import java.util.Locale
 
+@Suppress("LongMethod")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SpecScreen(viewModel: SpecViewModel) {
@@ -80,7 +87,10 @@ fun SpecScreen(viewModel: SpecViewModel) {
                                     viewModel.onSearchQueryChanged("")
                                     isSearchActive = false
                                 }) {
-                                    Icon(Icons.Default.Close, contentDescription = null)
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.cd_close_search)
+                                    )
                                 }
                             },
                             singleLine = true
@@ -92,18 +102,27 @@ fun SpecScreen(viewModel: SpecViewModel) {
                 actions = {
                     if (!isSearchActive) {
                         IconButton(onClick = { isSearchActive = true }) {
-                            Icon(Icons.Default.Search, contentDescription = null)
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.cd_search)
+                            )
                         }
                     }
                     IconButton(onClick = {
                         Util.copyToClipboard(context, viewModel.getFullInfoString(), true)
                     }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.cd_copy_to_clipboard)
+                        )
                     }
                     IconButton(onClick = {
                         Util.shareText(context, context.getString(R.string.title_share_with), viewModel.getFullInfoString())
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(R.string.cd_share)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -114,22 +133,30 @@ fun SpecScreen(viewModel: SpecViewModel) {
             )
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues)) {
-            if (filteredInfo.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.text_nothing_found),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(filteredInfo) { item ->
-                        when (item) {
-                            is InfoCategory -> CategoryHeader(item)
-                            is InfoItem -> SpecItem(item)
-                            is InfoImageItem -> SpecImageItem(item)
-                        }
+        Content(paddingValues, filteredInfo)
+    }
+}
+
+@Composable
+private fun Content(
+    paddingValues: PaddingValues,
+    filteredInfo: List<BaseInfoObject>
+) {
+    Box(modifier = Modifier.padding(paddingValues)) {
+        if (filteredInfo.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.text_nothing_found),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(filteredInfo) { item ->
+                    when (item) {
+                        is InfoCategory -> CategoryHeader(item)
+                        is InfoItem -> SpecItem(item)
+                        is InfoImageItem -> SpecImageItem(item)
                     }
                 }
             }
@@ -146,9 +173,9 @@ fun CategoryHeader(category: InfoCategory) {
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Text(
-            text = category.name.uppercase(),
+            text = category.name.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White
+            color = Accent
         )
     }
 }
@@ -167,9 +194,9 @@ fun SpecItem(item: InfoItem) {
             .padding(16.dp)
     ) {
         Text(
-            text = item.key.uppercase(),
+            text = item.key.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.7f)
+            color = Accent70
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -178,10 +205,10 @@ fun SpecItem(item: InfoItem) {
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             ),
-            color = Color.White
+            color = Accent
         )
     }
-    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+    HorizontalDivider(color = DividerLow)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -198,17 +225,17 @@ fun SpecImageItem(item: InfoImageItem) {
             .padding(16.dp)
     ) {
         Text(
-            text = item.key.uppercase(),
+            text = item.key.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.7f)
+            color = Accent70
         )
         Spacer(modifier = Modifier.height(4.dp))
         Image(
             painter = painterResource(id = item.drawableId),
             contentDescription = null,
             modifier = Modifier.size(35.dp),
-            colorFilter = ColorFilter.tint(Color.White)
+            colorFilter = ColorFilter.tint(Accent)
         )
     }
-    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+    HorizontalDivider(color = DividerLow)
 }

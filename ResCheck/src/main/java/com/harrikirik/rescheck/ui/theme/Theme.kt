@@ -1,7 +1,6 @@
 package com.harrikirik.rescheck.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ private val DarkColorScheme = darkColorScheme(
 
 @Composable
 fun ResCheckTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = DarkColorScheme // The app is dark by design

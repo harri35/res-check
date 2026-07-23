@@ -1,7 +1,7 @@
 package com.harrikirik.rescheck.dto
 
 /**
- * Bae InfoItem class
+ * Base InfoItem class
  * Harri Kirik, harri35@gmail.com
  */
 open class InfoItem(val key: String, val value: String?, override var category: InfoCategory?) :
