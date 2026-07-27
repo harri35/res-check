@@ -111,6 +111,6 @@
     <string name="text_yes">Jah</string>
     <string name="text_no">Ei</string>
     <string name="text_supported_modes">Toetatud režiimid</string>
-    <string name="text_n_a">Pudub</string>
+    <string name="text_n_a">Puudub</string>
     <string name="text_physical_dpi_x_y">Füüsiline DPI (X/Y)</string>
 </resources>
