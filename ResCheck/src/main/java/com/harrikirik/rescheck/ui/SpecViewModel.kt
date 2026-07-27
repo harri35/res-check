@@ -38,13 +38,13 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
         refreshInfo()
     }
 
-    fun refreshInfo() {
-        fullInfo.value = InfoUtil.getFullInfo(getApplication())
+    fun refreshInfo(context: android.content.Context = getApplication()) {
+        fullInfo.value = InfoUtil.getFullInfo(context)
     }
 
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
 
-    fun getFullInfoString(): String = InfoUtil.getFullInfoString(getApplication())
+    fun getFullInfoString(context: android.content.Context = getApplication()): String = InfoUtil.getFullInfoString(context)
 }
