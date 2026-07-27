@@ -36,6 +36,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +72,12 @@ fun SpecScreen(viewModel: SpecViewModel) {
     val filteredInfo by viewModel.filteredInfo.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     var isSearchActive by remember { mutableStateOf(false) }
+
+    LaunchedEffect(configuration) {
+        viewModel.refreshInfo(context)
+    }
 
     Scaffold(
         topBar = {
@@ -114,7 +121,7 @@ fun SpecScreen(viewModel: SpecViewModel) {
                         }
                     }
                     IconButton(onClick = {
-                        Util.copyToClipboard(context, viewModel.getFullInfoString(), true)
+                        Util.copyToClipboard(context, viewModel.getFullInfoString(context), true)
                     }) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
@@ -122,7 +129,7 @@ fun SpecScreen(viewModel: SpecViewModel) {
                         )
                     }
                     IconButton(onClick = {
-                        Util.shareText(context, context.getString(R.string.title_share_with), viewModel.getFullInfoString())
+                        Util.shareText(context, context.getString(R.string.title_share_with), viewModel.getFullInfoString(context))
                     }) {
                         Icon(
                             imageVector = Icons.Default.Share,

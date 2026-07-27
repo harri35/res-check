@@ -21,8 +21,7 @@
         android:largeHeap="true"
         android:theme="@style/Theme.Rescheck"
         android:allowBackup="true"
-        android:banner="@drawable/banner1"
-        tools:targetApi="lollipop">
+        android:banner="@drawable/banner1">
         <activity
             android:name="com.harrikirik.rescheck.activity.MainActivity"
             android:exported="true">
