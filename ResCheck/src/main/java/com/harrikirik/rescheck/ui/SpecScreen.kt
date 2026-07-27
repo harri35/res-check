@@ -250,7 +250,7 @@ fun SpecDensityItem(item: InfoDensityItem) {
                     fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(modifier = Modifier.padding(8.dp))
+            Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = "${item.densityDpi} DPI",
                 style = MaterialTheme.typography.bodyLarge.copy(

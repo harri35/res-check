@@ -290,11 +290,28 @@ object InfoUtil {
         return items
     }
 
-    private fun getDisplayType(context: Context, display: Display): String = when {
-        display.displayId == Display.DEFAULT_DISPLAY -> context.getString(R.string.text_display_type_built_in)
-        display.flags and Display.FLAG_SECURE != 0 -> context.getString(R.string.text_display_type_external)
-        display.flags and Display.FLAG_PRESENTATION != 0 -> context.getString(R.string.text_display_type_external)
-        else -> context.getString(R.string.text_display_type_virtual)
+    private fun getDisplayType(context: Context, display: Display): String {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                val type = display.javaClass.getMethod("getType").invoke(display) as Int
+                return when (type) {
+                    1 -> context.getString(R.string.text_display_type_built_in) // TYPE_INTERNAL
+                    2 -> context.getString(R.string.text_display_type_external) // TYPE_EXTERNAL
+                    3 -> context.getString(R.string.text_display_type_wifi) // TYPE_WIFI
+                    4 -> context.getString(R.string.text_display_type_wifi) // TYPE_OVERLAY
+                    5 -> context.getString(R.string.text_display_type_virtual) // TYPE_VIRTUAL
+                    else -> context.getString(R.string.text_display_type_unknown)
+                }
+            } catch (_: Exception) {
+                // Fallback
+            }
+        }
+
+        return when {
+            display.displayId == Display.DEFAULT_DISPLAY -> context.getString(R.string.text_display_type_built_in)
+            display.flags and Display.FLAG_PRESENTATION != 0 -> context.getString(R.string.text_display_type_external)
+            else -> context.getString(R.string.text_display_type_virtual)
+        }
     }
 
     @Suppress("LongMethod")
@@ -311,7 +328,7 @@ object InfoUtil {
         addItem(
             items,
             context.getString(R.string.text_logical_size_dp),
-            context.getString(R.string.text_x_pixels, "${conf.screenWidthDp}x${conf.screenHeightDp}"),
+            context.getString(R.string.text_x_dpi, "${conf.screenWidthDp}x${conf.screenHeightDp}"),
             cat
         )
         addItem(

@@ -42,7 +42,6 @@
     <string name="text_density_bucket">Density bucket</string>
     <string name="text_physical_density_dpi">Physical density (dpi)</string>
     <string name="text_screen_density_value_dpi">Physical density (dpi)</string>
-    <string name="text_screen_density_value">Scale factor</string>
     <string name="text_scale_factor">Scale factor</string>
     <string name="text_screen_scaled_density">Font scale factor</string>
     <string name="text_font_scale_factor">Font scale factor</string>
@@ -114,5 +113,4 @@
     <string name="text_supported_modes">Supported modes</string>
     <string name="text_n_a">N/A</string>
     <string name="text_physical_dpi_x_y">Physical DPI (X/Y)</string>
-
 </resources>
