@@ -3,10 +3,12 @@ package com.harrikirik.rescheck.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -26,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.dto.BaseInfoObject
 import com.harrikirik.rescheck.dto.InfoCategory
+import com.harrikirik.rescheck.dto.InfoDensityItem
 import com.harrikirik.rescheck.dto.InfoImageItem
 import com.harrikirik.rescheck.dto.InfoItem
 import com.harrikirik.rescheck.ui.theme.Accent
@@ -155,6 +160,7 @@ private fun Content(
                 items(filteredInfo) { item ->
                     when (item) {
                         is InfoCategory -> CategoryHeader(item)
+                        is InfoDensityItem -> SpecDensityItem(item)
                         is InfoItem -> SpecItem(item)
                         is InfoImageItem -> SpecImageItem(item)
                     }
@@ -207,6 +213,53 @@ fun SpecItem(item: InfoItem) {
             ),
             color = Accent
         )
+    }
+    HorizontalDivider(color = DividerLow)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SpecDensityItem(item: InfoDensityItem) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { Util.copyToClipboard(context, item.toPrintableString(), true) },
+                onLongClick = { Util.shareText(context, context.getString(R.string.title_share_with), item.toPrintableString()) }
+            )
+            .padding(16.dp)
+    ) {
+        Text(
+            text = item.key.uppercase(Locale.ROOT),
+            style = MaterialTheme.typography.labelMedium,
+            color = Accent70
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = Color.Transparent,
+                modifier = Modifier.border(1.dp, Accent, RoundedCornerShape(4.dp))
+            ) {
+                Text(
+                    text = item.bucketName,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Accent,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(
+                text = "${item.densityDpi} DPI",
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = Accent
+            )
+        }
     }
     HorizontalDivider(color = DividerLow)
 }
