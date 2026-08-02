@@ -1,5 +1,7 @@
 package com.harrikirik.rescheck.ui
 
+import android.app.Activity
+import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,8 +35,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -45,15 +56,32 @@ import com.harrikirik.rescheck.ui.theme.Background2
 import com.harrikirik.rescheck.ui.theme.DividerLow
 import java.util.Locale
 
+@Suppress("LongMethod")
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvSpecScreen(viewModel: SpecViewModel) {
     val infoItems by viewModel.filteredInfo.collectAsState()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    var isDemoModeActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(configuration) {
         viewModel.refreshInfo(context)
+    }
+
+    val window = (context as? Activity)?.window
+    LaunchedEffect(isDemoModeActive) {
+        window?.let { w ->
+            val controller = WindowCompat.getInsetsController(w, w.decorView)
+            if (isDemoModeActive) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
     }
 
     MaterialTheme {
@@ -73,6 +101,26 @@ fun TvSpecScreen(viewModel: SpecViewModel) {
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedPadding(8.dp)
                 ) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                            Surface(
+                                onClick = { isDemoModeActive = true },
+                                modifier = Modifier.padding(bottom = 16.dp),
+                                colors = ClickableSurfaceDefaults.colors(
+                                    containerColor = Background2,
+                                    focusedContainerColor = Accent,
+                                    contentColor = Accent,
+                                    focusedContentColor = Background2
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(R.string.cd_demo_mode),
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                        }
+                    }
                     items(infoItems) { item ->
                         when (item) {
                             is InfoCategory -> TvCategoryHeader(item)
@@ -83,6 +131,10 @@ fun TvSpecScreen(viewModel: SpecViewModel) {
                 }
             }
         }
+    }
+
+    if (isDemoModeActive) {
+        DemoModeOverlay(specs = infoItems, onDismiss = { isDemoModeActive = false })
     }
 }
 

@@ -1,5 +1,7 @@
 package com.harrikirik.rescheck.ui
 
+import android.app.Activity
+import android.view.WindowManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +56,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.dto.BaseInfoObject
 import com.harrikirik.rescheck.dto.InfoCategory
@@ -74,9 +80,25 @@ fun SpecScreen(viewModel: SpecViewModel) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     var isSearchActive by remember { mutableStateOf(false) }
+    var isDemoModeActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(configuration) {
         viewModel.refreshInfo(context)
+    }
+
+    val window = (context as? Activity)?.window
+    LaunchedEffect(isDemoModeActive) {
+        window?.let { w ->
+            val controller = WindowCompat.getInsetsController(w, w.decorView)
+            if (isDemoModeActive) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
     }
 
     Scaffold(
@@ -136,6 +158,12 @@ fun SpecScreen(viewModel: SpecViewModel) {
                             contentDescription = stringResource(R.string.cd_share)
                         )
                     }
+                    IconButton(onClick = { isDemoModeActive = true }) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = stringResource(R.string.cd_demo_mode)
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -146,6 +174,10 @@ fun SpecScreen(viewModel: SpecViewModel) {
         }
     ) { paddingValues ->
         Content(paddingValues, filteredInfo)
+    }
+
+    if (isDemoModeActive) {
+        DemoModeOverlay(specs = filteredInfo, onDismiss = { isDemoModeActive = false })
     }
 }
 

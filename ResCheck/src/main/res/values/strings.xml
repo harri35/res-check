@@ -84,6 +84,7 @@
     <string name="cd_search">Search</string>
     <string name="cd_copy_to_clipboard">Copy to clipboard</string>
     <string name="cd_share">Share</string>
+    <string name="cd_demo_mode">Start demo mode</string>
     <string name="text_security_patch">Security patch level</string>
     <string name="text_kernel_version">Kernel version</string>
     <string name="text_hardware">Hardware</string>
