@@ -44,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +81,7 @@ fun SpecScreen(viewModel: SpecViewModel) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     var isSearchActive by remember { mutableStateOf(false) }
-    var isDemoModeActive by remember { mutableStateOf(false) }
+    var isDemoModeActive by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(configuration) {
         viewModel.refreshInfo(context)

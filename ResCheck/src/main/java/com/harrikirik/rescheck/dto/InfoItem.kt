@@ -4,7 +4,7 @@ package com.harrikirik.rescheck.dto
  * Base InfoItem class
  * Harri Kirik, harri35@gmail.com
  */
-open class InfoItem(val key: String, val value: String?, override var category: InfoCategory?) :
+open class InfoItem(val key: String, val value: String?, override var category: InfoCategory?, val isPlaceholder: Boolean = false) :
     BaseInfoObject(),
     CategorisedInfoItem {
 

@@ -1,55 +1,121 @@
 package com.harrikirik.rescheck.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.harrikirik.rescheck.dto.BaseInfoObject
 import com.harrikirik.rescheck.dto.InfoItem
+import com.harrikirik.rescheck.ui.theme.Accent
+import com.harrikirik.rescheck.ui.theme.Accent70
+import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import kotlinx.coroutines.isActive
+import java.util.Locale
 import kotlin.random.Random
 
+private const val PIXELS_PER_ITEM = 180_000 // Density: 1 item per this many pixels
+private const val ITEM_RECYCLE_PADDING = 200f // Pixels outside screen before recycling
+private const val MIN_VELOCITY = 100f
+private const val MAX_VELOCITY = 150f
+
+@Immutable
+data class DriftingItemState(val id: Int, val x: Float, val y: Float, val vx: Float, val vy: Float, val item: InfoItem)
+
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun DemoModeOverlay(
     specs: List<BaseInfoObject>,
     onDismiss: () -> Unit
 ) {
-    // Collect all printable spec strings
-    val printableSpecs = remember(specs) {
-        specs.filterIsInstance<InfoItem>()
-            .mapNotNull { it.toPrintableString() }
-            .filter { it.isNotBlank() }
+    val infoItems = remember(specs) {
+        specs.filterIsInstance<InfoItem>().filter { !it.value.isNullOrBlank() && !it.isPlaceholder }
     }
 
-    if (printableSpecs.isEmpty()) {
+    if (infoItems.isEmpty()) {
         LaunchedEffect(Unit) { onDismiss() }
         return
     }
 
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
+    var nextItemIndex by remember { mutableIntStateOf(0) }
+    val activeItems = remember { mutableStateListOf<DriftingItemState>() }
 
     BackHandler(onBack = onDismiss)
+
+    // Animation loop
+    LaunchedEffect(screenSize) {
+        if (screenSize == IntSize.Zero) return@LaunchedEffect
+
+        // Initial population
+        val targetCount = (screenSize.width * screenSize.height / PIXELS_PER_ITEM).coerceIn(4, 20)
+        if (activeItems.isEmpty()) {
+            repeat(targetCount) {
+                activeItems.add(createRandomItem(screenSize, infoItems[nextItemIndex % infoItems.size], it, true))
+                nextItemIndex++
+            }
+        }
+
+        val startTime = System.nanoTime()
+        var lastTime = startTime
+
+        while (isActive) {
+            withFrameNanos { frameTime ->
+                val dt = (frameTime - lastTime) / 1_000_000_000f
+                lastTime = frameTime
+
+                for (i in activeItems.indices) {
+                    val current = activeItems[i]
+                    val nextX = current.x + current.vx * dt
+                    val nextY = current.y + current.vy * dt
+
+                    // Check if off screen
+                    val isOffScreen = nextX < -ITEM_RECYCLE_PADDING ||
+                        nextX > screenSize.width + ITEM_RECYCLE_PADDING ||
+                        nextY < -ITEM_RECYCLE_PADDING ||
+                        nextY > screenSize.height + ITEM_RECYCLE_PADDING
+
+                    if (isOffScreen) {
+                        activeItems[i] = createRandomItem(screenSize, infoItems[nextItemIndex % infoItems.size], current.id, false)
+                        nextItemIndex++
+                    } else {
+                        activeItems[i] = current.copy(x = nextX, y = nextY)
+                    }
+                }
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -69,69 +135,121 @@ fun DemoModeOverlay(
                 true
             }
     ) {
-        if (screenSize != IntSize.Zero) {
-            // Show a few drifting items
-            val itemCount = 8
-            repeat(itemCount) { index ->
+        activeItems.forEach { state ->
+            key(state.id) {
                 DriftingSpecItem(
-                    text = printableSpecs[Random.nextInt(printableSpecs.size)],
-                    containerSize = screenSize,
-                    seed = index
+                    state = state
                 )
             }
         }
     }
 }
 
+@Suppress("LongMethod", "CyclomaticComplexMethod", "MagicNumber")
+private fun createRandomItem(screenSize: IntSize, item: InfoItem, id: Int, randomStart: Boolean): DriftingItemState {
+    val random = Random(System.nanoTime() + id)
+    val edge = if (randomStart) -1 else random.nextInt(4) // 0: Top, 1: Bottom, 2: Left, 3: Right
+
+    val x: Float
+    val y: Float
+    val vx: Float
+    val vy: Float
+
+    val speed = random.nextFloat() * (MAX_VELOCITY - MIN_VELOCITY) + MIN_VELOCITY
+
+    if (randomStart) {
+        x = random.nextFloat() * screenSize.width
+        y = random.nextFloat() * screenSize.height
+        vx = (random.nextFloat() - 0.5f) * speed * 2
+        vy = (random.nextFloat() - 0.5f) * speed * 2
+    } else {
+        when (edge) {
+            0 -> { // Top
+                x = random.nextFloat() * screenSize.width
+                y = -ITEM_RECYCLE_PADDING + 10f
+                vx = (random.nextFloat() - 0.5f) * speed
+                vy = speed
+            }
+            1 -> { // Bottom
+                x = random.nextFloat() * screenSize.width
+                y = screenSize.height + ITEM_RECYCLE_PADDING - 10f
+                vx = (random.nextFloat() - 0.5f) * speed
+                vy = -speed
+            }
+            2 -> { // Left
+                x = -ITEM_RECYCLE_PADDING + 10f
+                y = random.nextFloat() * screenSize.height
+                vx = speed
+                vy = (random.nextFloat() - 0.5f) * speed
+            }
+            else -> { // Right
+                x = screenSize.width + ITEM_RECYCLE_PADDING - 10f
+                y = random.nextFloat() * screenSize.height
+                vx = -speed
+                vy = (random.nextFloat() - 0.5f) * speed
+            }
+        }
+    }
+
+    return DriftingItemState(id, x, y, vx, vy, item)
+}
+
 @Composable
 private fun DriftingSpecItem(
-    text: String,
-    containerSize: IntSize,
-    seed: Int
+    state: DriftingItemState
 ) {
-    val random = remember(seed) { Random(seed + System.currentTimeMillis().toInt()) }
-
-    // Random start position
-    val startX = remember { random.nextFloat() * containerSize.width }
-    val startY = remember { random.nextFloat() * containerSize.height }
-
-    // Random velocities
-    val velocityX = remember { (random.nextFloat() - 0.5f) * 200f } // pixels per second
-    val velocityY = remember { (random.nextFloat() - 0.5f) * 200f }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "drifting_spec")
-
-    // Duration for a "cycle" - we'll use a large number to simulate continuous movement
-    val duration = 60000 // 60 seconds
-
-    val progress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(duration, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "progress"
-    )
-
-    // Calculate position with bounce logic
-    var x = startX + velocityX * (progress * duration / 1000f)
-    var y = startY + velocityY * (progress * duration / 1000f)
-
-    // Simple bounce-like wrap for now to keep it moving
-    val width = containerSize.width.toFloat()
-    val height = containerSize.height.toFloat()
-
-    x = (x % width + width) % width
-    y = (y % height + height) % height
-
-    Text(
-        text = text,
-        color = Color.White.copy(alpha = 0.7f),
-        fontSize = 14.sp,
+    val density = LocalDensity.current
+    Box(
         modifier = Modifier.offset(
-            x = with(LocalDensity.current) { x.toDp() },
-            y = with(LocalDensity.current) { y.toDp() }
+            x = with(density) { state.x.toDp() },
+            y = with(density) { state.y.toDp() }
         )
-    )
+    ) {
+        SpecCard(item = state.item)
+    }
+}
+
+@Suppress("MagicNumber")
+@Composable
+private fun SpecCard(item: InfoItem) {
+    ElevatedCard(
+        modifier = Modifier.widthIn(max = 240.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = item.value ?: "",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp
+                ),
+                color = Accent,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = item.key.uppercase(Locale.ROOT),
+                style = MaterialTheme.typography.labelSmall,
+                color = Accent70,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+@Suppress("UnusedPrivateMember")
+@Preview
+@Composable
+private fun SpecCardPreview() {
+    ResCheckTheme {
+        Box(modifier = Modifier.padding(20.dp)) {
+            SpecCard(
+                item = InfoItem("Model", "Pixel 8 Pro", null)
+            )
+        }
+    }
 }

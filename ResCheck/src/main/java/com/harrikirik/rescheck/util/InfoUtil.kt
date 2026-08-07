@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * Util class to get the actual device info
  * Harri Kirik, harri35@gmail.com
  */
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "TooManyFunctions")
 object InfoUtil {
     private val LOW_RAM_DEVICE_YES = R.string.text_low_ram_device_yes
     private val LOW_RAM_DEVICE_NO = R.string.text_low_ram_device_no
@@ -82,6 +82,7 @@ object InfoUtil {
         return items
     }
 
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     private fun getGeneralDeviceInfo(context: Context): ArrayList<BaseInfoObject> {
         val items = ArrayList<BaseInfoObject>()
         val cat = InfoCategory(context.getString(R.string.text_device_general_info))
@@ -101,11 +102,13 @@ object InfoUtil {
         addItem(items, context.getString(R.string.text_bootloader), Build.BOOTLOADER, cat)
 
         val radioVersion = Build.getRadioVersion()
+        val isRadioPlaceholder = radioVersion.isNullOrBlank()
         addItem(
             items,
             context.getString(R.string.text_radio_version),
-            if (radioVersion.isNullOrBlank()) context.getString(R.string.text_n_a) else radioVersion,
-            cat
+            if (isRadioPlaceholder) context.getString(R.string.text_n_a) else radioVersion,
+            cat,
+            isRadioPlaceholder
         )
 
         addItem(items, context.getString(R.string.text_kernel_version), System.getProperty("os.version"), cat)
@@ -183,6 +186,7 @@ object InfoUtil {
         }
     }
 
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     private fun getDisplayInfo(context: Context, display: Display): ArrayList<BaseInfoObject> {
         val metrics = DisplayMetrics()
         display.getMetrics(metrics)
@@ -198,7 +202,9 @@ object InfoUtil {
         val cat = InfoCategory(displayLabel)
         addItem(items, context.getString(R.string.text_display_id), display.displayId.toString(), cat)
         addItem(items, context.getString(R.string.text_display_name), display.name, cat)
-        addItem(items, context.getString(R.string.text_display_type), getDisplayType(context, display), cat)
+        val displayType = getDisplayType(context, display)
+        val displayTypeUnknown = context.getString(R.string.text_display_type_unknown)
+        addItem(items, context.getString(R.string.text_display_type), displayType, cat, displayType == displayTypeUnknown)
 
         addItem(
             items,
@@ -207,14 +213,15 @@ object InfoUtil {
             cat
         )
 
-        var orientation = context.getString(R.string.text_orientation_unknown)
+        val orientationUnknown = context.getString(R.string.text_orientation_unknown)
+        var orientation = orientationUnknown
         when (context.resources.configuration.orientation) {
             Configuration.ORIENTATION_LANDSCAPE -> orientation = context.getString(R.string.text_orientation_landscape)
             Configuration.ORIENTATION_PORTRAIT -> orientation = context.getString(R.string.text_orientation_portrait)
             Configuration.ORIENTATION_SQUARE -> orientation = context.getString(R.string.text_orientation_square)
             else -> {}
         }
-        addItem(items, context.getString(R.string.text_display_orientation), orientation, cat)
+        addItem(items, context.getString(R.string.text_display_orientation), orientation, cat, orientation == orientationUnknown)
 
         return items
     }
@@ -294,13 +301,14 @@ object InfoUtil {
         if (Build.VERSION.SDK_INT >= 34) {
             try {
                 val type = display.javaClass.getMethod("getType").invoke(display) as Int
+                val typeUnknown = context.getString(R.string.text_display_type_unknown)
                 return when (type) {
                     1 -> context.getString(R.string.text_display_type_built_in) // TYPE_INTERNAL
                     2 -> context.getString(R.string.text_display_type_external) // TYPE_EXTERNAL
                     3 -> context.getString(R.string.text_display_type_wifi) // TYPE_WIFI
                     4 -> context.getString(R.string.text_display_type_wifi) // TYPE_OVERLAY
                     5 -> context.getString(R.string.text_display_type_virtual) // TYPE_VIRTUAL
-                    else -> context.getString(R.string.text_display_type_unknown)
+                    else -> typeUnknown
                 }
             } catch (_: Exception) {
                 // Fallback
@@ -314,7 +322,7 @@ object InfoUtil {
         }
     }
 
-    @Suppress("LongMethod")
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     private fun getScreenInfo(context: Context): ArrayList<BaseInfoObject> {
         val conf = context.resources.configuration
 
@@ -339,39 +347,41 @@ object InfoUtil {
         )
 
         val bucketName = getDensityBucketName(metrics.densityDpi)
-        items.add(InfoDensityItem(context.getString(R.string.text_screen_density), metrics.densityDpi, bucketName, cat))
+        items.add(InfoDensityItem(context.getString(R.string.text_screen_density), metrics.densityDpi, bucketName, cat, bucketName == "UNKNOWN"))
 
         addItem(items, context.getString(R.string.text_scale_factor), metrics.density.toString(), cat)
         addItem(items, context.getString(R.string.text_font_scale_factor), metrics.scaledDensity.toString(), cat)
         addItem(items, context.getString(R.string.text_font_scale), conf.fontScale.toString(), cat)
 
         val screenSize = conf.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
-
+        val screenSizeUnknown = context.getString(R.string.text_screen_unknown_caps)
         val sizeValue = when (screenSize) {
             Configuration.SCREENLAYOUT_SIZE_NORMAL -> context.getString(R.string.text_screen_normal_caps)
             Configuration.SCREENLAYOUT_SIZE_SMALL -> context.getString(R.string.text_screen_small_caps)
             Configuration.SCREENLAYOUT_SIZE_LARGE -> context.getString(R.string.text_screen_large_caps)
             Configuration.SCREENLAYOUT_SIZE_XLARGE -> context.getString(R.string.text_screen_xlarge_caps)
-            else -> context.getString(R.string.text_screen_unknown_caps)
+            else -> screenSizeUnknown
         }
-        addItem(items, context.getString(R.string.screen_size), sizeValue, cat)
+        addItem(items, context.getString(R.string.screen_size), sizeValue, cat, sizeValue == screenSizeUnknown)
 
         val screenLength = conf.screenLayout and Configuration.SCREENLAYOUT_LONG_MASK
 
+        val screenLengthUnknown = context.getString(R.string.screen_length_unknown_caps)
         val lengthValue = when (screenLength) {
             Configuration.SCREENLAYOUT_LONG_YES -> context.getString(R.string.screen_length_long_caps)
             Configuration.SCREENLAYOUT_LONG_NO -> context.getString(R.string.screen_length_notlong_caps)
-            else -> context.getString(R.string.screen_length_unknown_caps)
+            else -> screenLengthUnknown
         }
-        addItem(items, context.getString(R.string.text_screen_length), lengthValue, cat)
+        addItem(items, context.getString(R.string.text_screen_length), lengthValue, cat, lengthValue == screenLengthUnknown)
 
-        var touchScreenValue = context.getString(R.string.touchscreen_unknown)
+        val touchScreenUnknown = context.getString(R.string.touchscreen_unknown)
+        var touchScreenValue = touchScreenUnknown
         if (conf.touchscreen == Configuration.TOUCHSCREEN_FINGER) {
             touchScreenValue = context.getString(R.string.touchscreen_finger)
         } else if (conf.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH) {
             touchScreenValue = context.getString(R.string.touchscreen_no_touch)
         }
-        addItem(items, context.getString(R.string.text_screen_touch_type), touchScreenValue, cat)
+        addItem(items, context.getString(R.string.text_screen_touch_type), touchScreenValue, cat, touchScreenValue == touchScreenUnknown)
 
         var layoutDirectionValue: String? = null
         if (conf.layoutDirection == View.LAYOUT_DIRECTION_LTR) {
@@ -469,8 +479,8 @@ object InfoUtil {
         return builder.toString()
     }
 
-    private fun addItem(items: ArrayList<BaseInfoObject>, key: String, value: String?, cat: InfoCategory) {
-        items.add(InfoItem(key, value, cat))
+    private fun addItem(items: ArrayList<BaseInfoObject>, key: String, value: String?, cat: InfoCategory, isPlaceholder: Boolean = false) {
+        items.add(InfoItem(key, value, cat, isPlaceholder))
     }
 
     private val allowedMemory: Long
