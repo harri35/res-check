@@ -203,7 +203,10 @@ private fun DetailValueCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .specDragSource(label = entry.key) { entry.toPrintablePair() },
+            .specDragSource(
+                label = entry.key,
+                dragTint = MaterialTheme.colorScheme.primaryContainer,
+            ) { entry.toPrintablePair() },
     ) {
         Column(
             modifier = Modifier.padding(20.dp),

@@ -23,6 +23,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -254,26 +257,39 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleFullscreenMode() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            return
-        }
         val nextFullscreen = !viewModel.uiState.value.isFullscreen
-        val request = if (nextFullscreen) {
-            Activity.FULLSCREEN_MODE_REQUEST_ENTER
-        } else {
-            Activity.FULLSCREEN_MODE_REQUEST_EXIT
-        }
-        requestFullscreenMode(
-            request,
-            object : OutcomeReceiver<Void, Throwable> {
-                override fun onResult(result: Void?) {
-                    viewModel.setFullscreen(nextFullscreen)
-                }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && isInMultiWindowMode) {
+            val request = if (nextFullscreen) {
+                Activity.FULLSCREEN_MODE_REQUEST_ENTER
+            } else {
+                Activity.FULLSCREEN_MODE_REQUEST_EXIT
+            }
+            requestFullscreenMode(
+                request,
+                object : OutcomeReceiver<Void, Throwable> {
+                    override fun onResult(result: Void?) {
+                        viewModel.setFullscreen(nextFullscreen)
+                    }
 
-                override fun onError(error: Throwable) {
-                    Timber.w(error, "Fullscreen mode request rejected")
-                }
-            },
-        )
+                    override fun onError(error: Throwable) {
+                        Timber.w(error, "Fullscreen mode request rejected, falling back to immersive bars")
+                        applyImmersiveFullscreen(nextFullscreen)
+                    }
+                },
+            )
+        } else {
+            applyImmersiveFullscreen(nextFullscreen)
+        }
+    }
+
+    private fun applyImmersiveFullscreen(enable: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (enable) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+        viewModel.setFullscreen(enable)
     }
 }

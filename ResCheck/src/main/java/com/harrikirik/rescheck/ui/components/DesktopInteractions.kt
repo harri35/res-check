@@ -8,8 +8,9 @@ import android.os.Build
 import android.view.View
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -18,15 +19,22 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -43,6 +51,10 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 
+private const val DEFAULT_DRAG_SHADOW_ARGB = 0xCC2B5B84L
+private const val DRAG_CORNER_RADIUS_PX = 24f
+
+@Immutable
 data class KeyboardShortcutHandlers(
     val onFocusSearch: () -> Unit,
     val onCopySelected: () -> Unit,
@@ -88,46 +100,68 @@ private fun handleCtrlShortcut(
     return action != null
 }
 
+@Composable
 fun Modifier.desktopPointerControls(
+    key: Any,
     onSecondaryClick: (Offset) -> Unit,
     onModifierPrimaryClick: (ctrlPressed: Boolean, shiftPressed: Boolean) -> Unit,
-): Modifier = this.pointerInput(onSecondaryClick, onModifierPrimaryClick) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent()
-            if (event.type == PointerEventType.Press) {
-                if (event.buttons.isSecondaryPressed) {
-                    val position = event.changes.firstOrNull()?.position ?: Offset.Zero
-                    onSecondaryClick(position)
-                } else if (event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isShiftPressed) {
-                    event.changes.forEach { it.consume() }
-                    onModifierPrimaryClick(
-                        event.keyboardModifiers.isCtrlPressed,
-                        event.keyboardModifiers.isShiftPressed,
-                    )
+): Modifier {
+    val currentSecondary by rememberUpdatedState(onSecondaryClick)
+    val currentModifierPrimary by rememberUpdatedState(onModifierPrimaryClick)
+    return this.pointerInput(key) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press) {
+                    if (event.buttons.isSecondaryPressed) {
+                        val position = event.changes.firstOrNull()?.position ?: Offset.Zero
+                        currentSecondary(position)
+                    } else if (event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isShiftPressed) {
+                        event.changes.forEach { it.consume() }
+                        currentModifierPrimary(
+                            event.keyboardModifiers.isCtrlPressed,
+                            event.keyboardModifiers.isShiftPressed,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-fun Modifier.specDragSource(label: String, textProvider: () -> String): Modifier =
-    this.dragAndDropSource { _ ->
-        val text = textProvider()
-        if (text.isBlank()) {
-            null
-        } else {
-            val dragFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                View.DRAG_FLAG_GLOBAL
-            } else {
-                0
-            }
-            DragAndDropTransferData(
-                clipData = ClipData.newPlainText(label, text),
-                flags = dragFlags,
+/**
+ * Uses the explicit drawDragDecoration overload so normal rendering and scrolling never allocate
+ * an offscreen CacheDraw GraphicsLayer (which also prevented live theme color updates).
+ */
+fun Modifier.specDragSource(
+    label: String,
+    dragTint: Color = Color(DEFAULT_DRAG_SHADOW_ARGB),
+    textProvider: () -> String,
+): Modifier =
+    this.dragAndDropSource(
+        drawDragDecoration = {
+            drawRoundRect(
+                color = dragTint,
+                cornerRadius = CornerRadius(DRAG_CORNER_RADIUS_PX, DRAG_CORNER_RADIUS_PX),
             )
-        }
-    }
+        },
+        transferData = { _ ->
+            val text = textProvider()
+            if (text.isBlank()) {
+                null
+            } else {
+                val dragFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    View.DRAG_FLAG_GLOBAL
+                } else {
+                    0
+                }
+                DragAndDropTransferData(
+                    clipData = ClipData.newPlainText(label, text),
+                    flags = dragFlags,
+                )
+            }
+        },
+    )
 
 @Composable
 fun rememberTextDropTarget(onTextDropped: (String) -> Unit): DragAndDropTarget =
@@ -162,10 +196,29 @@ fun horizontalResizePointerIcon(): PointerIcon =
         PointerIcon.Hand
     }
 
+@Immutable
+data class CardInteractionFlags(val isHovered: Boolean = false, val isFocused: Boolean = false)
+
 @Composable
-fun rememberHoverState(interactionSource: MutableInteractionSource): Boolean {
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    return isHovered
+fun rememberCardInteractionFlags(interactionSource: InteractionSource): State<CardInteractionFlags> {
+    val state = remember(interactionSource) { mutableStateOf(CardInteractionFlags()) }
+    LaunchedEffect(interactionSource) {
+        var hoverCount = 0
+        var focusCount = 0
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is HoverInteraction.Enter -> hoverCount++
+                is HoverInteraction.Exit -> hoverCount = (hoverCount - 1).coerceAtLeast(0)
+                is FocusInteraction.Focus -> focusCount++
+                is FocusInteraction.Unfocus -> focusCount = (focusCount - 1).coerceAtLeast(0)
+            }
+            val next = CardInteractionFlags(isHovered = hoverCount > 0, isFocused = focusCount > 0)
+            if (state.value != next) {
+                state.value = next
+            }
+        }
+    }
+    return state
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

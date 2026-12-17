@@ -12,7 +12,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Lightweight, mouse/trackpad-friendly vertical scrollbar rendered while scrolling or hovering.
+ * Scroll position is read inside the draw phase to avoid per-frame recompositions during flings.
  */
 @Composable
 fun AdaptiveVerticalScrollbar(
@@ -29,31 +32,37 @@ fun AdaptiveVerticalScrollbar(
     isHovered: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val metrics = computeScrollMetrics(scrollableState) ?: return
-    val showBar = scrollableState.isScrollInProgress || isHovered
+    val isScrolling by remember(scrollableState) {
+        derivedStateOf { scrollableState.isScrollInProgress }
+    }
     val alpha by animateFloatAsState(
-        targetValue = if (showBar) ACTIVE_ALPHA else IDLE_ALPHA,
+        targetValue = if (isScrolling || isHovered) ACTIVE_ALPHA else IDLE_ALPHA,
         animationSpec = tween(durationMillis = FADE_DURATION_MS),
         label = "scrollbarAlpha",
     )
-    val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+    val baseColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Canvas(
         modifier = modifier
             .fillMaxHeight()
             .width(SCROLLBAR_AREA_WIDTH),
     ) {
+        val metrics = computeScrollMetrics(scrollableState) ?: return@Canvas
         val topPx = contentPadding.calculateTopPadding().toPx()
         val bottomPx = contentPadding.calculateBottomPadding().toPx()
-        val trackHeight = (size.height - topPx - bottomPx).coerceAtLeast(MIN_TRACK_PX)
-        val thumbHeight = (trackHeight * metrics.visibleFraction).coerceIn(MIN_THUMB_DP.toPx(), trackHeight)
+        val trackHeight = size.height - topPx - bottomPx
+        if (trackHeight <= MIN_TRACK_PX) {
+            return@Canvas
+        }
+        val minThumb = MIN_THUMB_DP.toPx().coerceAtMost(trackHeight)
+        val thumbHeight = (trackHeight * metrics.visibleFraction).coerceIn(minThumb, trackHeight)
         val availableTravel = (trackHeight - thumbHeight).coerceAtLeast(0f)
         val thumbTop = topPx + availableTravel * metrics.scrollFraction
         val thumbWidth = THUMB_WIDTH.toPx()
         val xOffset = (size.width - thumbWidth) / 2f
 
         drawRoundRect(
-            color = thumbColor,
+            color = baseColor.copy(alpha = alpha),
             topLeft = Offset(xOffset, thumbTop),
             size = Size(thumbWidth, thumbHeight),
             cornerRadius = CornerRadius(thumbWidth / 2f, thumbWidth / 2f),

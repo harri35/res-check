@@ -3,16 +3,15 @@
 package com.harrikirik.rescheck.ui.components
 
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,12 +55,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -94,6 +96,7 @@ import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.SpecValueTextStyle
 
+@Immutable
 data class SpecListCallbacks(
     val onSearchQueryChanged: (String) -> Unit,
     val onSearchActiveChanged: (Boolean) -> Unit,
@@ -114,8 +117,12 @@ data class SpecListCallbacks(
     val onRefresh: () -> Unit,
 )
 
+@Immutable
 private sealed interface ListRow {
+    @Immutable
     data class Header(val title: String) : ListRow
+
+    @Immutable
     data class Spec(val entry: SpecEntry) : ListRow
 }
 
@@ -143,49 +150,59 @@ fun SpecListPane(
         uiState.selectedCategory == SpecCategoryType.ALL &&
         uiState.searchQuery.isBlank()
 
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            Column {
-                SpecTopBar(
-                    uiState = uiState,
-                    isCompactWidth = isCompactWidth,
-                    isSearchActive = isSearchActive,
-                    scrollBehavior = scrollBehavior,
-                    callbacks = callbacks,
-                )
-                if (isSearchActive || !isCompactWidth) {
-                    SpecSearchBarRow(
-                        query = uiState.searchQuery,
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val canUseGrid = maxWidth >= MIN_GRID_PANE_WIDTH
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                Column {
+                    SpecTopBar(
+                        uiState = uiState,
                         isCompactWidth = isCompactWidth,
-                        searchFocusRequester = searchFocusRequester,
-                        onQueryChanged = callbacks.onSearchQueryChanged,
-                        onCloseSearch = {
-                            callbacks.onSearchQueryChanged("")
-                            callbacks.onSearchActiveChanged(false)
-                        },
+                        canUseGrid = canUseGrid,
+                        isSearchActive = isSearchActive,
+                        scrollBehavior = scrollBehavior,
+                        callbacks = callbacks,
                     )
+                    if (isSearchActive || !isCompactWidth) {
+                        SpecSearchBarRow(
+                            query = uiState.searchQuery,
+                            isCompactWidth = isCompactWidth,
+                            searchFocusRequester = searchFocusRequester,
+                            onQueryChanged = callbacks.onSearchQueryChanged,
+                            onCloseSearch = {
+                                callbacks.onSearchQueryChanged("")
+                                callbacks.onSearchActiveChanged(false)
+                            },
+                        )
+                    }
                 }
-            }
-        },
-    ) { innerPadding ->
-        SpecListBody(
-            uiState = uiState,
-            selectedSpecId = selectedSpecId,
-            showHeroCard = showHeroCard,
-            innerPadding = innerPadding,
-            listState = listState,
-            gridState = gridState,
-            callbacks = callbacks,
-        )
+            },
+        ) { innerPadding ->
+            SpecListBody(
+                uiState = uiState,
+                selectedSpecId = selectedSpecId,
+                showHeroCard = showHeroCard,
+                isCompactWidth = isCompactWidth,
+                canUseGrid = canUseGrid,
+                innerPadding = innerPadding,
+                listState = listState,
+                gridState = gridState,
+                callbacks = callbacks,
+            )
+        }
     }
 }
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SpecTopBar(
     uiState: SpecUiState,
     isCompactWidth: Boolean,
+    canUseGrid: Boolean,
     isSearchActive: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
     callbacks: SpecListCallbacks,
@@ -214,6 +231,7 @@ private fun SpecTopBar(
             SpecPrimaryTopBarActions(
                 uiState = uiState,
                 isCompactWidth = isCompactWidth,
+                canUseGrid = canUseGrid,
                 isSearchActive = isSearchActive,
                 callbacks = callbacks,
             )
@@ -228,6 +246,7 @@ private fun SpecTopBar(
 private fun SpecPrimaryTopBarActions(
     uiState: SpecUiState,
     isCompactWidth: Boolean,
+    canUseGrid: Boolean,
     isSearchActive: Boolean,
     callbacks: SpecListCallbacks,
 ) {
@@ -244,10 +263,12 @@ private fun SpecPrimaryTopBarActions(
             }
         }
     }
-    LayoutToggleIconButton(
-        layoutMode = uiState.layoutMode,
-        onToggle = callbacks.onToggleLayoutMode,
-    )
+    if (canUseGrid) {
+        LayoutToggleIconButton(
+            layoutMode = uiState.layoutMode,
+            onToggle = callbacks.onToggleLayoutMode,
+        )
+    }
     if (isCompactWidth) {
         ResCheckTooltip(text = stringResource(R.string.action_copy_all)) {
             IconButton(
@@ -429,11 +450,9 @@ private fun OverflowDropdownItems(
         onDismiss()
         callbacks.onOpenNewWindow()
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-        FullscreenMenuItem(uiState.isFullscreen) {
-            onDismiss()
-            callbacks.onToggleFullscreen()
-        }
+    FullscreenMenuItem(uiState.isFullscreen) {
+        onDismiss()
+        callbacks.onToggleFullscreen()
     }
     OverflowActionItem(R.string.action_refresh, ResCheckIcons.Refresh) {
         onDismiss()
@@ -568,6 +587,8 @@ private fun SpecListBody(
     uiState: SpecUiState,
     selectedSpecId: String?,
     showHeroCard: Boolean,
+    isCompactWidth: Boolean,
+    canUseGrid: Boolean,
     innerPadding: PaddingValues,
     listState: LazyListState,
     gridState: LazyGridState,
@@ -581,6 +602,9 @@ private fun SpecListBody(
         bottom = innerPadding.calculateBottomPadding() + 16.dp,
     )
     val rows = remember(uiState.filteredEntries) { buildRows(uiState.filteredEntries) }
+    val latestUiState by rememberUpdatedState(uiState)
+    val resolveDragPayload = remember { { entry: SpecEntry -> dragPayloadFor(entry, latestUiState) } }
+    val effectiveMode = if (canUseGrid) uiState.layoutMode else SpecLayoutMode.LIST
 
     Box(
         modifier = Modifier
@@ -588,42 +612,39 @@ private fun SpecListBody(
             .consumeWindowInsets(innerPadding)
             .fitInside(WindowInsetsRulers.Ime.current),
     ) {
-        when {
-            rows.isEmpty() -> {
-                EmptySpecsPlaceholder(contentPadding = contentPadding)
-            }
-            uiState.layoutMode == SpecLayoutMode.LIST -> {
+        if (rows.isEmpty()) {
+            EmptySpecsPlaceholder(contentPadding = contentPadding)
+        } else {
+            if (effectiveMode == SpecLayoutMode.LIST) {
                 SpecLazyList(
                     rows = rows,
                     uiState = uiState,
                     selectedSpecId = selectedSpecId,
                     showHeroCard = showHeroCard,
+                    enableDragSource = !isCompactWidth,
                     contentPadding = contentPadding,
                     listState = listState,
+                    resolveDragPayload = resolveDragPayload,
                     callbacks = callbacks,
                 )
-                AdaptiveVerticalScrollbar(
-                    scrollableState = listState,
-                    contentPadding = innerPadding,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-            else -> {
+            } else {
                 SpecLazyGrid(
                     rows = rows,
                     uiState = uiState,
                     selectedSpecId = selectedSpecId,
                     showHeroCard = showHeroCard,
+                    enableDragSource = !isCompactWidth,
                     contentPadding = contentPadding,
                     gridState = gridState,
+                    resolveDragPayload = resolveDragPayload,
                     callbacks = callbacks,
                 )
-                AdaptiveVerticalScrollbar(
-                    scrollableState = gridState,
-                    contentPadding = innerPadding,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
             }
+            AdaptiveVerticalScrollbar(
+                scrollableState = if (effectiveMode == SpecLayoutMode.LIST) listState else gridState,
+                contentPadding = innerPadding,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }
@@ -651,10 +672,14 @@ private fun SpecLazyList(
     uiState: SpecUiState,
     selectedSpecId: String?,
     showHeroCard: Boolean,
+    enableDragSource: Boolean,
     contentPadding: PaddingValues,
     listState: LazyListState,
+    resolveDragPayload: (SpecEntry) -> String,
     callbacks: SpecListCallbacks,
 ) {
+    val selectedIds = uiState.selectedIds
+    val hasMultiSelection = selectedIds.isNotEmpty()
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -662,7 +687,7 @@ private fun SpecLazyList(
         modifier = Modifier.fillMaxSize(),
     ) {
         if (showHeroCard) {
-            item(key = "hero_summary") {
+            item(key = "hero_summary", contentType = "hero") {
                 HeroSummaryCard(entries = uiState.allEntries, snapshot = uiState.environmentSnapshot)
             }
         }
@@ -686,9 +711,11 @@ private fun SpecLazyList(
                 is ListRow.Spec -> SpecCardItem(
                     entry = row.entry,
                     isActiveDetail = row.entry.id == selectedSpecId,
-                    isMultiSelected = row.entry.id in uiState.selectedIds,
-                    hasMultiSelection = uiState.selectedIds.isNotEmpty(),
-                    dragPayloadProvider = { dragPayloadFor(row.entry, uiState) },
+                    isMultiSelected = row.entry.id in selectedIds,
+                    hasMultiSelection = hasMultiSelection,
+                    enableDragSource = enableDragSource,
+                    isGridItem = false,
+                    resolveDragPayload = resolveDragPayload,
                     callbacks = callbacks,
                 )
             }
@@ -703,10 +730,14 @@ private fun SpecLazyGrid(
     uiState: SpecUiState,
     selectedSpecId: String?,
     showHeroCard: Boolean,
+    enableDragSource: Boolean,
     contentPadding: PaddingValues,
     gridState: LazyGridState,
+    resolveDragPayload: (SpecEntry) -> String,
     callbacks: SpecListCallbacks,
 ) {
+    val selectedIds = uiState.selectedIds
+    val hasMultiSelection = selectedIds.isNotEmpty()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = GRID_COLUMN_MIN_WIDTH),
         state = gridState,
@@ -719,6 +750,7 @@ private fun SpecLazyGrid(
             item(
                 key = "hero_summary",
                 span = { GridItemSpan(maxLineSpan) },
+                contentType = "hero",
             ) {
                 HeroSummaryCard(entries = uiState.allEntries, snapshot = uiState.environmentSnapshot)
             }
@@ -749,9 +781,11 @@ private fun SpecLazyGrid(
                 is ListRow.Spec -> SpecCardItem(
                     entry = row.entry,
                     isActiveDetail = row.entry.id == selectedSpecId,
-                    isMultiSelected = row.entry.id in uiState.selectedIds,
-                    hasMultiSelection = uiState.selectedIds.isNotEmpty(),
-                    dragPayloadProvider = { dragPayloadFor(row.entry, uiState) },
+                    isMultiSelected = row.entry.id in selectedIds,
+                    hasMultiSelection = hasMultiSelection,
+                    enableDragSource = enableDragSource,
+                    isGridItem = true,
+                    resolveDragPayload = resolveDragPayload,
                     callbacks = callbacks,
                 )
             }
@@ -810,7 +844,7 @@ private fun SpecSectionHeader(title: String) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = SECTION_HEADER_SHAPE,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 2.dp)
@@ -826,33 +860,35 @@ private fun SpecSectionHeader(title: String) {
 }
 
 @Suppress("LongParameterList")
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SpecCardItem(
     entry: SpecEntry,
     isActiveDetail: Boolean,
     isMultiSelected: Boolean,
     hasMultiSelection: Boolean,
-    dragPayloadProvider: () -> String,
+    enableDragSource: Boolean,
+    isGridItem: Boolean,
+    resolveDragPayload: (SpecEntry) -> String,
     callbacks: SpecListCallbacks,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isHovered = rememberHoverState(interactionSource)
-    val isFocused by interactionSource.collectIsFocusedAsState()
+    val interactionFlags by rememberCardInteractionFlags(interactionSource)
     var contextMenuExpanded by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(DpOffset.Zero) }
-    val (containerColor, borderStroke) = rememberSpecCardVisuals(isMultiSelected, isActiveDetail, isHovered, isFocused)
-    val accessibilityModifier = Modifier.specCardAccessibility(entry, isMultiSelected, callbacks)
+    val dragTint = MaterialTheme.colorScheme.primaryContainer
+    val dragModifier = if (enableDragSource) {
+        Modifier.specDragSource(label = entry.key, dragTint = dragTint) { resolveDragPayload(entry) }
+    } else {
+        Modifier
+    }
 
     Box {
-        Surface(
-            color = containerColor,
-            shape = RoundedCornerShape(12.dp),
-            border = borderStroke,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .specCardSurfaceStyle(isMultiSelected, isActiveDetail, interactionFlags)
                 .pointerHoverIcon(PointerIcon.Hand)
-                .specDragSource(label = entry.key, textProvider = dragPayloadProvider)
+                .then(dragModifier)
                 .specCardPointerHandlers(
                     entry = entry,
                     hasMultiSelection = hasMultiSelection,
@@ -863,23 +899,45 @@ private fun SpecCardItem(
                         contextMenuExpanded = true
                     },
                 )
-                .then(accessibilityModifier),
+                .specCardAccessibility(entry, isMultiSelected, callbacks),
         ) {
             SpecCardRowContent(
                 entry = entry,
+                isGridItem = isGridItem,
                 onCopy = { callbacks.onCopyText(entry.toPrintablePair()) },
             )
         }
 
-        SpecItemContextMenu(
-            expanded = contextMenuExpanded,
-            offset = menuOffset,
-            entry = entry,
-            isSelected = isMultiSelected,
-            onDismiss = { contextMenuExpanded = false },
-            callbacks = callbacks,
-        )
+        if (contextMenuExpanded) {
+            SpecItemContextMenu(
+                expanded = true,
+                offset = menuOffset,
+                entry = entry,
+                isSelected = isMultiSelected,
+                onDismiss = { contextMenuExpanded = false },
+                callbacks = callbacks,
+            )
+        }
     }
+}
+
+@Composable
+private fun Modifier.specCardSurfaceStyle(
+    isMultiSelected: Boolean,
+    isActiveDetail: Boolean,
+    flags: CardInteractionFlags,
+): Modifier {
+    val containerColor = resolveSpecCardContainerColor(isMultiSelected, isActiveDetail, flags.isHovered)
+    val borderColor = resolveSpecCardBorderColor(flags.isFocused, isMultiSelected, isActiveDetail)
+    val borderWidth = when {
+        flags.isFocused -> 2.dp
+        isMultiSelected || isActiveDetail -> 1.5.dp
+        else -> 1.dp
+    }
+    return this
+        .clip(CARD_SHAPE)
+        .background(containerColor, CARD_SHAPE)
+        .border(borderWidth, borderColor, CARD_SHAPE)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -894,6 +952,7 @@ private fun Modifier.specCardPointerHandlers(
     val density = LocalDensity.current
     return this
         .desktopPointerControls(
+            key = entry.id,
             onSecondaryClick = { offset ->
                 with(density) { onContextMenu(DpOffset(offset.x.toDp(), offset.y.toDp())) }
             },
@@ -920,25 +979,27 @@ private fun Modifier.specCardPointerHandlers(
 }
 
 @Composable
-private fun rememberSpecCardVisuals(
+private fun resolveSpecCardContainerColor(
     isMultiSelected: Boolean,
     isActiveDetail: Boolean,
     isHovered: Boolean,
+): Color = when {
+    isMultiSelected -> MaterialTheme.colorScheme.tertiaryContainer
+    isActiveDetail -> MaterialTheme.colorScheme.primaryContainer
+    isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh
+    else -> MaterialTheme.colorScheme.surfaceContainerLow
+}
+
+@Composable
+private fun resolveSpecCardBorderColor(
     isFocused: Boolean,
-): Pair<Color, BorderStroke> {
-    val containerColor = when {
-        isMultiSelected -> MaterialTheme.colorScheme.tertiaryContainer
-        isActiveDetail -> MaterialTheme.colorScheme.primaryContainer
-        isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val borderStroke = when {
-        isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isMultiSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary)
-        isActiveDetail -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    }
-    return containerColor to borderStroke
+    isMultiSelected: Boolean,
+    isActiveDetail: Boolean,
+): Color = when {
+    isFocused -> MaterialTheme.colorScheme.primary
+    isMultiSelected -> MaterialTheme.colorScheme.tertiary
+    isActiveDetail -> MaterialTheme.colorScheme.primary
+    else -> MaterialTheme.colorScheme.outlineVariant
 }
 
 @Composable
@@ -975,20 +1036,24 @@ private fun Modifier.specCardAccessibility(
 @Composable
 private fun SpecCardRowContent(
     entry: SpecEntry,
+    isGridItem: Boolean,
     onCopy: () -> Unit,
 ) {
+    val startPadding = if (isGridItem) 12.dp else 16.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 12.dp, end = 6.dp, bottom = 12.dp),
+            .padding(start = startPadding, top = 12.dp, end = 4.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = entry.key,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (isGridItem) 2 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
             if (entry.densityBucket != null && entry.densityDpi != null) {
@@ -1001,21 +1066,23 @@ private fun SpecCardRowContent(
                     text = entry.value,
                     style = SpecValueTextStyle,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (isGridItem) GRID_VALUE_MAX_LINES else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        ResCheckTooltip(text = stringResource(R.string.cd_copy_item, entry.key)) {
-            IconButton(
-                onClick = onCopy,
-                modifier = Modifier.sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP),
-            ) {
-                Icon(
-                    imageVector = ResCheckIcons.ContentCopy,
-                    contentDescription = stringResource(R.string.cd_copy_item, entry.key),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+        IconButton(
+            onClick = onCopy,
+            modifier = Modifier
+                .sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.ContentCopy,
+                contentDescription = stringResource(R.string.cd_copy_item, entry.key),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -1033,12 +1100,12 @@ private fun DensitySpecValueRow(
             modifier = Modifier
                 .background(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = BADGE_SHAPE,
                 )
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = BADGE_SHAPE,
                 )
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         ) {
@@ -1151,4 +1218,9 @@ private fun dragPayloadFor(entry: SpecEntry, uiState: SpecUiState): String {
 
 private val MIN_TOUCH_DP = 48.dp
 private val MAX_SEARCH_WIDTH = 420.dp
-private val GRID_COLUMN_MIN_WIDTH = 260.dp
+private val MIN_GRID_PANE_WIDTH = 360.dp
+private val GRID_COLUMN_MIN_WIDTH = 172.dp
+private const val GRID_VALUE_MAX_LINES = 4
+private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val BADGE_SHAPE = RoundedCornerShape(6.dp)
+private val SECTION_HEADER_SHAPE = RoundedCornerShape(10.dp)

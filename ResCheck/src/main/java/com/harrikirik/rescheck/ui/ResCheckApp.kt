@@ -25,6 +25,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +66,7 @@ import com.harrikirik.rescheck.ui.components.resCheckShortcuts
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.util.Util
 
+@Immutable
 data class AppHostActions(
     val onExportReport: (ExportFormat, List<SpecEntry>) -> Unit,
     val onPrintReport: (List<SpecEntry>) -> Unit,
@@ -250,7 +252,7 @@ fun ResCheckContent(
                 searchFocusRequester = searchFocusRequester,
                 listCallbacks = listCallbacks,
                 onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
-                onBack = { backStack.removeLastOrNull() },
+                onBack = { popBackStackSafely(backStack) },
             )
         } else {
             AdaptiveListDetailNavHost(
@@ -296,7 +298,7 @@ private fun AdaptiveListDetailNavHost(
 
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = { popBackStackSafely(backStack) },
         sceneStrategies = listOf(listDetailStrategy),
         entryProvider = entryProvider {
             entry<SpecListRoute>(
@@ -372,7 +374,7 @@ private fun SpecDetailRouteContent(
             relatedEntries = related,
             snapshot = uiState.environmentSnapshot,
             showBackButton = isSinglePane,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = { popBackStackSafely(backStack) },
             onCopyText = listCallbacks.onCopyText,
             onShareText = listCallbacks.onShareText,
             onSelectRelated = { relatedId ->
@@ -483,7 +485,13 @@ private fun handleEscapeShortcut(
     when {
         uiState.selectedIds.isNotEmpty() -> onClearSelection()
         uiState.searchQuery.isNotEmpty() || isSearchActive -> onCloseSearch()
-        backStack.size > 1 -> backStack.removeLastOrNull()
+        else -> popBackStackSafely(backStack)
+    }
+}
+
+private fun popBackStackSafely(backStack: NavBackStack<NavKey>) {
+    if (backStack.size > 1) {
+        backStack.removeLastOrNull()
     }
 }
 
