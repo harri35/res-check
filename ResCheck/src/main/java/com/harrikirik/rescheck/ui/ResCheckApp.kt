@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -136,14 +137,19 @@ fun ResCheckContent(
     val isCompactWidth = !adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
+    val isCompactHeight = !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
+        WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+    )
+    val showPersistentSearch = !isCompactWidth && !isCompactHeight && !adaptiveInfo.windowPosture.isTabletop
 
     val backStack = rememberNavBackStack(SpecListRoute)
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(isSearchActive) {
-        if (isSearchActive) {
-            searchFocusRequester.requestFocus()
+    LaunchedEffect(searchFocusTrigger) {
+        if (searchFocusTrigger > 0) {
+            runCatching { searchFocusRequester.requestFocus() }
         }
     }
 
@@ -167,7 +173,12 @@ fun ResCheckContent(
     ) {
         SpecListCallbacks(
             onSearchQueryChanged = onSearchQueryChanged,
-            onSearchActiveChanged = { active -> isSearchActive = active },
+            onSearchActiveChanged = { active ->
+                isSearchActive = active
+                if (active) {
+                    searchFocusTrigger++
+                }
+            },
             onSpecOpened = { entry -> openSpecDetail(backStack, entry.id, isSinglePane) },
             onToggleSelection = onToggleSelection,
             onSelectRangeTo = onSelectRangeTo,
@@ -190,7 +201,7 @@ fun ResCheckContent(
         KeyboardShortcutHandlers(
             onFocusSearch = {
                 isSearchActive = true
-                searchFocusRequester.requestFocus()
+                searchFocusTrigger++
             },
             onCopySelected = {
                 val text = resolveCopySelectionText(uiState, backStack)
@@ -229,7 +240,12 @@ fun ResCheckContent(
                 val label = stringResource(category.labelRes)
                 NavigationSuiteItem(
                     selected = uiState.selectedCategory == category,
-                    onClick = { onCategorySelected(category) },
+                    onClick = {
+                        onCategorySelected(category)
+                        if (isSinglePane) {
+                            popToSpecList(backStack)
+                        }
+                    },
                     icon = { Icon(imageVector = iconForCategory(category), contentDescription = label) },
                     label = { Text(label) },
                     navigationSuiteType = navSuiteType,
@@ -261,6 +277,7 @@ fun ResCheckContent(
                 selectedSpecId = selectedSpecId,
                 isSinglePane = isSinglePane,
                 isCompactWidth = isCompactWidth,
+                showPersistentSearch = showPersistentSearch,
                 isSearchActive = isSearchActive,
                 searchFocusRequester = searchFocusRequester,
                 directive = directive,
@@ -279,6 +296,7 @@ private fun AdaptiveListDetailNavHost(
     selectedSpecId: String?,
     isSinglePane: Boolean,
     isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
     isSearchActive: Boolean,
     searchFocusRequester: FocusRequester,
     directive: androidx.compose.material3.adaptive.layout.PaneScaffoldDirective,
@@ -311,6 +329,7 @@ private fun AdaptiveListDetailNavHost(
                     selectedSpecId = selectedSpecId,
                     isSinglePane = isSinglePane,
                     isCompactWidth = isCompactWidth,
+                    showPersistentSearch = showPersistentSearch,
                     isSearchActive = isSearchActive,
                     searchFocusRequester = searchFocusRequester,
                     callbacks = listCallbacks,
@@ -452,6 +471,7 @@ private fun TabletopPostureLayout(
             selectedSpecId = selectedSpec?.id,
             isSinglePane = false,
             isCompactWidth = isCompactWidth,
+            showPersistentSearch = false,
             isSearchActive = isSearchActive,
             searchFocusRequester = searchFocusRequester,
             callbacks = listCallbacks,
@@ -495,6 +515,12 @@ private fun popBackStackSafely(backStack: NavBackStack<NavKey>) {
     }
 }
 
+private fun popToSpecList(backStack: NavBackStack<NavKey>) {
+    while (backStack.size > 1) {
+        backStack.removeLastOrNull()
+    }
+}
+
 private fun openSpecDetail(
     backStack: NavBackStack<NavKey>,
     specId: String,
@@ -509,16 +535,15 @@ private fun openSpecDetail(
 }
 
 private fun resolveNavigationSuiteType(adaptiveInfo: WindowAdaptiveInfo): NavigationSuiteType {
-    val isLargeWidth = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-        WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND,
-    )
-    val isCompactHeight = !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
-        WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
-    )
-    return if (isLargeWidth && !adaptiveInfo.windowPosture.isTabletop && !isCompactHeight) {
-        NavigationSuiteType.WideNavigationRailExpanded
-    } else {
-        NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
+    val sizeClass = adaptiveInfo.windowSizeClass
+    val isLargeWidth = sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
+    val isExpandedWidth = sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val isCompactHeight = !sizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val isTabletop = adaptiveInfo.windowPosture.isTabletop
+    return when {
+        isLargeWidth && !isTabletop && !isCompactHeight -> NavigationSuiteType.WideNavigationRailExpanded
+        isExpandedWidth && isCompactHeight && !isTabletop -> NavigationSuiteType.WideNavigationRailCollapsed
+        else -> NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
     }
 }
 

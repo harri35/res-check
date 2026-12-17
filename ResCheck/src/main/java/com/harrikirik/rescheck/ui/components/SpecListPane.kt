@@ -134,6 +134,7 @@ fun SpecListPane(
     selectedSpecId: String?,
     isSinglePane: Boolean,
     isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
     isSearchActive: Boolean,
     searchFocusRequester: FocusRequester,
     callbacks: SpecListCallbacks,
@@ -161,15 +162,16 @@ fun SpecListPane(
                     SpecTopBar(
                         uiState = uiState,
                         isCompactWidth = isCompactWidth,
+                        showPersistentSearch = showPersistentSearch,
                         canUseGrid = canUseGrid,
                         isSearchActive = isSearchActive,
                         scrollBehavior = scrollBehavior,
                         callbacks = callbacks,
                     )
-                    if (isSearchActive || !isCompactWidth) {
+                    if (isSearchActive || showPersistentSearch) {
                         SpecSearchBarRow(
                             query = uiState.searchQuery,
-                            isCompactWidth = isCompactWidth,
+                            isCollapsible = !showPersistentSearch,
                             searchFocusRequester = searchFocusRequester,
                             onQueryChanged = callbacks.onSearchQueryChanged,
                             onCloseSearch = {
@@ -202,6 +204,7 @@ fun SpecListPane(
 private fun SpecTopBar(
     uiState: SpecUiState,
     isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
     canUseGrid: Boolean,
     isSearchActive: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
@@ -231,6 +234,7 @@ private fun SpecTopBar(
             SpecPrimaryTopBarActions(
                 uiState = uiState,
                 isCompactWidth = isCompactWidth,
+                showPersistentSearch = showPersistentSearch,
                 canUseGrid = canUseGrid,
                 isSearchActive = isSearchActive,
                 callbacks = callbacks,
@@ -242,15 +246,17 @@ private fun SpecTopBar(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun SpecPrimaryTopBarActions(
     uiState: SpecUiState,
     isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
     canUseGrid: Boolean,
     isSearchActive: Boolean,
     callbacks: SpecListCallbacks,
 ) {
-    if (isCompactWidth && !isSearchActive) {
+    if (!showPersistentSearch && !isSearchActive) {
         ResCheckTooltip(text = stringResource(R.string.cd_search)) {
             IconButton(
                 onClick = { callbacks.onSearchActiveChanged(true) },
@@ -524,7 +530,7 @@ private fun ThemeMenuItems(
 @Composable
 private fun SpecSearchBarRow(
     query: String,
-    isCompactWidth: Boolean,
+    isCollapsible: Boolean,
     searchFocusRequester: FocusRequester,
     onQueryChanged: (String) -> Unit,
     onCloseSearch: () -> Unit,
@@ -559,8 +565,8 @@ private fun SpecSearchBarRow(
                     .focusRequester(searchFocusRequester)
                     .plainTextDropTarget(dropTarget),
             )
-            if (query.isNotEmpty() || isCompactWidth) {
-                val buttonLabel = if (isCompactWidth) {
+            if (query.isNotEmpty() || isCollapsible) {
+                val buttonLabel = if (isCollapsible) {
                     stringResource(R.string.cd_close_search)
                 } else {
                     stringResource(R.string.cd_clear_search)
