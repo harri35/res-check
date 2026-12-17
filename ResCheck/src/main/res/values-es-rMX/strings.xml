@@ -113,4 +113,146 @@
     <string name="text_supported_modes">Modos soportados</string>
     <string name="text_n_a">N/A</string>
     <string name="text_physical_dpi_x_y">DPI físico (X/Y)</string>
+
+    <string name="nav_all">Todo</string>
+    <string name="nav_device">Dispositivo</string>
+    <string name="nav_display">Pantalla</string>
+    <string name="nav_screen">Área útil</string>
+    <string name="nav_hardware">Hardware</string>
+
+    <string name="text_window_size_dp">Tamaño de ventana (dp)</string>
+    <string name="text_window_size_class">Clase de tamaño de ventana</string>
+    <string name="text_foldable_posture">Postura plegable</string>
+    <string name="posture_not_foldable">Estándar / Plana</string>
+    <string name="posture_flat">Plana (Desplegada)</string>
+    <string name="posture_book">Postura de libro</string>
+    <string name="posture_tabletop">Postura de mesa</string>
+    <string name="size_class_compact">Compacta</string>
+    <string name="size_class_medium">Mediana</string>
+    <string name="size_class_expanded">Expandida</string>
+    <string name="size_class_large">Grande</string>
+    <string name="size_class_extra_large">Extra grande</string>
+
+    <string name="action_copy_value">Copiar valor</string>
+    <string name="action_copy_pair">Copiar clave y valor</string>
+    <string name="action_copy_all">Copiar reporte completo</string>
+    <string name="action_copy_selected">Copiar selección (%1$d)</string>
+    <string name="action_share_selected">Compartir selección (%1$d)</string>
+    <string name="action_export">Exportar reporte</string>
+    <string name="action_export_txt">Texto plano (.txt)</string>
+    <string name="action_export_md">Markdown (.md)</string>
+    <string name="action_export_json">JSON (.json)</string>
+    <string name="action_print">Imprimir / Guardar PDF</string>
+    <string name="action_new_window">Nueva ventana</string>
+    <string name="action_toggle_grid">Cambiar a vista de cuadrícula</string>
+    <string name="action_toggle_list">Cambiar a vista de lista</string>
+    <string name="action_fullscreen_enter">Pantalla completa</string>
+    <string name="action_fullscreen_exit">Salir de pantalla completa</string>
+    <string name="action_refresh">Actualizar datos</string>
+    <string name="action_theme">Tema</string>
+    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="action_clear_selection">Limpiar selección</string>
+    <string name="action_select_item">Seleccionar elemento</string>
+    <string name="action_deselect_item">Quitar selección</string>
+    <string name="action_view_details">Ver detalles</string>
+    <string name="selected_count">%1$d seleccionados</string>
+    <string name="export_success">Reporte exportado</string>
+    <string name="export_error">No se pudo exportar el reporte</string>
+    <string name="print_job_name">ResCheck - %1$s</string>
+    <string name="print_document_title">ResCheck Especificaciones - %1$s</string>
+
+    <string name="detail_what_it_means">Qué significa</string>
+    <string name="detail_developer_tip">Nota para desarrolladores</string>
+    <string name="detail_api_reference">Referencia de API y recursos Android</string>
+    <string name="detail_visual_breakdown">Desglose visual</string>
+    <string name="detail_related_specs">Especificaciones relacionadas</string>
+    <string name="detail_overview_title">Resumen del dispositivo</string>
+    <string name="detail_overview_subtitle">Selecciona cualquier especificación a la izquierda para ver su explicación completa, referencia de API Android y vista visual.</string>
+    <string name="detail_live_window_monitor">Monitor en vivo de ventana y postura</string>
+    <string name="detail_quick_actions">Acciones rápidas</string>
+    <string name="detail_active_displays">Pantallas activas: %1$d</string>
+    <string name="detail_shortcuts_hint">Presiona Meta + / para ver todos los atajos de teclado</string>
+    <string name="detail_density_formula">1 dp = %1$s px (factor de escala %2$sx)</string>
+    <string name="detail_font_sample_base">1.0x texto base</string>
+    <string name="detail_font_sample_current">%1$sx escala activa</string>
+    <string name="hero_device_summary">Resumen del dispositivo</string>
+    <string name="tv_detail_hint">Mueve el foco con el control remoto para inspeccionar descripciones y referencias de API en vivo.</string>
+
+    <string name="shortcut_group_navigation">Navegación y búsqueda</string>
+    <string name="shortcut_group_clipboard">Selección y portapapeles</string>
+    <string name="shortcut_group_window">Vista y exportación</string>
+    <string name="shortcut_search">Filtrar especificaciones</string>
+    <string name="shortcut_copy_selected">Copiar selección</string>
+    <string name="shortcut_copy_all">Copiar reporte completo</string>
+    <string name="shortcut_toggle_layout">Alternar lista / cuadrícula</string>
+    <string name="shortcut_export">Exportar reporte a archivo</string>
+    <string name="shortcut_print">Imprimir o guardar PDF</string>
+    <string name="shortcut_new_window">Abrir nueva ventana</string>
+    <string name="shortcut_refresh">Actualizar métricas</string>
+
+    <string name="cd_back">Regresar</string>
+    <string name="cd_more_options">Más opciones</string>
+    <string name="cd_clear_search">Limpiar filtro</string>
+    <string name="cd_copy_item">Copiar %1$s</string>
+    <string name="cd_resize_panes">Arrastra para cambiar el tamaño de los paneles</string>
+    <string name="a11y_spec_item_label">%1$s: %2$s</string>
+    <string name="a11y_selected_suffix">Seleccionado</string>
+
+    <string name="tip_window_width_compact">El ancho actual es Compacto (&lt; 600dp): ideal para diseños de un panel y barra de navegación inferior.</string>
+    <string name="tip_window_width_medium">El ancho actual es Mediano (600–839dp): ideal para riel de navegación y cuadrículas de 2 columnas.</string>
+    <string name="tip_window_width_expanded">El ancho actual es Expandido (840–1199dp): ideal para paneles lado a lado lista-detalle.</string>
+    <string name="tip_window_width_large">El ancho actual es Grande (1200–1599dp): ideal para rieles expandidos y diseños de escritorio.</string>
+    <string name="tip_window_width_xl">El ancho actual es Extra grande (1600dp+): ideal para tableros de múltiples columnas y ventanas de escritorio.</string>
+    <string name="tip_low_ram_true">Modo Low-RAM activo: mantén asignaciones mínimas en segundo plano y evita animaciones pesadas.</string>
+    <string name="tip_low_ram_false">Perfil de memoria estándar: se admite caché normal de bitmaps y servicios en segundo plano.</string>
+
+    <string name="desc_model">Nombre comercial visible para el usuario del hardware del dispositivo (por ejemplo, Pixel 8 Pro). Útil para reportes de errores.</string>
+    <string name="desc_build_version">Versión visible del sistema operativo Android (como 16 o 17) o nombre clave en compilaciones preliminares.</string>
+    <string name="desc_api_level">Nivel entero del SDK de Android y nombre de plataforma. Determina disponibilidad de APIs y cambios de targetSdk.</string>
+    <string name="desc_manufacturer">Fabricante de hardware del dispositivo físico o placa SoC. Útil para manejar comportamientos específicos de OEM.</string>
+    <string name="desc_device">Nombre clave interno del diseño industrial usado en imágenes del sistema y configuraciones de compilación.</string>
+    <string name="desc_product">Identificador general del producto que combina dispositivo, formato y variante de software.</string>
+    <string name="desc_serial">Número de serie de hardware heredado, solo disponible en versiones antiguas de Android o compilaciones de sistema.</string>
+    <string name="desc_build_tags">Etiquetas separadas por comas sobre cómo se firmó la compilación del sistema, como release-keys o test-keys.</string>
+    <string name="desc_security_patch">Fecha de los parches del Boletín de Seguridad de Android más recientes incluidos en el sistema.</string>
+    <string name="desc_hardware">Nombre de la placa de hardware o plataforma SoC reportada por el kernel y el gestor de arranque.</string>
+    <string name="desc_bootloader">Versión de firmware del cargador de arranque responsable de la inicialización temprana y arranque verificado.</string>
+    <string name="desc_radio_version">Versión del firmware del módem celular, o N/A en dispositivos solo Wi-Fi, TV y escritorio.</string>
+    <string name="desc_kernel_version">Versión del kernel Linux que ejecuta la base del sistema debajo de HAL y Android Runtime.</string>
+    <string name="desc_uptime">Tiempo transcurrido desde el último arranque completo del sistema, incluyendo suspensión profunda.</string>
+    <string name="desc_java_vm">Versión de bytecode de Android Runtime (ART) / máquina virtual Java que ejecuta la aplicación.</string>
+
+    <string name="desc_display_id">Identificador único del sistema para esta pantalla. El ID 0 es la pantalla integrada principal; IDs mayores son externas o virtuales.</string>
+    <string name="desc_display_name">Nombre legible de la pantalla reportado por el gestor de ventanas o los datos EDID del monitor conectado.</string>
+    <string name="desc_display_type">Clasificación de conexión de la pantalla: Integrada, Externa (HDMI/USB-C), Wi-Fi/Cast o Virtual.</string>
+    <string name="desc_display_resolution_px">Dimensiones físicas exactas en píxeles (ancho × alto) del modo activo, fijas sin importar el tamaño de la ventana.</string>
+    <string name="desc_display_orientation">Orientación de configuración actual (Vertical, Horizontal o Cuadrada) del contexto de la aplicación.</string>
+    <string name="desc_refresh_rate">Frecuencia de actualización vertical en Hercios. Tasas mayores (90–144 Hz) brindan desplazamientos más fluidos.</string>
+    <string name="desc_supported_modes">Todas las combinaciones de resolución y tasa de refresco entre las que puede alternar el panel.</string>
+    <string name="desc_hdr_support">Estándares de Alto Rango Dinámico admitidos por el panel (HDR10, HDR10+, HLG o Dolby Vision).</string>
+    <string name="desc_wide_color_gamut">Indica si la pantalla y el sistema gráfico soportan perfiles de color amplios como Display P3 además de sRGB.</string>
+    <string name="desc_physical_size_inches">Tamaño diagonal físico aproximado en pulgadas calculado a partir de píxeles físicos y DPI X/Y.</string>
+    <string name="desc_physical_dpi_xy">Píxeles físicos exactos por pulgada en los ejes horizontal (X) y vertical (Y) de la pantalla.</string>
+
+    <string name="desc_window_size_dp">Dimensiones actuales de la ventana en dp. Cambia en tiempo real en pantalla dividida, plegables y modo escritorio.</string>
+    <string name="desc_window_size_class">Clase de tamaño adaptable Material 3 calculada desde los límites reales de la ventana para diseñar interfaces multipanel.</string>
+    <string name="desc_foldable_posture">Estado de bisagra detectado con Jetpack WindowManager: Plana, Libro, Mesa o Estándar.</string>
+    <string name="desc_logical_size_dp">Espacio disponible para la app en dp según Configuration para calificadores como w&lt;N&gt;dp y h&lt;N&gt;dp.</string>
+    <string name="desc_smallest_width_dp">Calificador de ancho mínimo (sw&lt;N&gt;dp) que representa la menor dimensión disponible. Usualmente 600dp+ en tabletas.</string>
+    <string name="desc_screen_density">Densidad lógica en DPI y el bucket de recursos Android (MDPI hasta XXXHDPI) elegido para escalar gráficos.</string>
+    <string name="desc_scale_factor">Factor que convierte píxeles independientes de densidad (dp) en píxeles físicos (px = dp × escala).</string>
+    <string name="desc_font_scale_factor">Factor combinado para convertir píxeles escalables (sp) en píxeles físicos (densidad × escala de fuente).</string>
+    <string name="desc_font_scale">Multiplicador de tamaño de fuente configurado por el usuario (1.0 es el predeterminado). La UI debe ser legible hasta 2.0x.</string>
+    <string name="desc_screen_size">Categoría general heredada de tamaño de pantalla (Small, Normal, Large, XLarge). Prefiere Window Size Classes hoy en día.</string>
+    <string name="desc_screen_length">Indica si la relación de aspecto es clasificada como larga (mayor a ~5:3) o no larga.</string>
+    <string name="desc_touch_type">Mecanismo principal táctil reportado (Dedo, Sin táctil para TV o Indefinido).</string>
+    <string name="desc_layout_direction">Dirección activa de lectura de interfaz (Izquierda a derecha o Derecha a izquierda) para reflejar diseños.</string>
+
+    <string name="desc_memory_class">Límite aproximado de memoria heap por app en megabytes recomendado antes de arriesgar un OutOfMemoryError.</string>
+    <string name="desc_max_memory">Tamaño máximo de heap en megabytes asignado al proceso actual (considerando largeHeap=\"true\").</string>
+    <string name="desc_low_ram">Indica si Android identifica este hardware como un dispositivo Go / Low-RAM con memoria limitada.</string>
+    <string name="desc_supported_abis">Lista ordenada de arquitecturas nativas de CPU (como arm64-v8a o x86_64) compatibles con librerías nativas.</string>
+    <string name="desc_opengl_version">Versión más alta de OpenGL ES soportada por los controladores de GPU para renderizado acelerado por hardware.</string>
 </resources>

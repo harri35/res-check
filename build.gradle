@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.parcelize) apply false
     alias(libs.plugins.kotlin.kapt) apply false
     alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
 }
@@ -54,9 +55,11 @@ configurations {
     mockitoAgent
 }
 tasks {
-    tasks.withType(Test).tap {
-        configureEach {
-            jvmArgs += "-javaagent:${configurations.mockitoAgent.asPath}"
+    tasks.withType(Test).configureEach {
+        doFirst {
+            if (!configurations.mockitoAgent.isEmpty()) {
+                jvmArgs("-javaagent:${configurations.mockitoAgent.asPath}")
+            }
         }
     }
 }

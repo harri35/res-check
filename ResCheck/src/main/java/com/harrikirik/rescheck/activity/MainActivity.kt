@@ -1,31 +1,279 @@
 package com.harrikirik.rescheck.activity
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.OutcomeReceiver
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
+import androidx.window.layout.WindowMetricsCalculator
 import com.harrikirik.rescheck.BuildConfig
-import com.harrikirik.rescheck.ui.SpecScreen
+import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.model.ExportFormat
+import com.harrikirik.rescheck.model.FoldablePosture
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.ui.AppHostActions
+import com.harrikirik.rescheck.ui.ResCheckApp
 import com.harrikirik.rescheck.ui.SpecViewModel
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
+import com.harrikirik.rescheck.util.InfoUtil
+import com.harrikirik.rescheck.util.ResCheckPrintHelper
+import com.harrikirik.rescheck.util.SpecExportFormatter
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
+    private var pendingExportContent: String = ""
+    private var lastFoldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE
+
+    private val createDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        writeExportToUri(uri, pendingExportContent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        observeWindowLayout()
+
         setContent {
-            ResCheckTheme {
-                SpecScreen(viewModel)
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = isDarkThemeActive(uiState.themeMode)
+            val configuration = LocalConfiguration.current
+
+            LaunchedEffect(darkTheme) {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
+            }
+
+            LaunchedEffect(configuration) {
+                pushEnvironmentSnapshot(lastFoldablePosture)
+            }
+
+            val hostActions = remember {
+                AppHostActions(
+                    onExportReport = ::launchExportReport,
+                    onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this@MainActivity, entries) },
+                    onOpenNewWindow = ::openNewWindow,
+                    onToggleFullscreen = ::toggleFullscreenMode,
+                )
+            }
+
+            ResCheckTheme(themeMode = uiState.themeMode) {
+                ResCheckApp(
+                    viewModel = viewModel,
+                    hostActions = hostActions,
+                )
             }
         }
 
-        // Support opening TV activity for testing in debug builds
         if (BuildConfig.DEBUG && intent.getBooleanExtra("open_tv", false)) {
             startActivity(Intent(this, TvActivity::class.java))
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || data == null) {
+            return
+        }
+        val navigationGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_navigation),
+            listOf(
+                KeyboardShortcutInfo(getString(R.string.shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_refresh), KeyEvent.KEYCODE_R, KeyEvent.META_CTRL_ON),
+            ),
+        )
+        val clipboardGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_clipboard),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_copy_selected),
+                    KeyEvent.KEYCODE_C,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_copy_all),
+                    KeyEvent.KEYCODE_C,
+                    KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON,
+                ),
+            ),
+        )
+        val windowGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_window),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_toggle_layout),
+                    KeyEvent.KEYCODE_G,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(getString(R.string.shortcut_export), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_print), KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_new_window),
+                    KeyEvent.KEYCODE_N,
+                    KeyEvent.META_CTRL_ON,
+                ),
+            ),
+        )
+        data.add(navigationGroup)
+        data.add(clipboardGroup)
+        data.add(windowGroup)
+    }
+
+    private fun observeWindowLayout() {
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WindowInfoTracker.getOrCreate(this@MainActivity)
+                    .windowLayoutInfo(this@MainActivity)
+                    .collect { layoutInfo ->
+                        lastFoldablePosture = resolveFoldablePosture(layoutInfo)
+                        pushEnvironmentSnapshot(lastFoldablePosture)
+                    }
+            }
+        }
+    }
+
+    private fun pushEnvironmentSnapshot(posture: FoldablePosture) {
+        val metrics = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(this)
+        val bounds = metrics.bounds
+        val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val widthDp = (bounds.width() / density).roundToInt()
+        val heightDp = (bounds.height() / density).roundToInt()
+        val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+        val displayCount = displayManager?.displays?.size ?: 1
+
+        val snapshot = LiveEnvironmentSnapshot(
+            windowWidthDp = widthDp,
+            windowHeightDp = heightDp,
+            windowWidthPx = bounds.width(),
+            windowHeightPx = bounds.height(),
+            widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
+            heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
+            foldablePosture = posture,
+            displayCount = displayCount,
+        )
+        viewModel.updateEnvironmentSnapshot(snapshot, this)
+    }
+
+    private fun resolveFoldablePosture(layoutInfo: WindowLayoutInfo): FoldablePosture {
+        val foldingFeature = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+            ?: return FoldablePosture.NOT_FOLDABLE
+        return if (foldingFeature.state == FoldingFeature.State.HALF_OPENED) {
+            if (foldingFeature.orientation == FoldingFeature.Orientation.VERTICAL) {
+                FoldablePosture.BOOK
+            } else {
+                FoldablePosture.TABLETOP
+            }
+        } else {
+            FoldablePosture.FLAT
+        }
+    }
+
+    private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
+        pendingExportContent = when (format) {
+            ExportFormat.PLAIN_TEXT -> SpecExportFormatter.toPlainText(entries)
+            ExportFormat.MARKDOWN -> SpecExportFormatter.toMarkdown(
+                entries,
+                getString(R.string.print_document_title, Build.MODEL),
+            )
+            ExportFormat.JSON -> SpecExportFormatter.toJson(entries)
+        }
+        val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val fileName = "rescheck-$safeModel.${format.extension}"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = format.mimeType
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        createDocumentLauncher.launch(intent)
+    }
+
+    private fun writeExportToUri(uri: Uri, content: String) {
+        try {
+            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+                writer.write(content)
+            }
+            Toast.makeText(this, R.string.export_success, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to write exported spec report")
+            Toast.makeText(this, R.string.export_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openNewWindow() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+            }
+        }
+        startActivity(intent)
+    }
+
+    private fun toggleFullscreenMode() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return
+        }
+        val nextFullscreen = !viewModel.uiState.value.isFullscreen
+        val request = if (nextFullscreen) {
+            Activity.FULLSCREEN_MODE_REQUEST_ENTER
+        } else {
+            Activity.FULLSCREEN_MODE_REQUEST_EXIT
+        }
+        requestFullscreenMode(
+            request,
+            object : OutcomeReceiver<Void, Throwable> {
+                override fun onResult(result: Void?) {
+                    viewModel.setFullscreen(nextFullscreen)
+                }
+
+                override fun onError(error: Throwable) {
+                    Timber.w(error, "Fullscreen mode request rejected")
+                }
+            },
+        )
     }
 }

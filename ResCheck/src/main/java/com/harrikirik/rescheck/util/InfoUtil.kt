@@ -10,172 +10,880 @@ import android.text.TextUtils
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.View
-import android.view.WindowManager
 import com.harrikirik.rescheck.R
-import com.harrikirik.rescheck.dto.BaseInfoObject
-import com.harrikirik.rescheck.dto.CategorisedInfoItem
-import com.harrikirik.rescheck.dto.InfoCategory
-import com.harrikirik.rescheck.dto.InfoDensityItem
-import com.harrikirik.rescheck.dto.InfoImageItem
-import com.harrikirik.rescheck.dto.InfoItem
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecCategoryType
+import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.SpecVisualKind
 import timber.log.Timber
-import java.util.ArrayList
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * Util class to get the actual device info
- * Harri Kirik, harri35@gmail.com
+ * Utility that collects device, display, screen, adaptive window, and hardware specifications.
  */
-@Suppress("MagicNumber")
+@Suppress("LargeClass")
 object InfoUtil {
-    private val LOW_RAM_DEVICE_YES = R.string.text_low_ram_device_yes
-    private val LOW_RAM_DEVICE_NO = R.string.text_low_ram_device_no
 
-    @JvmStatic
-    fun getFullInfo(context: Context): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
+    private const val API_ANDROID_15 = 35
+    private const val API_ANDROID_16 = 36
+    private const val API_ANDROID_17 = 37
+    private const val API_DISPLAY_TYPE = 34
+    private const val DENSITY_280 = 280
+    private const val DENSITY_400 = 400
+    private const val DENSITY_420 = 420
+    private const val DENSITY_440 = 440
+    private const val DENSITY_560 = 560
+    private const val WIDTH_MEDIUM_DP = 600
+    private const val WIDTH_EXPANDED_DP = 840
+    private const val WIDTH_LARGE_DP = 1200
+    private const val WIDTH_XL_DP = 1600
+    private const val HEIGHT_MEDIUM_DP = 480
+    private const val HEIGHT_EXPANDED_DP = 900
+    private const val WIDTH_CLASS_COMPACT = 0
+    private const val WIDTH_CLASS_MEDIUM = 1
+    private const val WIDTH_CLASS_EXPANDED = 2
+    private const val WIDTH_CLASS_LARGE = 3
+    private const val WIDTH_CLASS_XL = 4
+    private const val HEIGHT_CLASS_COMPACT = 0
+    private const val HEIGHT_CLASS_MEDIUM = 1
+    private const val HEIGHT_CLASS_EXPANDED = 2
+    private const val DISPLAY_TYPE_INTERNAL = 1
+    private const val DISPLAY_TYPE_EXTERNAL = 2
+    private const val DISPLAY_TYPE_WIFI = 3
+    private const val DISPLAY_TYPE_OVERLAY = 4
+    private const val DISPLAY_TYPE_VIRTUAL = 5
+    private const val BYTES_PER_MB = 1024.0 * 1024.0
+    private const val DEFAULT_MEMORY_BYTES = 16L * 1024L * 1024L
+    private const val HOURS_PER_DAY = 24L
+    private const val MINUTES_PER_HOUR = 60L
 
-        try {
-            items.addAll(getGeneralDeviceInfo(context))
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getGeneralDeviceInfo")
+    private val ANDROID_VERSION_NAMES = mapOf(
+        Build.VERSION_CODES.BASE to "BASE",
+        Build.VERSION_CODES.BASE_1_1 to "BASE 1.1",
+        Build.VERSION_CODES.CUPCAKE to "CUPCAKE",
+        Build.VERSION_CODES.DONUT to "DONUT",
+        Build.VERSION_CODES.ECLAIR to "ECLAIR",
+        Build.VERSION_CODES.ECLAIR_0_1 to "ECLAIR 0.1",
+        Build.VERSION_CODES.ECLAIR_MR1 to "ECLAIR MR1",
+        Build.VERSION_CODES.FROYO to "FROYO",
+        Build.VERSION_CODES.GINGERBREAD to "GINGERBREAD",
+        Build.VERSION_CODES.GINGERBREAD_MR1 to "GINGERBREAD MR1",
+        Build.VERSION_CODES.HONEYCOMB to "HONEYCOMB",
+        Build.VERSION_CODES.HONEYCOMB_MR1 to "HONEYCOMB MR1",
+        Build.VERSION_CODES.HONEYCOMB_MR2 to "HONEYCOMB MR2",
+        Build.VERSION_CODES.ICE_CREAM_SANDWICH to "ICE CREAM SANDWICH",
+        Build.VERSION_CODES.ICE_CREAM_SANDWICH_MR1 to "ICE CREAM SANDWICH MR1",
+        Build.VERSION_CODES.JELLY_BEAN to "JELLY BEAN",
+        Build.VERSION_CODES.JELLY_BEAN_MR1 to "JELLY BEAN MR1",
+        Build.VERSION_CODES.JELLY_BEAN_MR2 to "JELLY BEAN MR2",
+        Build.VERSION_CODES.KITKAT to "KITKAT",
+        Build.VERSION_CODES.LOLLIPOP to "LOLLIPOP",
+        Build.VERSION_CODES.LOLLIPOP_MR1 to "LOLLIPOP MR1",
+        Build.VERSION_CODES.M to "MARSHMALLOW",
+        Build.VERSION_CODES.N to "NOUGAT",
+        Build.VERSION_CODES.N_MR1 to "NOUGAT MR1",
+        Build.VERSION_CODES.O to "OREO",
+        Build.VERSION_CODES.O_MR1 to "OREO MR1",
+        Build.VERSION_CODES.P to "PIE",
+        Build.VERSION_CODES.Q to "ANDROID 10",
+        Build.VERSION_CODES.R to "ANDROID 11",
+        Build.VERSION_CODES.S to "ANDROID 12",
+        Build.VERSION_CODES.S_V2 to "ANDROID 12L",
+        Build.VERSION_CODES.TIRAMISU to "ANDROID 13",
+        Build.VERSION_CODES.UPSIDE_DOWN_CAKE to "ANDROID 14",
+        API_ANDROID_15 to "ANDROID 15",
+        API_ANDROID_16 to "ANDROID 16",
+        API_ANDROID_17 to "ANDROID 17",
+        Build.VERSION_CODES.CUR_DEVELOPMENT to "DEVELOPMENT",
+    )
+
+    fun getSpecEntries(
+        context: Context,
+        snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
+    ): List<SpecEntry> {
+        val entries = ArrayList<SpecEntry>()
+        collectSafely("getGeneralDeviceInfo") { entries.addAll(getGeneralDeviceInfo(context)) }
+        collectSafely("getDisplayEntries") { entries.addAll(getAllDisplayInfo(context)) }
+        collectSafely("getScreenInfo") { entries.addAll(getScreenInfo(context, snapshot)) }
+        collectSafely("getHardwareInfo") {
+            entries.addAll(getMemoryInfo(context))
+            entries.addAll(getAbiInfo(context))
+            entries.addAll(getGraphicsInfo(context))
         }
-
-        try {
-            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-            val displays = dm?.displays ?: emptyArray()
-            for (display in displays) {
-                items.addAll(getDisplayInfo(context, display))
-                items.addAll(getAdvancedDisplayInfo(context, display))
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getDisplayInfo/getAdvancedDisplayInfo")
-        }
-
-        try {
-            items.addAll(getScreenInfo(context))
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getScreenInfo")
-        }
-
-        try {
-            items.addAll(getMemoryInfo(context))
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getMemoryInfo")
-        }
-
-        try {
-            items.addAll(getABIInfo(context))
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getABIInfo")
-        }
-
-        try {
-            items.addAll(getGraphicsInfo(context))
-        } catch (e: Exception) {
-            Timber.e(e, "getFullInfo -> getGraphicsInfo")
-        }
-
-        return items
+        return entries
     }
 
-    private fun getGeneralDeviceInfo(context: Context): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
-        val cat = InfoCategory(context.getString(R.string.text_device_general_info))
-        addItem(items, context.getString(R.string.text_model), Build.MODEL, cat)
-        addItem(items, context.getString(R.string.text_build_version), getBuildVersionName(), cat)
-        addItem(items, context.getString(R.string.text_api_level), getAndroidVersionName(context), cat)
-        addItem(items, context.getString(R.string.text_manufacturer), Build.MANUFACTURER, cat)
-        addItem(items, context.getString(R.string.text_device), Build.DEVICE, cat)
-        addItem(items, context.getString(R.string.text_product), Build.PRODUCT, cat)
-        if (Build.SERIAL != null && Build.SERIAL != "unknown") {
-            addItem(items, context.getString(R.string.text_serial), Build.SERIAL, cat)
+    fun getFullInfoString(
+        context: Context,
+        snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
+    ): String = SpecExportFormatter.toPlainText(getSpecEntries(context, snapshot))
+
+    fun getAndroidVersionLabel(sdkInt: Int): String? = ANDROID_VERSION_NAMES[sdkInt]
+
+    fun getDensityBucketName(densityDpi: Int): String = when {
+        densityDpi <= DisplayMetrics.DENSITY_LOW -> "LDPI"
+        densityDpi <= DisplayMetrics.DENSITY_MEDIUM -> "MDPI"
+        densityDpi <= DisplayMetrics.DENSITY_TV -> "TVDPI"
+        densityDpi <= DisplayMetrics.DENSITY_HIGH -> "HDPI"
+        densityDpi <= DENSITY_280 -> "280DPI"
+        densityDpi <= DisplayMetrics.DENSITY_XHIGH -> "XHDPI"
+        densityDpi <= DENSITY_400 -> "400DPI"
+        densityDpi <= DENSITY_420 -> "420DPI"
+        densityDpi <= DENSITY_440 -> "440DPI"
+        densityDpi <= DisplayMetrics.DENSITY_XXHIGH -> "XXHDPI"
+        densityDpi <= DENSITY_560 -> "560DPI"
+        densityDpi <= DisplayMetrics.DENSITY_XXXHIGH -> "XXXHDPI"
+        else -> "UNKNOWN"
+    }
+
+    fun formatUptime(uptimeMillis: Long): String {
+        val safeMillis = uptimeMillis.coerceAtLeast(0L)
+        val days = TimeUnit.MILLISECONDS.toDays(safeMillis)
+        val hours = TimeUnit.MILLISECONDS.toHours(safeMillis) % HOURS_PER_DAY
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(safeMillis) % MINUTES_PER_HOUR
+        return if (days > 0L) {
+            "${days}d ${hours}h ${minutes}m"
+        } else {
+            "${hours}h ${minutes}m"
         }
-        addItem(items, context.getString(R.string.text_build_tags), Build.TAGS, cat)
+    }
 
-        addItem(items, context.getString(R.string.text_security_patch), Build.VERSION.SECURITY_PATCH, cat)
-        addItem(items, context.getString(R.string.text_hardware), Build.HARDWARE, cat)
-        addItem(items, context.getString(R.string.text_bootloader), Build.BOOTLOADER, cat)
+    fun widthSizeClassIndex(widthDp: Int): Int = when {
+        widthDp >= WIDTH_XL_DP -> WIDTH_CLASS_XL
+        widthDp >= WIDTH_LARGE_DP -> WIDTH_CLASS_LARGE
+        widthDp >= WIDTH_EXPANDED_DP -> WIDTH_CLASS_EXPANDED
+        widthDp >= WIDTH_MEDIUM_DP -> WIDTH_CLASS_MEDIUM
+        else -> WIDTH_CLASS_COMPACT
+    }
 
-        val radioVersion = Build.getRadioVersion()
-        addItem(
-            items,
-            context.getString(R.string.text_radio_version),
-            if (radioVersion.isNullOrBlank()) context.getString(R.string.text_n_a) else radioVersion,
-            cat
+    fun heightSizeClassIndex(heightDp: Int): Int = when {
+        heightDp >= HEIGHT_EXPANDED_DP -> HEIGHT_CLASS_EXPANDED
+        heightDp >= HEIGHT_MEDIUM_DP -> HEIGHT_CLASS_MEDIUM
+        else -> HEIGHT_CLASS_COMPACT
+    }
+
+    fun resolveWidthSizeClassLabel(context: Context, widthDp: Int): String = when (widthSizeClassIndex(widthDp)) {
+        WIDTH_CLASS_XL -> context.getString(R.string.size_class_extra_large)
+        WIDTH_CLASS_LARGE -> context.getString(R.string.size_class_large)
+        WIDTH_CLASS_EXPANDED -> context.getString(R.string.size_class_expanded)
+        WIDTH_CLASS_MEDIUM -> context.getString(R.string.size_class_medium)
+        else -> context.getString(R.string.size_class_compact)
+    }
+
+    fun resolveHeightSizeClassLabel(context: Context, heightDp: Int): String = when (heightSizeClassIndex(heightDp)) {
+        HEIGHT_CLASS_EXPANDED -> context.getString(R.string.size_class_expanded)
+        HEIGHT_CLASS_MEDIUM -> context.getString(R.string.size_class_medium)
+        else -> context.getString(R.string.size_class_compact)
+    }
+
+    private inline fun collectSafely(tag: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Timber.e(e, "InfoUtil -> %s", tag)
+        }
+    }
+
+    private fun getGeneralDeviceInfo(context: Context): List<SpecEntry> {
+        val section = context.getString(R.string.text_device_general_info)
+        val entries = ArrayList<SpecEntry>()
+
+        entries.add(
+            deviceEntry(
+                id = "device_model",
+                section = section,
+                key = context.getString(R.string.text_model),
+                value = Build.MODEL,
+                description = context.getString(R.string.desc_model),
+                apiRef = "android.os.Build.MODEL",
+                related = listOf("device_manufacturer", "device_device", "device_product"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_build_version",
+                section = section,
+                key = context.getString(R.string.text_build_version),
+                value = getBuildVersionName(),
+                description = context.getString(R.string.desc_build_version),
+                apiRef = "Build.VERSION.RELEASE / Build.VERSION.CODENAME",
+                related = listOf("device_api_level", "device_security_patch"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_api_level",
+                section = section,
+                key = context.getString(R.string.text_api_level),
+                value = getAndroidVersionName(context),
+                description = context.getString(R.string.desc_api_level),
+                apiRef = "Build.VERSION.SDK_INT · minSdk / targetSdk",
+                related = listOf("device_build_version", "device_security_patch"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_manufacturer",
+                section = section,
+                key = context.getString(R.string.text_manufacturer),
+                value = Build.MANUFACTURER,
+                description = context.getString(R.string.desc_manufacturer),
+                apiRef = "android.os.Build.MANUFACTURER",
+                related = listOf("device_model", "device_hardware"),
+            ),
         )
 
-        addItem(items, context.getString(R.string.text_kernel_version), System.getProperty("os.version"), cat)
-        addItem(items, context.getString(R.string.text_uptime), getSystemUptime(), cat)
-        addItem(items, context.getString(R.string.text_java_vm), System.getProperty("java.vm.version"), cat)
-
-        return items
+        addHardwareIdentityEntries(context, section, entries)
+        addRemainingBuildEntries(context, section, entries)
+        addRuntimeBuildEntries(context, section, entries)
+        return entries
     }
 
-    private fun getABIInfo(context: Context): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
-        val cat = InfoCategory(context.getString(R.string.text_application_binary_interface))
-        addItem(items, context.getString(R.string.text_supported_abis), Build.SUPPORTED_ABIS.contentToString(), cat)
-        return items
-    }
+    private fun addHardwareIdentityEntries(
+        context: Context,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        entries.add(
+            deviceEntry(
+                id = "device_device",
+                section = section,
+                key = context.getString(R.string.text_device),
+                value = Build.DEVICE,
+                description = context.getString(R.string.desc_device),
+                apiRef = "android.os.Build.DEVICE",
+                related = listOf("device_product", "device_hardware"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_product",
+                section = section,
+                key = context.getString(R.string.text_product),
+                value = Build.PRODUCT,
+                description = context.getString(R.string.desc_product),
+                apiRef = "android.os.Build.PRODUCT",
+                related = listOf("device_device", "device_model"),
+            ),
+        )
 
-    private fun getGraphicsInfo(context: Context): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
-        val cat = InfoCategory(context.getString(R.string.text_graphics))
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        if (am != null) {
-            val info = am.deviceConfigurationInfo
-            addItem(items, context.getString(R.string.text_openg_gl_version), context.getString(R.string.text_opengl_es, info.glEsVersion), cat)
+        val serial = getLegacySerialIfAvailable()
+        if (!serial.isNullOrBlank()) {
+            entries.add(
+                deviceEntry(
+                    id = "device_serial",
+                    section = section,
+                    key = context.getString(R.string.text_serial),
+                    value = serial,
+                    description = context.getString(R.string.desc_serial),
+                    apiRef = "Build.getSerial() (privileged) / Build.SERIAL",
+                ),
+            )
         }
-        return items
     }
 
-    private fun getBuildVersionName(): String = if (TextUtils.equals(Build.VERSION.CODENAME, "REL")) Build.VERSION.RELEASE else Build.VERSION.CODENAME
+    private fun addRemainingBuildEntries(
+        context: Context,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        entries.add(
+            deviceEntry(
+                id = "device_build_tags",
+                section = section,
+                key = context.getString(R.string.text_build_tags),
+                value = Build.TAGS.orEmpty(),
+                description = context.getString(R.string.desc_build_tags),
+                apiRef = "android.os.Build.TAGS",
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_security_patch",
+                section = section,
+                key = context.getString(R.string.text_security_patch),
+                value = Build.VERSION.SECURITY_PATCH,
+                description = context.getString(R.string.desc_security_patch),
+                apiRef = "android.os.Build.VERSION.SECURITY_PATCH",
+                related = listOf("device_api_level", "device_kernel_version"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_hardware",
+                section = section,
+                key = context.getString(R.string.text_hardware),
+                value = Build.HARDWARE,
+                description = context.getString(R.string.desc_hardware),
+                apiRef = "android.os.Build.HARDWARE",
+                related = listOf("hw_supported_abis", "device_bootloader"),
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_bootloader",
+                section = section,
+                key = context.getString(R.string.text_bootloader),
+                value = Build.BOOTLOADER,
+                description = context.getString(R.string.desc_bootloader),
+                apiRef = "android.os.Build.BOOTLOADER",
+            ),
+        )
+    }
 
-    @Suppress("CyclomaticComplexMethod", "LongMethod")
+    private fun addRuntimeBuildEntries(
+        context: Context,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        val radioVersion = Build.getRadioVersion()
+        entries.add(
+            deviceEntry(
+                id = "device_radio_version",
+                section = section,
+                key = context.getString(R.string.text_radio_version),
+                value = if (radioVersion.isNullOrBlank()) context.getString(R.string.text_n_a) else radioVersion,
+                description = context.getString(R.string.desc_radio_version),
+                apiRef = "android.os.Build.getRadioVersion()",
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_kernel_version",
+                section = section,
+                key = context.getString(R.string.text_kernel_version),
+                value = System.getProperty("os.version").orEmpty(),
+                description = context.getString(R.string.desc_kernel_version),
+                apiRef = "System.getProperty(\"os.version\")",
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_uptime",
+                section = section,
+                key = context.getString(R.string.text_uptime),
+                value = formatUptime(SystemClock.elapsedRealtime()),
+                description = context.getString(R.string.desc_uptime),
+                apiRef = "android.os.SystemClock.elapsedRealtime()",
+            ),
+        )
+        entries.add(
+            deviceEntry(
+                id = "device_java_vm",
+                section = section,
+                key = context.getString(R.string.text_java_vm),
+                value = System.getProperty("java.vm.version").orEmpty(),
+                description = context.getString(R.string.desc_java_vm),
+                apiRef = "System.getProperty(\"java.vm.version\")",
+            ),
+        )
+    }
+
+    private fun getAllDisplayInfo(context: Context): List<SpecEntry> {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        val displays = dm?.displays ?: emptyArray()
+        val entries = ArrayList<SpecEntry>()
+        for (display in displays) {
+            entries.addAll(getSingleDisplayInfo(context, display))
+        }
+        return entries
+    }
+
+    private fun getSingleDisplayInfo(context: Context, display: Display): List<SpecEntry> {
+        val displayId = display.displayId
+        val prefix = "display_${displayId}_"
+        val section = if (displayId == Display.DEFAULT_DISPLAY) {
+            context.getString(R.string.text_device_display)
+        } else {
+            context.getString(R.string.text_display_x, displayId)
+        }
+        val metrics = getDisplayContextMetrics(context, display)
+        val activeMode = display.mode
+        val widthPx = activeMode.physicalWidth.takeIf { it > 0 } ?: metrics.widthPixels
+        val heightPx = activeMode.physicalHeight.takeIf { it > 0 } ?: metrics.heightPixels
+        val info = DisplayInfo(display, metrics, widthPx, heightPx, prefix, section)
+        val entries = ArrayList<SpecEntry>()
+
+        addBasicDisplayEntries(context, info, entries)
+        entries.add(
+            displayEntry(
+                id = "${prefix}resolution_px",
+                section = section,
+                key = context.getString(R.string.text_display_resolution_px),
+                value = context.getString(R.string.text_x_pixels, "${info.widthPx}x${info.heightPx}"),
+                description = context.getString(R.string.desc_display_resolution_px),
+                apiRef = "Display.Mode.getPhysicalWidth() / getPhysicalHeight()",
+                related = listOf("screen_logical_size_dp", "screen_density", "${prefix}physical_size"),
+            ),
+        )
+        entries.add(
+            displayEntry(
+                id = "${prefix}orientation",
+                section = section,
+                key = context.getString(R.string.text_display_orientation),
+                value = getOrientationLabel(context, context.resources.configuration.orientation),
+                description = context.getString(R.string.desc_display_orientation),
+                apiRef = "Configuration.orientation",
+                related = listOf("screen_window_size_dp", "${prefix}resolution_px"),
+            ),
+        )
+        addAdvancedDisplayEntries(context, info, entries)
+        return entries
+    }
+
+    private fun addBasicDisplayEntries(
+        context: Context,
+        info: DisplayInfo,
+        entries: MutableList<SpecEntry>,
+    ) {
+        val display = info.display
+        val prefix = info.prefix
+        val section = info.section
+        entries.add(
+            displayEntry(
+                id = "${prefix}id",
+                section = section,
+                key = context.getString(R.string.text_display_id),
+                value = display.displayId.toString(),
+                description = context.getString(R.string.desc_display_id),
+                apiRef = "Display.getDisplayId() · DisplayManager.getDisplays()",
+                related = listOf("${prefix}name", "${prefix}type"),
+            ),
+        )
+        entries.add(
+            displayEntry(
+                id = "${prefix}name",
+                section = section,
+                key = context.getString(R.string.text_display_name),
+                value = display.name,
+                description = context.getString(R.string.desc_display_name),
+                apiRef = "Display.getName()",
+                related = listOf("${prefix}id", "${prefix}type"),
+            ),
+        )
+        entries.add(
+            displayEntry(
+                id = "${prefix}type",
+                section = section,
+                key = context.getString(R.string.text_display_type),
+                value = getDisplayType(context, display),
+                description = context.getString(R.string.desc_display_type),
+                apiRef = "DisplayManager.DISPLAY_CATEGORY_PRESENTATION / Display#getType",
+                related = listOf("${prefix}id", "${prefix}resolution_px"),
+            ),
+        )
+    }
+
+    private fun addAdvancedDisplayEntries(
+        context: Context,
+        info: DisplayInfo,
+        entries: MutableList<SpecEntry>,
+    ) {
+        val display = info.display
+        val prefix = info.prefix
+        val section = info.section
+        entries.add(
+            displayEntry(
+                id = "${prefix}refresh_rate",
+                section = section,
+                key = context.getString(R.string.text_refresh_rate),
+                value = context.getString(R.string.text_x_hz, String.format(Locale.ROOT, "%.2f", display.refreshRate)),
+                description = context.getString(R.string.desc_refresh_rate),
+                apiRef = "Display.getRefreshRate() · Window.PREFERRED_DISPLAY_MODE_ID",
+                related = listOf("${prefix}supported_modes"),
+            ),
+        )
+
+        val modeStrings = display.supportedModes.map {
+            "${it.physicalWidth}x${it.physicalHeight} @ ${String.format(Locale.ROOT, "%.2f", it.refreshRate)}Hz"
+        }
+        entries.add(
+            displayEntry(
+                id = "${prefix}supported_modes",
+                section = section,
+                key = context.getString(R.string.text_supported_modes),
+                value = modeStrings.joinToString(", "),
+                description = context.getString(R.string.desc_supported_modes),
+                apiRef = "Display.getSupportedModes()",
+                visualKind = if (modeStrings.size > 1) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
+                chipValues = modeStrings,
+                related = listOf("${prefix}refresh_rate", "${prefix}resolution_px"),
+            ),
+        )
+
+        addDisplayColorCapabilities(context, display, prefix, section, entries)
+
+        val xInches = if (info.metrics.xdpi > 0f) info.widthPx.toDouble() / info.metrics.xdpi else 0.0
+        val yInches = if (info.metrics.ydpi > 0f) info.heightPx.toDouble() / info.metrics.ydpi else 0.0
+        val diagonal = sqrt(xInches.pow(2.0) + yInches.pow(2.0))
+        entries.add(
+            displayEntry(
+                id = "${prefix}physical_size",
+                section = section,
+                key = context.getString(R.string.text_physical_size_inches),
+                value = context.getString(R.string.text_x_inches, String.format(Locale.ROOT, "%.1f", diagonal)),
+                description = context.getString(R.string.desc_physical_size_inches),
+                apiRef = "sqrt((pxW / xdpi)^2 + (pxH / ydpi)^2)",
+                related = listOf("${prefix}physical_dpi", "${prefix}resolution_px"),
+            ),
+        )
+        entries.add(
+            displayEntry(
+                id = "${prefix}physical_dpi",
+                section = section,
+                key = context.getString(R.string.text_physical_dpi_x_y),
+                value = "${info.metrics.xdpi}/${info.metrics.ydpi}",
+                description = context.getString(R.string.desc_physical_dpi_xy),
+                apiRef = "DisplayMetrics.xdpi / DisplayMetrics.ydpi",
+                related = listOf("screen_density", "${prefix}physical_size"),
+            ),
+        )
+    }
+
+    private data class DisplayInfo(
+        val display: Display,
+        val metrics: DisplayMetrics,
+        val widthPx: Int,
+        val heightPx: Int,
+        val prefix: String,
+        val section: String,
+    )
+
+    private fun addDisplayColorCapabilities(
+        context: Context,
+        display: Display,
+        prefix: String,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val hdrTypes = getSupportedHdrNames(display)
+            if (hdrTypes != null) {
+                entries.add(
+                    displayEntry(
+                        id = "${prefix}hdr",
+                        section = section,
+                        key = context.getString(R.string.text_hdr_support),
+                        value = if (hdrTypes.isEmpty()) context.getString(R.string.text_no) else hdrTypes.joinToString(", "),
+                        description = context.getString(R.string.desc_hdr_support),
+                        apiRef = "Display.getHdrCapabilities()",
+                        visualKind = if (hdrTypes.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
+                        chipValues = hdrTypes,
+                        related = listOf("${prefix}wide_color_gamut"),
+                    ),
+                )
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            entries.add(
+                displayEntry(
+                    id = "${prefix}wide_color_gamut",
+                    section = section,
+                    key = context.getString(R.string.text_wide_color_gamut),
+                    value = if (display.isWideColorGamut) context.getString(R.string.text_yes) else context.getString(R.string.text_no),
+                    description = context.getString(R.string.desc_wide_color_gamut),
+                    apiRef = "Display.isWideColorGamut() · ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT",
+                    related = listOf("${prefix}hdr"),
+                ),
+            )
+        }
+    }
+
+    private fun getScreenInfo(context: Context, snapshot: LiveEnvironmentSnapshot): List<SpecEntry> {
+        val conf = context.resources.configuration
+        val metrics = context.resources.displayMetrics
+        val section = context.getString(R.string.text_device_screen)
+        val entries = ArrayList<SpecEntry>()
+
+        addWindowAdaptiveEntries(context, snapshot, conf, section, entries)
+        entries.add(
+            screenEntry(
+                id = "screen_logical_size_dp",
+                section = section,
+                key = context.getString(R.string.text_logical_size_dp),
+                value = context.getString(R.string.text_x_dpi, "${conf.screenWidthDp}x${conf.screenHeightDp}"),
+                description = context.getString(R.string.desc_logical_size_dp),
+                apiRef = "Configuration.screenWidthDp / screenHeightDp",
+                related = listOf("screen_window_size_dp", "screen_smallest_width_dp", "screen_density"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_smallest_width_dp",
+                section = section,
+                key = context.getString(R.string.text_screen_smallest_width_dp),
+                value = context.getString(R.string.text_x_dpi, conf.smallestScreenWidthDp.toString()),
+                description = context.getString(R.string.desc_smallest_width_dp),
+                apiRef = "Configuration.smallestScreenWidthDp · res/values-sw${conf.smallestScreenWidthDp}dp/",
+                related = listOf("screen_logical_size_dp", "screen_window_size_class"),
+            ),
+        )
+        addScreenDensityEntries(context, conf, metrics, section, entries)
+        addScreenConfigFlags(context, conf, section, entries)
+        return entries
+    }
+
+    private fun addWindowAdaptiveEntries(
+        context: Context,
+        snapshot: LiveEnvironmentSnapshot,
+        conf: Configuration,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        val windowWidthDp = if (snapshot.windowWidthDp > 0) snapshot.windowWidthDp else conf.screenWidthDp
+        val windowHeightDp = if (snapshot.windowHeightDp > 0) snapshot.windowHeightDp else conf.screenHeightDp
+        val widthClass = snapshot.widthSizeClass.ifEmpty { resolveWidthSizeClassLabel(context, windowWidthDp) }
+        val heightClass = snapshot.heightSizeClass.ifEmpty { resolveHeightSizeClassLabel(context, windowHeightDp) }
+        val windowTip = getWindowWidthTip(context, windowWidthDp)
+
+        entries.add(
+            screenEntry(
+                id = "screen_window_size_dp",
+                section = section,
+                key = context.getString(R.string.text_window_size_dp),
+                value = context.getString(R.string.text_x_dpi, "${windowWidthDp}x$windowHeightDp"),
+                description = context.getString(R.string.desc_window_size_dp),
+                apiRef = "WindowMetricsCalculator.computeCurrentWindowMetrics()",
+                developerTip = windowTip,
+                visualKind = SpecVisualKind.WINDOW_SIZE_CLASS,
+                related = listOf("screen_window_size_class", "screen_logical_size_dp", "screen_foldable_posture"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_window_size_class",
+                section = section,
+                key = context.getString(R.string.text_window_size_class),
+                value = "$widthClass × $heightClass",
+                description = context.getString(R.string.desc_window_size_class),
+                apiRef = "currentWindowAdaptiveInfoV2().windowSizeClass",
+                developerTip = windowTip,
+                visualKind = SpecVisualKind.WINDOW_SIZE_CLASS,
+                related = listOf("screen_window_size_dp", "screen_smallest_width_dp"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_foldable_posture",
+                section = section,
+                key = context.getString(R.string.text_foldable_posture),
+                value = context.getString(snapshot.foldablePosture.labelRes),
+                description = context.getString(R.string.desc_foldable_posture),
+                apiRef = "WindowInfoTracker.windowLayoutInfo() · FoldingFeature",
+                related = listOf("screen_window_size_dp", "screen_window_size_class"),
+            ),
+        )
+    }
+
+    private fun addScreenDensityEntries(
+        context: Context,
+        conf: Configuration,
+        metrics: DisplayMetrics,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        val bucketName = getDensityBucketName(metrics.densityDpi)
+        entries.add(
+            screenEntry(
+                id = "screen_density",
+                section = section,
+                key = context.getString(R.string.text_screen_density),
+                value = "${metrics.densityDpi} dpi ($bucketName)",
+                description = context.getString(R.string.desc_screen_density),
+                apiRef = "DisplayMetrics.densityDpi · res/drawable-${bucketName.lowercase(Locale.ROOT)}/",
+                developerTip = context.getString(
+                    R.string.detail_density_formula,
+                    String.format(Locale.ROOT, "%.2f", metrics.density),
+                    String.format(Locale.ROOT, "%.2f", metrics.density),
+                ),
+                visualKind = SpecVisualKind.DENSITY_SCALE,
+                densityDpi = metrics.densityDpi,
+                densityBucket = bucketName,
+                related = listOf("screen_scale_factor", "screen_logical_size_dp", "display_0_physical_dpi"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_scale_factor",
+                section = section,
+                key = context.getString(R.string.text_scale_factor),
+                value = metrics.density.toString(),
+                description = context.getString(R.string.desc_scale_factor),
+                apiRef = "DisplayMetrics.density · TypedValue.applyDimension(DIP, ...)",
+                related = listOf("screen_density", "screen_font_scale_factor"),
+            ),
+        )
+
+        val effectiveFontFactor = metrics.density * conf.fontScale
+        entries.add(
+            screenEntry(
+                id = "screen_font_scale_factor",
+                section = section,
+                key = context.getString(R.string.text_font_scale_factor),
+                value = String.format(Locale.ROOT, "%.3f", effectiveFontFactor),
+                description = context.getString(R.string.desc_font_scale_factor),
+                apiRef = "DisplayMetrics.density * Configuration.fontScale",
+                related = listOf("screen_font_scale", "screen_scale_factor"),
+            ),
+        )
+    }
+
+    private fun addScreenConfigFlags(
+        context: Context,
+        conf: Configuration,
+        section: String,
+        entries: MutableList<SpecEntry>,
+    ) {
+        entries.add(
+            screenEntry(
+                id = "screen_font_scale",
+                section = section,
+                key = context.getString(R.string.text_font_scale),
+                value = conf.fontScale.toString(),
+                description = context.getString(R.string.desc_font_scale),
+                apiRef = "Configuration.fontScale · LocalDensity.current.fontScale",
+                visualKind = SpecVisualKind.FONT_SCALE,
+                fontScale = conf.fontScale,
+                related = listOf("screen_font_scale_factor"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_size",
+                section = section,
+                key = context.getString(R.string.screen_size),
+                value = getScreenSizeLabel(context, conf),
+                description = context.getString(R.string.desc_screen_size),
+                apiRef = "Configuration.screenLayout & SCREENLAYOUT_SIZE_MASK",
+                related = listOf("screen_length", "screen_smallest_width_dp"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_length",
+                section = section,
+                key = context.getString(R.string.text_screen_length),
+                value = getScreenLengthLabel(context, conf),
+                description = context.getString(R.string.desc_screen_length),
+                apiRef = "Configuration.screenLayout & SCREENLAYOUT_LONG_MASK",
+                related = listOf("screen_size"),
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_touch_type",
+                section = section,
+                key = context.getString(R.string.text_screen_touch_type),
+                value = getTouchscreenLabel(context, conf),
+                description = context.getString(R.string.desc_touch_type),
+                apiRef = "Configuration.touchscreen",
+            ),
+        )
+        entries.add(
+            screenEntry(
+                id = "screen_layout_direction",
+                section = section,
+                key = context.getString(R.string.text_screen_layout_direction),
+                value = getLayoutDirectionLabel(context, conf),
+                description = context.getString(R.string.desc_layout_direction),
+                apiRef = "Configuration.layoutDirection · LocalLayoutDirection",
+            ),
+        )
+    }
+
+    private fun getMemoryInfo(context: Context): List<SpecEntry> {
+        val section = context.getString(R.string.text_device_memory)
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val isLowRam = activityManager?.isLowRamDevice == true
+        val memoryClassMb = (getMemoryClassBytes(activityManager) / BYTES_PER_MB).toString()
+        val maxMemoryMb = (getAllowedMemoryBytes() / BYTES_PER_MB).toString()
+
+        return listOf(
+            hardwareEntry(
+                id = "hw_memory_class",
+                section = section,
+                key = context.getString(R.string.text_device_memory_class_mb),
+                value = context.getString(R.string.text_x_mb, memoryClassMb),
+                description = context.getString(R.string.desc_memory_class),
+                apiRef = "ActivityManager.getMemoryClass()",
+                related = listOf("hw_max_memory", "hw_low_ram"),
+            ),
+            hardwareEntry(
+                id = "hw_max_memory",
+                section = section,
+                key = context.getString(R.string.text_device_max_memory_mb),
+                value = context.getString(R.string.text_x_mb, maxMemoryMb),
+                description = context.getString(R.string.desc_max_memory),
+                apiRef = "Runtime.getRuntime().maxMemory()",
+                related = listOf("hw_memory_class", "hw_low_ram"),
+            ),
+            hardwareEntry(
+                id = "hw_low_ram",
+                section = section,
+                key = context.getString(R.string.text_low_ram_device),
+                value = context.getString(
+                    if (isLowRam) R.string.text_low_ram_device_yes else R.string.text_low_ram_device_no,
+                ),
+                description = context.getString(R.string.desc_low_ram),
+                apiRef = "ActivityManager.isLowRamDevice()",
+                developerTip = context.getString(
+                    if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false,
+                ),
+                related = listOf("hw_memory_class", "hw_max_memory"),
+            ),
+        )
+    }
+
+    private fun getAbiInfo(context: Context): List<SpecEntry> {
+        val abis = Build.SUPPORTED_ABIS.toList()
+        return listOf(
+            hardwareEntry(
+                id = "hw_supported_abis",
+                section = context.getString(R.string.text_application_binary_interface),
+                key = context.getString(R.string.text_supported_abis),
+                value = Build.SUPPORTED_ABIS.contentToString(),
+                description = context.getString(R.string.desc_supported_abis),
+                apiRef = "android.os.Build.SUPPORTED_ABIS",
+                visualKind = if (abis.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
+                chipValues = abis,
+                related = listOf("device_hardware"),
+            ),
+        )
+    }
+
+    private fun getGraphicsInfo(context: Context): List<SpecEntry> {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return emptyList()
+        val info = am.deviceConfigurationInfo
+        return listOf(
+            hardwareEntry(
+                id = "hw_opengl_version",
+                section = context.getString(R.string.text_graphics),
+                key = context.getString(R.string.text_openg_gl_version),
+                value = context.getString(R.string.text_opengl_es, info.glEsVersion),
+                description = context.getString(R.string.desc_opengl_version),
+                apiRef = "ActivityManager.deviceConfigurationInfo.glEsVersion",
+                related = listOf("display_0_hdr", "display_0_wide_color_gamut"),
+            ),
+        )
+    }
+
+    private fun getDisplayContextMetrics(context: Context, display: Display): DisplayMetrics =
+        try {
+            context.createDisplayContext(display).resources.displayMetrics
+        } catch (_: Exception) {
+            context.resources.displayMetrics
+        }
+
+    private fun getBuildVersionName(): String =
+        if (TextUtils.equals(Build.VERSION.CODENAME, "REL")) Build.VERSION.RELEASE else Build.VERSION.CODENAME
+
     private fun getAndroidVersionName(context: Context): String {
         val versionInt = Build.VERSION.SDK_INT
-        var versionName: String? = null
-        when (versionInt) {
-            Build.VERSION_CODES.BASE -> versionName = "BASE"
-            Build.VERSION_CODES.BASE_1_1 -> versionName = "BASE 1.1"
-            Build.VERSION_CODES.CUPCAKE -> versionName = "CUPCAKE"
-            Build.VERSION_CODES.DONUT -> versionName = "DONUT"
-            Build.VERSION_CODES.ECLAIR -> versionName = "ECLAIR"
-            Build.VERSION_CODES.ECLAIR_0_1 -> versionName = "ECLAIR 0.1"
-            Build.VERSION_CODES.ECLAIR_MR1 -> versionName = "ECLAIR MR1"
-            Build.VERSION_CODES.FROYO -> versionName = "FROYO"
-            Build.VERSION_CODES.GINGERBREAD -> versionName = "GINGERBREAD"
-            Build.VERSION_CODES.GINGERBREAD_MR1 -> versionName = "GINGERBREAD MR1"
-            Build.VERSION_CODES.HONEYCOMB -> versionName = "HONEYCOMB"
-            Build.VERSION_CODES.HONEYCOMB_MR1 -> versionName = "HONEYCOMB MR1"
-            Build.VERSION_CODES.HONEYCOMB_MR2 -> versionName = "HONEYCOMB MR2"
-            Build.VERSION_CODES.ICE_CREAM_SANDWICH -> versionName = "ICE CREAM SANDWICH"
-            Build.VERSION_CODES.ICE_CREAM_SANDWICH_MR1 -> versionName = "ICE CREAM SANDWICH MR1"
-            Build.VERSION_CODES.JELLY_BEAN -> versionName = "JELLY BEAN"
-            Build.VERSION_CODES.JELLY_BEAN_MR1 -> versionName = "JELLY BEAN MR1"
-            Build.VERSION_CODES.JELLY_BEAN_MR2 -> versionName = "JELLY BEAN MR2"
-            Build.VERSION_CODES.KITKAT -> versionName = "KITKAT"
-            Build.VERSION_CODES.LOLLIPOP -> versionName = "LOLLIPOP"
-            Build.VERSION_CODES.LOLLIPOP_MR1 -> versionName = "LOLLIPOP MR1"
-            Build.VERSION_CODES.M -> versionName = "MARSHMALLOW"
-            Build.VERSION_CODES.N -> versionName = "NOUGAT"
-            Build.VERSION_CODES.N_MR1 -> versionName = "NOUGAT MR1"
-            Build.VERSION_CODES.O -> versionName = "OREO"
-            Build.VERSION_CODES.O_MR1 -> versionName = "OREO MR1"
-            Build.VERSION_CODES.P -> versionName = "PIE"
-            Build.VERSION_CODES.Q -> versionName = "ANDROID 10"
-            Build.VERSION_CODES.R -> versionName = "ANDROID 11"
-            Build.VERSION_CODES.S -> versionName = "ANDROID 12"
-            Build.VERSION_CODES.S_V2 -> versionName = "ANDROID 12L"
-            Build.VERSION_CODES.TIRAMISU -> versionName = "ANDROID 13"
-            Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> versionName = "ANDROID 14"
-            35 -> versionName = "ANDROID 15" // Build.VERSION_CODES.VANILLA_ICE_CREAM
-            Build.VERSION_CODES.CUR_DEVELOPMENT -> versionName = "DEVELOPMENT"
-        }
+        val versionName = getAndroidVersionLabel(versionInt)
         return if (!versionName.isNullOrEmpty()) {
             context.getString(R.string.text_api_level_x_y, versionInt.toString(), versionName)
         } else {
@@ -183,127 +891,41 @@ object InfoUtil {
         }
     }
 
-    private fun getDisplayInfo(context: Context, display: Display): ArrayList<BaseInfoObject> {
-        val metrics = DisplayMetrics()
-        display.getMetrics(metrics)
-
-        val items = ArrayList<BaseInfoObject>()
-
-        val displayLabel = if (display.displayId == Display.DEFAULT_DISPLAY) {
-            context.getString(R.string.text_device_display)
-        } else {
-            context.getString(R.string.text_display_x, display.displayId)
+    @Suppress("DEPRECATION")
+    private fun getLegacySerialIfAvailable(): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return null
         }
-
-        val cat = InfoCategory(displayLabel)
-        addItem(items, context.getString(R.string.text_display_id), display.displayId.toString(), cat)
-        addItem(items, context.getString(R.string.text_display_name), display.name, cat)
-        addItem(items, context.getString(R.string.text_display_type), getDisplayType(context, display), cat)
-
-        addItem(
-            items,
-            context.getString(R.string.text_display_resolution_px),
-            context.getString(R.string.text_x_pixels, "${metrics.widthPixels}x${metrics.heightPixels}"),
-            cat
-        )
-
-        var orientation = context.getString(R.string.text_orientation_unknown)
-        when (context.resources.configuration.orientation) {
-            Configuration.ORIENTATION_LANDSCAPE -> orientation = context.getString(R.string.text_orientation_landscape)
-            Configuration.ORIENTATION_PORTRAIT -> orientation = context.getString(R.string.text_orientation_portrait)
-            Configuration.ORIENTATION_SQUARE -> orientation = context.getString(R.string.text_orientation_square)
-            else -> {}
-        }
-        addItem(items, context.getString(R.string.text_display_orientation), orientation, cat)
-
-        return items
+        val serial = Build.SERIAL
+        return if (!serial.isNullOrBlank() && serial != "unknown") serial else null
     }
 
-    @Suppress("NestedBlockDepth", "LongMethod")
-    private fun getAdvancedDisplayInfo(context: Context, display: Display): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
-        val cat = InfoCategory(
-            if (display.displayId == Display.DEFAULT_DISPLAY) {
-                context.getString(R.string.text_device_display)
-            } else {
-                context.getString(
-                    R.string.text_display_x,
-                    display.displayId
-                )
-            }
-        )
-
-        addItem(
-            items,
-            context.getString(R.string.text_refresh_rate),
-            context.getString(R.string.text_x_hz, String.format(Locale.ROOT, "%.2f", display.refreshRate)),
-            cat
-        )
-        val modes = display.supportedModes
-        val modesStr =
-            modes.joinToString(", ") { "${it.physicalWidth}x${it.physicalHeight} @ ${String.format(Locale.ROOT, "%.2f", it.refreshRate)}Hz" }
-        addItem(items, context.getString(R.string.text_supported_modes), modesStr, cat)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val hdr = display.hdrCapabilities
-            if (hdr != null) {
-                val types = ArrayList<String>()
-                hdr.supportedHdrTypes.forEach {
-                    when (it) {
-                        Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> types.add("Dolby Vision")
-                        Display.HdrCapabilities.HDR_TYPE_HDR10 -> types.add("HDR10")
-                        Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> types.add("HDR10+")
-                        Display.HdrCapabilities.HDR_TYPE_HLG -> types.add("HLG")
-                    }
+    private fun getSupportedHdrNames(display: Display): List<String>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return null
+        }
+        val hdr = display.hdrCapabilities ?: return null
+        @Suppress("DEPRECATION")
+        val supportedTypes = hdr.supportedHdrTypes
+        return buildList {
+            for (hdrType in supportedTypes) {
+                when (hdrType) {
+                    Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> add("Dolby Vision")
+                    Display.HdrCapabilities.HDR_TYPE_HDR10 -> add("HDR10")
+                    Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> add("HDR10+")
+                    Display.HdrCapabilities.HDR_TYPE_HLG -> add("HLG")
                 }
-                addItem(
-                    items,
-                    context.getString(R.string.text_hdr_support),
-                    if (types.isEmpty()) context.getString(R.string.text_no) else types.joinToString(", "),
-                    cat
-                )
             }
         }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            addItem(
-                items,
-                context.getString(R.string.text_wide_color_gamut),
-                if (display.isWideColorGamut) context.getString(R.string.text_yes) else context.getString(R.string.text_no),
-                cat
-            )
-        }
-
-        val metrics = DisplayMetrics()
-        display.getRealMetrics(metrics)
-        val xInches = metrics.widthPixels.toDouble() / metrics.xdpi
-        val yInches = metrics.heightPixels.toDouble() / metrics.ydpi
-        val diagonal = sqrt(xInches.pow(2.0) + yInches.pow(2.0))
-        addItem(
-            items,
-            context.getString(R.string.text_physical_size_inches),
-            context.getString(R.string.text_x_inches, String.format(Locale.ROOT, "%.1f", diagonal)),
-            cat
-        )
-        addItem(items, context.getString(R.string.text_physical_dpi_x_y), "${metrics.xdpi}/${metrics.ydpi}", cat)
-
-        return items
     }
 
     private fun getDisplayType(context: Context, display: Display): String {
-        if (Build.VERSION.SDK_INT >= 34) {
+        if (Build.VERSION.SDK_INT >= API_DISPLAY_TYPE) {
             try {
                 val type = display.javaClass.getMethod("getType").invoke(display) as Int
-                return when (type) {
-                    1 -> context.getString(R.string.text_display_type_built_in) // TYPE_INTERNAL
-                    2 -> context.getString(R.string.text_display_type_external) // TYPE_EXTERNAL
-                    3 -> context.getString(R.string.text_display_type_wifi) // TYPE_WIFI
-                    4 -> context.getString(R.string.text_display_type_wifi) // TYPE_OVERLAY
-                    5 -> context.getString(R.string.text_display_type_virtual) // TYPE_VIRTUAL
-                    else -> context.getString(R.string.text_display_type_unknown)
-                }
+                return mapDisplayTypeCode(context, type)
             } catch (_: Exception) {
-                // Fallback
+                // Fall back to display flags on pre-34 or hidden-API restrictions
             }
         }
 
@@ -314,203 +936,167 @@ object InfoUtil {
         }
     }
 
-    @Suppress("LongMethod")
-    private fun getScreenInfo(context: Context): ArrayList<BaseInfoObject> {
-        val conf = context.resources.configuration
+    private fun mapDisplayTypeCode(context: Context, type: Int): String = when (type) {
+        DISPLAY_TYPE_INTERNAL -> context.getString(R.string.text_display_type_built_in)
+        DISPLAY_TYPE_EXTERNAL -> context.getString(R.string.text_display_type_external)
+        DISPLAY_TYPE_WIFI, DISPLAY_TYPE_OVERLAY -> context.getString(R.string.text_display_type_wifi)
+        DISPLAY_TYPE_VIRTUAL -> context.getString(R.string.text_display_type_virtual)
+        else -> context.getString(R.string.text_display_type_unknown)
+    }
 
-        val items = ArrayList<BaseInfoObject>()
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val display = wm.defaultDisplay
-        val metrics = DisplayMetrics()
-        display.getMetrics(metrics)
+    private fun getOrientationLabel(context: Context, orientation: Int): String = when (orientation) {
+        Configuration.ORIENTATION_LANDSCAPE -> context.getString(R.string.text_orientation_landscape)
+        Configuration.ORIENTATION_PORTRAIT -> context.getString(R.string.text_orientation_portrait)
+        Configuration.ORIENTATION_SQUARE -> context.getString(R.string.text_orientation_square)
+        else -> context.getString(R.string.text_orientation_unknown)
+    }
 
-        val cat = InfoCategory(context.getString(R.string.text_device_screen))
-        addItem(
-            items,
-            context.getString(R.string.text_logical_size_dp),
-            context.getString(R.string.text_x_dpi, "${conf.screenWidthDp}x${conf.screenHeightDp}"),
-            cat
-        )
-        addItem(
-            items,
-            context.getString(R.string.text_screen_smallest_width_dp),
-            context.getString(R.string.text_x_dpi, conf.smallestScreenWidthDp.toString()),
-            cat
-        )
-
-        val bucketName = getDensityBucketName(metrics.densityDpi)
-        items.add(InfoDensityItem(context.getString(R.string.text_screen_density), metrics.densityDpi, bucketName, cat))
-
-        addItem(items, context.getString(R.string.text_scale_factor), metrics.density.toString(), cat)
-        addItem(items, context.getString(R.string.text_font_scale_factor), metrics.scaledDensity.toString(), cat)
-        addItem(items, context.getString(R.string.text_font_scale), conf.fontScale.toString(), cat)
-
-        val screenSize = conf.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK
-
-        val sizeValue = when (screenSize) {
+    private fun getScreenSizeLabel(context: Context, conf: Configuration): String =
+        when (conf.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK) {
             Configuration.SCREENLAYOUT_SIZE_NORMAL -> context.getString(R.string.text_screen_normal_caps)
             Configuration.SCREENLAYOUT_SIZE_SMALL -> context.getString(R.string.text_screen_small_caps)
             Configuration.SCREENLAYOUT_SIZE_LARGE -> context.getString(R.string.text_screen_large_caps)
             Configuration.SCREENLAYOUT_SIZE_XLARGE -> context.getString(R.string.text_screen_xlarge_caps)
             else -> context.getString(R.string.text_screen_unknown_caps)
         }
-        addItem(items, context.getString(R.string.screen_size), sizeValue, cat)
 
-        val screenLength = conf.screenLayout and Configuration.SCREENLAYOUT_LONG_MASK
-
-        val lengthValue = when (screenLength) {
+    private fun getScreenLengthLabel(context: Context, conf: Configuration): String =
+        when (conf.screenLayout and Configuration.SCREENLAYOUT_LONG_MASK) {
             Configuration.SCREENLAYOUT_LONG_YES -> context.getString(R.string.screen_length_long_caps)
             Configuration.SCREENLAYOUT_LONG_NO -> context.getString(R.string.screen_length_notlong_caps)
             else -> context.getString(R.string.screen_length_unknown_caps)
         }
-        addItem(items, context.getString(R.string.text_screen_length), lengthValue, cat)
 
-        var touchScreenValue = context.getString(R.string.touchscreen_unknown)
-        if (conf.touchscreen == Configuration.TOUCHSCREEN_FINGER) {
-            touchScreenValue = context.getString(R.string.touchscreen_finger)
-        } else if (conf.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH) {
-            touchScreenValue = context.getString(R.string.touchscreen_no_touch)
-        }
-        addItem(items, context.getString(R.string.text_screen_touch_type), touchScreenValue, cat)
-
-        var layoutDirectionValue: String? = null
-        if (conf.layoutDirection == View.LAYOUT_DIRECTION_LTR) {
-            layoutDirectionValue = context.getString(R.string.screen_layout_direction_left_to_right)
-        } else if (conf.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
-            layoutDirectionValue = context.getString(R.string.screen_layout_direction_right_to_left)
-        }
-        addItem(items, context.getString(R.string.text_screen_layout_direction), layoutDirectionValue, cat)
-
-        return items
+    private fun getTouchscreenLabel(context: Context, conf: Configuration): String = when (conf.touchscreen) {
+        Configuration.TOUCHSCREEN_FINGER -> context.getString(R.string.touchscreen_finger)
+        Configuration.TOUCHSCREEN_NOTOUCH -> context.getString(R.string.touchscreen_no_touch)
+        else -> context.getString(R.string.touchscreen_unknown)
     }
 
-    private fun getDensityBucketName(densityDpi: Int): String = when {
-        densityDpi <= DisplayMetrics.DENSITY_LOW -> "LDPI"
-        densityDpi <= DisplayMetrics.DENSITY_MEDIUM -> "MDPI"
-        densityDpi <= DisplayMetrics.DENSITY_TV -> "TVDPI"
-        densityDpi <= DisplayMetrics.DENSITY_HIGH -> "HDPI"
-        densityDpi <= 280 -> "280DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XHIGH -> "XHDPI"
-        densityDpi <= 400 -> "400DPI"
-        densityDpi <= 420 -> "420DPI"
-        densityDpi <= 440 -> "440DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XXHIGH -> "XXHDPI"
-        densityDpi <= 560 -> "560DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XXXHIGH -> "XXXHDPI"
-        else -> "UNKNOWN"
-    }
-
-    @Suppress("MagicNumber")
-    private fun getMemoryInfo(context: Context): ArrayList<BaseInfoObject> {
-        val items = ArrayList<BaseInfoObject>()
-        val cat = InfoCategory(context.getString(R.string.text_device_memory))
-        addItem(
-            items,
-            context.getString(R.string.text_device_memory_class_mb),
-            context.getString(
-                R.string.text_x_mb,
-                (
-                    getMemoryClass(context) /
-                        1024.0 /
-                        1024.0
-                    ).toString()
-            ),
-            cat
-        )
-        addItem(
-            items,
-            context.getString(R.string.text_device_max_memory_mb),
-            context.getString(R.string.text_x_mb, (allowedMemory / 1024.0 / 1024.0).toString()),
-            cat
-        )
-        addItem(items, context.getString(R.string.text_low_ram_device), context.getString(isLowRamDevice(context)), cat)
-        return items
-    }
-
-    private fun createCategorizedInfo(items: ArrayList<BaseInfoObject>?): ArrayList<BaseInfoObject> {
-        val catItems = ArrayList<BaseInfoObject>()
-        if (items == null || items.isEmpty()) {
-            return catItems
-        }
-
-        // Group by category, but avoid duplicates if the same category appears multiple times (like with multiple displays)
-        var lastCat: InfoCategory? = null
-        for (o in items) {
-            if (o is CategorisedInfoItem) {
-                if (o.category?.name != lastCat?.name) {
-                    lastCat = InfoCategory(o.category!!.name)
-                    catItems.add(lastCat)
-                }
-            }
-            catItems.add(o)
-        }
-
-        return catItems
-    }
-
-    @JvmStatic
-    fun getFullInfoString(context: Context): String {
-        val builder = StringBuilder()
-        val items = createCategorizedInfo(getFullInfo(context))
-        for (item in items) {
-            if (item is InfoImageItem) {
-                // Skip
-                continue
-            }
-
-            if (item is InfoCategory && builder.isNotEmpty()) {
-                builder.append("\n\n")
-            } else if (builder.isNotEmpty()) {
-                builder.append("\n")
-            }
-            builder.append(item.toPrintableString())
-        }
-
-        return builder.toString()
-    }
-
-    private fun addItem(items: ArrayList<BaseInfoObject>, key: String, value: String?, cat: InfoCategory) {
-        items.add(InfoItem(key, value, cat))
-    }
-
-    private val allowedMemory: Long
-        get() {
-            val defaultValue = 16L * 1024L * 1024L
-            val runtime = Runtime.getRuntime()
-            return if (runtime != null) {
-                val value = runtime.maxMemory()
-                if (value == Long.MAX_VALUE) defaultValue else value
-            } else {
-                defaultValue
-            }
-        }
-
-    @Suppress("MagicNumber")
-    private fun getMemoryClass(context: Context): Long {
-        val defaultValue = 16L * 1024L * 1024L
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        return if (activityManager != null) {
-            activityManager.memoryClass * 1024L * 1024L
+    private fun getLayoutDirectionLabel(context: Context, conf: Configuration): String =
+        if (conf.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            context.getString(R.string.screen_layout_direction_right_to_left)
         } else {
-            defaultValue
+            context.getString(R.string.screen_layout_direction_left_to_right)
         }
+
+    private fun getWindowWidthTip(context: Context, widthDp: Int): String = when (widthSizeClassIndex(widthDp)) {
+        WIDTH_CLASS_XL -> context.getString(R.string.tip_window_width_xl)
+        WIDTH_CLASS_LARGE -> context.getString(R.string.tip_window_width_large)
+        WIDTH_CLASS_EXPANDED -> context.getString(R.string.tip_window_width_expanded)
+        WIDTH_CLASS_MEDIUM -> context.getString(R.string.tip_window_width_medium)
+        else -> context.getString(R.string.tip_window_width_compact)
     }
 
-    private fun isLowRamDevice(context: Context): Int {
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            ?: return LOW_RAM_DEVICE_NO
-        return if (activityManager.isLowRamDevice) LOW_RAM_DEVICE_YES else LOW_RAM_DEVICE_NO
+    private fun getAllowedMemoryBytes(): Long {
+        val value = Runtime.getRuntime().maxMemory()
+        return if (value == Long.MAX_VALUE) DEFAULT_MEMORY_BYTES else value
     }
 
-    private fun getSystemUptime(): String {
-        val uptimeMillis = SystemClock.elapsedRealtime()
-        val days = TimeUnit.MILLISECONDS.toDays(uptimeMillis)
-        val hours = TimeUnit.MILLISECONDS.toHours(uptimeMillis) % 24
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(uptimeMillis) % 60
-        return if (days > 0) {
-            "${days}d ${hours}h ${minutes}m"
+    private fun getMemoryClassBytes(activityManager: ActivityManager?): Long =
+        if (activityManager != null) {
+            activityManager.memoryClass * BYTES_PER_MB.toLong()
         } else {
-            "${hours}h ${minutes}m"
+            DEFAULT_MEMORY_BYTES
         }
-    }
+
+    @Suppress("LongParameterList")
+    private fun deviceEntry(
+        id: String,
+        section: String,
+        key: String,
+        value: String,
+        description: String,
+        apiRef: String? = null,
+        related: List<String> = emptyList(),
+    ) = SpecEntry(
+        id = id,
+        categoryType = SpecCategoryType.DEVICE,
+        sectionTitle = section,
+        key = key,
+        value = value,
+        description = description,
+        apiReference = apiRef,
+        relatedIds = related,
+    )
+
+    @Suppress("LongParameterList")
+    private fun displayEntry(
+        id: String,
+        section: String,
+        key: String,
+        value: String,
+        description: String,
+        apiRef: String? = null,
+        visualKind: SpecVisualKind = SpecVisualKind.NONE,
+        chipValues: List<String> = emptyList(),
+        related: List<String> = emptyList(),
+    ) = SpecEntry(
+        id = id,
+        categoryType = SpecCategoryType.DISPLAY,
+        sectionTitle = section,
+        key = key,
+        value = value,
+        description = description,
+        apiReference = apiRef,
+        visualKind = visualKind,
+        chipValues = chipValues,
+        relatedIds = related,
+    )
+
+    @Suppress("LongParameterList")
+    private fun screenEntry(
+        id: String,
+        section: String,
+        key: String,
+        value: String,
+        description: String,
+        apiRef: String? = null,
+        developerTip: String? = null,
+        visualKind: SpecVisualKind = SpecVisualKind.NONE,
+        densityDpi: Int? = null,
+        densityBucket: String? = null,
+        fontScale: Float? = null,
+        related: List<String> = emptyList(),
+    ) = SpecEntry(
+        id = id,
+        categoryType = SpecCategoryType.SCREEN,
+        sectionTitle = section,
+        key = key,
+        value = value,
+        description = description,
+        apiReference = apiRef,
+        developerTip = developerTip,
+        visualKind = visualKind,
+        densityDpi = densityDpi,
+        densityBucket = densityBucket,
+        fontScale = fontScale,
+        relatedIds = related,
+    )
+
+    @Suppress("LongParameterList")
+    private fun hardwareEntry(
+        id: String,
+        section: String,
+        key: String,
+        value: String,
+        description: String,
+        apiRef: String? = null,
+        developerTip: String? = null,
+        visualKind: SpecVisualKind = SpecVisualKind.NONE,
+        chipValues: List<String> = emptyList(),
+        related: List<String> = emptyList(),
+    ) = SpecEntry(
+        id = id,
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = section,
+        key = key,
+        value = value,
+        description = description,
+        apiReference = apiRef,
+        developerTip = developerTip,
+        visualKind = visualKind,
+        chipValues = chipValues,
+        relatedIds = related,
+    )
 }

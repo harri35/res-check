@@ -113,4 +113,146 @@
     <string name="text_supported_modes">Toetatud režiimid</string>
     <string name="text_n_a">Puudub</string>
     <string name="text_physical_dpi_x_y">Füüsiline DPI (X/Y)</string>
+
+    <string name="nav_all">Kõik</string>
+    <string name="nav_device">Seade</string>
+    <string name="nav_display">Ekraanid</string>
+    <string name="nav_screen">Kuva</string>
+    <string name="nav_hardware">Riistvara</string>
+
+    <string name="text_window_size_dp">Akna suurus (dp)</string>
+    <string name="text_window_size_class">Akna suurusklass</string>
+    <string name="text_foldable_posture">Kokkuvolditava asend</string>
+    <string name="posture_not_foldable">Tavaline / Lame</string>
+    <string name="posture_flat">Lame (Avatud)</string>
+    <string name="posture_book">Raamatuasend</string>
+    <string name="posture_tabletop">Lauaasend</string>
+    <string name="size_class_compact">Kompaktne</string>
+    <string name="size_class_medium">Keskmine</string>
+    <string name="size_class_expanded">Laiendatud</string>
+    <string name="size_class_large">Suur</string>
+    <string name="size_class_extra_large">Väga suur</string>
+
+    <string name="action_copy_value">Kopeeri väärtus</string>
+    <string name="action_copy_pair">Kopeeri võti ja väärtus</string>
+    <string name="action_copy_all">Kopeeri kogu raport</string>
+    <string name="action_copy_selected">Kopeeri valitud (%1$d)</string>
+    <string name="action_share_selected">Jaga valituid (%1$d)</string>
+    <string name="action_export">Ekspordi raport</string>
+    <string name="action_export_txt">Lihttekst (.txt)</string>
+    <string name="action_export_md">Markdown (.md)</string>
+    <string name="action_export_json">JSON (.json)</string>
+    <string name="action_print">Prindi / Salvesta PDF</string>
+    <string name="action_new_window">Uus aken</string>
+    <string name="action_toggle_grid">Lülitu ruudustikuvaatesse</string>
+    <string name="action_toggle_list">Lülitu loendivaatesse</string>
+    <string name="action_fullscreen_enter">Täisekraan</string>
+    <string name="action_fullscreen_exit">Välju täisekraanist</string>
+    <string name="action_refresh">Värskenda andmeid</string>
+    <string name="action_theme">Teema</string>
+    <string name="theme_system">Süsteemi vaikeseade</string>
+    <string name="theme_dark">Tume</string>
+    <string name="theme_light">Hele</string>
+    <string name="action_clear_selection">Tühista valik</string>
+    <string name="action_select_item">Vali kirje</string>
+    <string name="action_deselect_item">Eemalda valikust</string>
+    <string name="action_view_details">Vaata üksikasju</string>
+    <string name="selected_count">%1$d valitud</string>
+    <string name="export_success">Raport eksporditud</string>
+    <string name="export_error">Raporti eksportimine ebaõnnestus</string>
+    <string name="print_job_name">ResCheck - %1$s</string>
+    <string name="print_document_title">ResCheck Seadme andmed - %1$s</string>
+
+    <string name="detail_what_it_means">Mida see tähendab</string>
+    <string name="detail_developer_tip">Märkus arendajale</string>
+    <string name="detail_api_reference">Androidi API ja ressursi viide</string>
+    <string name="detail_visual_breakdown">Visuaalne ülevaade</string>
+    <string name="detail_related_specs">Seotud näitajad</string>
+    <string name="detail_overview_title">Seadme ülevaade</string>
+    <string name="detail_overview_subtitle">Vali vasakult mis tahes näitaja, et näha selle selgitust, Androidi API viidet ja visuaalset jaotust.</string>
+    <string name="detail_live_window_monitor">Reaalajas akna ja asendi monitor</string>
+    <string name="detail_quick_actions">Kiirtoimingud</string>
+    <string name="detail_active_displays">Aktiivseid ekraane: %1$d</string>
+    <string name="detail_shortcuts_hint">Vajuta Meta + /, et näha kõiki kiirklahve</string>
+    <string name="detail_density_formula">1 dp = %1$s px (skaalategur %2$sx)</string>
+    <string name="detail_font_sample_base">1.0x baastekst</string>
+    <string name="detail_font_sample_current">%1$sx aktiivne skaala</string>
+    <string name="hero_device_summary">Seadme kokkuvõte</string>
+    <string name="tv_detail_hint">Liiguta fookust puldiga, et vaadata reaalajas kirjeldusi ja API viiteid.</string>
+
+    <string name="shortcut_group_navigation">Navigeerimine ja otsing</string>
+    <string name="shortcut_group_clipboard">Valik ja lõikelaud</string>
+    <string name="shortcut_group_window">Vaade ja eksport</string>
+    <string name="shortcut_search">Filtreeri näitajaid</string>
+    <string name="shortcut_copy_selected">Kopeeri valitud</string>
+    <string name="shortcut_copy_all">Kopeeri kogu raport</string>
+    <string name="shortcut_toggle_layout">Vaheta loend / ruudustik</string>
+    <string name="shortcut_export">Ekspordi raport faili</string>
+    <string name="shortcut_print">Prindi või salvesta PDF</string>
+    <string name="shortcut_new_window">Ava uus aken</string>
+    <string name="shortcut_refresh">Värskenda mõõdikuid</string>
+
+    <string name="cd_back">Tagasi</string>
+    <string name="cd_more_options">Veel valikuid</string>
+    <string name="cd_clear_search">Tühjenda otsingufilter</string>
+    <string name="cd_copy_item">Kopeeri %1$s</string>
+    <string name="cd_resize_panes">Lohista paanide suuruse muutmiseks</string>
+    <string name="a11y_spec_item_label">%1$s: %2$s</string>
+    <string name="a11y_selected_suffix">Valitud</string>
+
+    <string name="tip_window_width_compact">Praegune laius vastab klassile Kompaktne (&lt; 600dp): sobiv ühe paani vaatele ja alumisele navigeerimisribale.</string>
+    <string name="tip_window_width_medium">Praegune laius vastab klassile Keskmine (600–839dp): sobiv külgriba ja 2-veerulise ruudustiku jaoks.</string>
+    <string name="tip_window_width_expanded">Praegune laius vastab klassile Laiendatud (840–1199dp): sobiv kõrvuti loendi- ja detailivaate jaoks.</string>
+    <string name="tip_window_width_large">Praegune laius vastab klassile Suur (1200–1599dp): sobiv laiendatud külgriba ja töölauapaigutuse jaoks.</string>
+    <string name="tip_window_width_xl">Praegune laius vastab klassile Väga suur (1600dp+): sobiv mitmeveeruliste töölaudade jaoks.</string>
+    <string name="tip_low_ram_true">Low-RAM režiim on aktiivne: hoia taustamälu kasutus minimaalne ja väldi raskeid animatsioone.</string>
+    <string name="tip_low_ram_false">Standardne mäluprofiil: tavaline pildipuhverdus ja taustateenused on toetatud.</string>
+
+    <string name="desc_model">Kasutajale nähtav seadme riistvara mudelinimi (nt Pixel 8 Pro). Kasulik vearaportites ja seadmemaatriksites.</string>
+    <string name="desc_build_version">Kasutajale kuvatav Android OS versioon (nt 16 või 17) või eelvaate koodnimi beetaversioonidel.</string>
+    <string name="desc_api_level">Android SDK täisarvuline API tase ja platvormi nimi. Määrab API toe ning targetSdk käitumismuutused.</string>
+    <string name="desc_manufacturer">Füüsilise seadme või süsteemikiibi tootja. Oluline tootjapõhiste eripärade käsitlemisel.</string>
+    <string name="desc_device">Sisemine tööstusdisaini koodnimi, mida kasutatakse süsteemitõmmistes ja seadmespetsiifilistes seadistustes.</string>
+    <string name="desc_product">Üldine tooteversiooni tunnus, mis ühendab seadme sihtmärgi, vormiteguri ja tarkvaravariandi.</string>
+    <string name="desc_serial">Pärand-seerianumber, saadaval ainult vanemates Androidi versioonides või süsteemiõigustega.</string>
+    <string name="desc_build_tags">Komadega eraldatud sildid süsteemi allkirjastamise kohta, nt release-keys avalikes versioonides.</string>
+    <string name="desc_security_patch">Selles süsteemitõmmises sisalduvate uusimate Androidi turvapaikade kuupäev.</string>
+    <string name="desc_hardware">Kerneli ja alglaaduri poolt teatatud riistvaraplaadi või SoC-platvormi nimi.</string>
+    <string name="desc_bootloader">Seadme alglaaduri püsivara versioon, mis vastutab riistvara käivitamise ja kontrollitud alglaadimise eest.</string>
+    <string name="desc_radio_version">Mobiilside modemi püsivara versioon, või Puudub ainult Wi-Fi-, teleri- ja lauaarvutiseadmetel.</string>
+    <string name="desc_kernel_version">Linuxi kerneli versioon, mis töötab HAL-i ja Android Runtime (ART) all.</string>
+    <string name="desc_uptime">Aeg, mis on möödunud süsteemi viimasest täielikust käivitamisest koos sügavunega.</string>
+    <string name="desc_java_vm">Android Runtime (ART) / Java VM baitkoodi versioon, millel rakendused töötavad.</string>
+
+    <string name="desc_display_id">Selle ekraani unikaalne süsteemi ID. ID 0 on peamine sisseehitatud ekraan; suuremad ID-d on välised või virtuaalsed.</string>
+    <string name="desc_display_name">Ekraani inimloetav nimi, mille edastab aknahaldur või ühendatud monitori EDID.</string>
+    <string name="desc_display_type">Ekraani ühendustüüp: Sisseehitatud, Väline (HDMI/USB-C), Wifi/ülekanne või Virtuaalne.</string>
+    <string name="desc_display_resolution_px">Aktiivse kuvarežiimi tegelikud pikslimõõdud (laius × kõrgus), mis ei sõltu rakenduse akna suurusest.</string>
+    <string name="desc_display_orientation">Rakenduse praegune suunaseadistus (Püstpaigutus, Rõhtpaigutus või Ruut).</string>
+    <string name="desc_refresh_rate">Praegune vertikaalne värskendussagedus hertsides. Suuremad sagedused (90–144 Hz) muudavad kerimise sujuvamaks.</string>
+    <string name="desc_supported_modes">Kõik eraldusvõime ja värskendussageduse kombinatsioonid, mille vahel ekraanipaneel saab lülituda.</string>
+    <string name="desc_hdr_support">Ekraanitorustiku toetatud HDR-standardid (nt HDR10, HDR10+, HLG või Dolby Vision).</string>
+    <string name="desc_wide_color_gamut">Näitab, kas ekraan ja graafika toetavad laia värviruumi nagu Display P3 lisaks tavalisele sRGB-le.</string>
+    <string name="desc_physical_size_inches">Ligikaudne ekraani diagonaal tollides, arvutatuna pikslite ja paneeli X/Y DPI põhjal.</string>
+    <string name="desc_physical_dpi_xy">Täpne füüsiline pikslitihedus tolli kohta ekraani horisontaalsel (X) ja vertikaalsel (Y) teljel.</string>
+
+    <string name="desc_window_size_dp">ResChecki akna praegused mõõtmed tihedusest sõltumatutes pikslites (dp). Muutub poolitatud ekraanil ja töölauarežiimis.</string>
+    <string name="desc_window_size_class">Material 3 kohanduv akna suurusklass laiuse ja kõrguse lõikepunktide järgi mitmepaaniliste paigutuste jaoks.</string>
+    <string name="desc_foldable_posture">Jetpack WindowManageriga tuvastatud hinge olek: Lame, Raamat, Lauaasend või Tavaline.</string>
+    <string name="desc_logical_size_dp">Rakendusele saadaolev ruum dp-des Configurationi järgi (w&lt;N&gt;dp ja h&lt;N&gt;dp kvalifikaatorite jaoks).</string>
+    <string name="desc_smallest_width_dp">Väikseima laiuse kvalifikaator (sw&lt;N&gt;dp) kõigis suundades. Tahvelarvutitel tavaliselt 600dp+.</string>
+    <string name="desc_screen_density">Loogiline punktitihedus DPI-s ja valitud Androidi ressursiklass (MDPI kuni XXXHDPI).</string>
+    <string name="desc_scale_factor">Kordaja dp teisendamiseks füüsilisteks piksliteks (px = dp × skaala), arvutatud tihedus / 160 järgi.</string>
+    <string name="desc_font_scale_factor">Kombineeritud kordaja sp teisendamiseks füüsilisteks piksliteks (tihedus × fondiskaala).</string>
+    <string name="desc_font_scale">Kasutaja valitud süsteemne fondi suuruse kordaja (1.0 on vaikimisi). Paigutus peaks olema loetav kuni 2.0x.</string>
+    <string name="desc_screen_size">Vanem üldine ekraanisuuruse klass (Small, Normal, Large, XLarge). Kaasaegses arenduses eelista Window Size Classe.</string>
+    <string name="desc_screen_length">Näitab, kas ekraani kuvasuhe liigitatakse pikaks (üle ~5:3) või mittepikaks.</string>
+    <string name="desc_touch_type">Seadme peamine puutesisendi tüüp (Sõrm, Puuteta teleri jaoks või Teadmata).</string>
+    <string name="desc_layout_direction">Aktiivne kasutajaliidese lugemissuund (vasakult paremale või paremalt vasakule).</string>
+
+    <string name="desc_memory_class">Soovituslik rakenduse maksimaalne Java/Kotlini heap-mälu megabaitides enne OutOfMemoryErrori ohtu.</string>
+    <string name="desc_max_memory">Sellele rakenduseprotsessile lubatud maksimaalne heap-mälu megabaitides (arvestades largeHeap=\"true\").</string>
+    <string name="desc_low_ram">Näitab, kas Android peab seda riistvara piiratud mäluga Low-RAM / Go seadmeks.</string>
+    <string name="desc_supported_abis">Natiivsete CPU-arhitektuuride (nt arm64-v8a või x86_64) eelistusjärjekord natiivsete teekide jaoks.</string>
+    <string name="desc_opengl_version">Kõrgeim OpenGL ES graafika API versioon, mida selle seadme GPU draiverid toetavad.</string>
 </resources>

@@ -113,4 +113,146 @@
     <string name="text_supported_modes">Mode yang didukung</string>
     <string name="text_n_a">N/A</string>
     <string name="text_physical_dpi_x_y">DPI fisik (X/Y)</string>
+
+    <string name="nav_all">Semua</string>
+    <string name="nav_device">Perangkat</string>
+    <string name="nav_display">Layar</string>
+    <string name="nav_screen">Area Tampilan</string>
+    <string name="nav_hardware">Perangkat Keras</string>
+
+    <string name="text_window_size_dp">Ukuran jendela (dp)</string>
+    <string name="text_window_size_class">Kelas ukuran jendela</string>
+    <string name="text_foldable_posture">Postur lipat</string>
+    <string name="posture_not_foldable">Standar / Datar</string>
+    <string name="posture_flat">Datar (Terbuka)</string>
+    <string name="posture_book">Postur buku</string>
+    <string name="posture_tabletop">Postur meja</string>
+    <string name="size_class_compact">Kompak</string>
+    <string name="size_class_medium">Sedang</string>
+    <string name="size_class_expanded">Diperluas</string>
+    <string name="size_class_large">Besar</string>
+    <string name="size_class_extra_large">Ekstra Besar</string>
+
+    <string name="action_copy_value">Salin nilai</string>
+    <string name="action_copy_pair">Salin kunci &amp; nilai</string>
+    <string name="action_copy_all">Salin laporan lengkap</string>
+    <string name="action_copy_selected">Salin pilihan (%1$d)</string>
+    <string name="action_share_selected">Bagikan pilihan (%1$d)</string>
+    <string name="action_export">Ekspor laporan</string>
+    <string name="action_export_txt">Teks biasa (.txt)</string>
+    <string name="action_export_md">Markdown (.md)</string>
+    <string name="action_export_json">JSON (.json)</string>
+    <string name="action_print">Cetak / Simpan PDF</string>
+    <string name="action_new_window">Jendela baru</string>
+    <string name="action_toggle_grid">Beralih ke tampilan kisi</string>
+    <string name="action_toggle_list">Beralih ke tampilan daftar</string>
+    <string name="action_fullscreen_enter">Layar penuh</string>
+    <string name="action_fullscreen_exit">Keluar layar penuh</string>
+    <string name="action_refresh">Segarkan spesifikasi</string>
+    <string name="action_theme">Tema</string>
+    <string name="theme_system">Default sistem</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_light">Terang</string>
+    <string name="action_clear_selection">Hapus pilihan</string>
+    <string name="action_select_item">Pilih item</string>
+    <string name="action_deselect_item">Batalkan pilihan</string>
+    <string name="action_view_details">Lihat detail</string>
+    <string name="selected_count">%1$d dipilih</string>
+    <string name="export_success">Laporan diekspor</string>
+    <string name="export_error">Tidak dapat mengekspor laporan</string>
+    <string name="print_job_name">ResCheck - %1$s</string>
+    <string name="print_document_title">ResCheck Spesifikasi Perangkat - %1$s</string>
+
+    <string name="detail_what_it_means">Artinya</string>
+    <string name="detail_developer_tip">Catatan pengembang</string>
+    <string name="detail_api_reference">Referensi API &amp; resource Android</string>
+    <string name="detail_visual_breakdown">Rincian visual</string>
+    <string name="detail_related_specs">Spesifikasi terkait</string>
+    <string name="detail_overview_title">Ringkasan Perangkat</string>
+    <string name="detail_overview_subtitle">Pilih spesifikasi di sebelah kiri untuk membaca penjelasan lengkap, referensi API Android, dan rincian visualnya.</string>
+    <string name="detail_live_window_monitor">Monitor Jendela &amp; Postur Langsung</string>
+    <string name="detail_quick_actions">Tindakan Cepat</string>
+    <string name="detail_active_displays">Layar aktif: %1$d</string>
+    <string name="detail_shortcuts_hint">Tekan Meta + / untuk melihat semua pintasan keyboard</string>
+    <string name="detail_density_formula">1 dp = %1$s px (faktor skala %2$sx)</string>
+    <string name="detail_font_sample_base">1.0x teks dasar</string>
+    <string name="detail_font_sample_current">%1$sx skala aktif</string>
+    <string name="hero_device_summary">Ringkasan Perangkat</string>
+    <string name="tv_detail_hint">Pindahkan fokus dengan remote untuk melihat deskripsi langsung dan referensi API.</string>
+
+    <string name="shortcut_group_navigation">Navigasi &amp; Pencarian</string>
+    <string name="shortcut_group_clipboard">Pilihan &amp; Papan Klip</string>
+    <string name="shortcut_group_window">Tampilan &amp; Ekspor</string>
+    <string name="shortcut_search">Filter spesifikasi</string>
+    <string name="shortcut_copy_selected">Salin spesifikasi terpilih</string>
+    <string name="shortcut_copy_all">Salin laporan lengkap</string>
+    <string name="shortcut_toggle_layout">Ganti tampilan daftar / kisi</string>
+    <string name="shortcut_export">Ekspor laporan ke file</string>
+    <string name="shortcut_print">Cetak atau simpan PDF</string>
+    <string name="shortcut_new_window">Buka jendela baru</string>
+    <string name="shortcut_refresh">Segarkan metrik perangkat</string>
+
+    <string name="cd_back">Kembali</string>
+    <string name="cd_more_options">Opsi lainnya</string>
+    <string name="cd_clear_search">Hapus teks filter</string>
+    <string name="cd_copy_item">Salin %1$s</string>
+    <string name="cd_resize_panes">Seret untuk mengubah ukuran panel daftar dan detail</string>
+    <string name="a11y_spec_item_label">%1$s: %2$s</string>
+    <string name="a11y_selected_suffix">Dipilih</string>
+
+    <string name="tip_window_width_compact">Lebar saat ini adalah Kompak (&lt; 600dp): ideal untuk tata letak satu panel dan bilah navigasi bawah.</string>
+    <string name="tip_window_width_medium">Lebar saat ini adalah Sedang (600–839dp): ideal untuk rel navigasi dan kisi 2 kolom.</string>
+    <string name="tip_window_width_expanded">Lebar saat ini adalah Diperluas (840–1199dp): ideal untuk panel daftar-detail berdampingan.</string>
+    <string name="tip_window_width_large">Lebar saat ini adalah Besar (1200–1599dp): ideal untuk rel navigasi luas dan tata letak desktop.</string>
+    <string name="tip_window_width_xl">Lebar saat ini adalah Ekstra Besar (1600dp+): ideal untuk dasbor multi-kolom dan jendela desktop.</string>
+    <string name="tip_low_ram_true">Mode Low-RAM aktif: jaga penggunaan memori latar belakang tetap minimal dan hindari animasi berat.</string>
+    <string name="tip_low_ram_false">Profil memori standar: caching bitmap normal dan layanan latar belakang didukung.</string>
+
+    <string name="desc_model">Nama produk perangkat keras yang terlihat oleh pengguna akhir (misalnya, Pixel 8 Pro). Berguna untuk laporan bug.</string>
+    <string name="desc_build_version">String rilis OS Android yang terlihat pengguna (seperti 16 atau 17) atau kode rilis pratinjau.</string>
+    <string name="desc_api_level">Tingkat bilangan bulat Android SDK dan nama platform yang menentukan ketersediaan API dan perilaku targetSdk.</string>
+    <string name="desc_manufacturer">Produsen perangkat keras fisik atau papan SoC. Sering digunakan untuk menangani perilaku khusus OEM.</string>
+    <string name="desc_device">Kode nama desain industri internal yang digunakan dalam image sistem dan konfigurasi build.</string>
+    <string name="desc_product">Pengidentifikasi build produk secara keseluruhan yang menggabungkan target perangkat, bentuk, dan varian lunak.</string>
+    <string name="desc_serial">Pengidentifikasi seri perangkat keras lama yang hanya tersedia pada versi Android lama atau build sistem.</string>
+    <string name="desc_build_tags">Tag dipisahkan koma yang menjelaskan penandatanganan build sistem, seperti release-keys atau test-keys.</string>
+    <string name="desc_security_patch">Tanggal patch Buletin Keamanan Android terbaru yang disertakan dalam image sistem ini.</string>
+    <string name="desc_hardware">Nama papan perangkat keras atau platform SoC yang dilaporkan oleh kernel dan bootloader.</string>
+    <string name="desc_bootloader">Versi firmware bootloader yang bertanggung jawab atas inisialisasi perangkat keras awal dan boot terverifikasi.</string>
+    <string name="desc_radio_version">Versi firmware modem seluler, atau N/A pada perangkat Wi-Fi saja, TV, dan desktop.</string>
+    <string name="desc_kernel_version">String versi kernel Linux yang menjalankan runtime Android di bawah HAL dan ART.</string>
+    <string name="desc_uptime">Waktu yang berlalu sejak sistem terakhir kali boot penuh, termasuk durasi tidur nyenyak.</string>
+    <string name="desc_java_vm">Versi spesifikasi bytecode Android Runtime (ART) / Java VM yang menjalankan kode aplikasi.</string>
+
+    <string name="desc_display_id">Pengidentifikasi sistem unik untuk layar ini. ID 0 selalu layar bawaan utama; ID lebih tinggi adalah layar eksternal/virtual.</string>
+    <string name="desc_display_name">Nama layar yang dapat dibaca manusia sesuai window manager atau EDID monitor yang terhubung.</string>
+    <string name="desc_display_type">Klasifikasi koneksi layar ini: Panel bawaan, Eksternal HDMI/USB-C, Wi-Fi/Cast, atau Tampilan virtual.</string>
+    <string name="desc_display_resolution_px">Dimensi piksel fisik mentah (lebar × tinggi) mode tampilan aktif, tetap sama walau jendela diubah ukurannya.</string>
+    <string name="desc_display_orientation">Orientasi konfigurasi saat ini (Potret, Lanskap, atau Persegi) untuk konteks aplikasi aktif.</string>
+    <string name="desc_refresh_rate">Frekuensi penyegaran vertikal saat ini dalam Hertz. Angka lebih tinggi (90–144 Hz) membuat guliran lebih halus.</string>
+    <string name="desc_supported_modes">Semua pasangan resolusi dan refresh rate yang dapat digunakan panel layar ini secara dinamis.</string>
+    <string name="desc_hdr_support">Standar High Dynamic Range yang didukung pipeline layar ini (seperti HDR10, HDR10+, HLG, atau Dolby Vision).</string>
+    <string name="desc_wide_color_gamut">Menunjukkan apakah layar mendukung profil warna luas seperti Display P3 di luar sRGB standar.</string>
+    <string name="desc_physical_size_inches">Perkiraan ukuran diagonal layar dalam inci yang dihitung dari piksel fisik dan DPI X/Y panel.</string>
+    <string name="desc_physical_dpi_xy">Piksel fisik per inci yang tepat sepanjang sumbu layar horizontal (X) dan vertikal (Y).</string>
+
+    <string name="desc_window_size_dp">Dimensi jendela ResCheck saat ini dalam dp. Berubah dinamis pada layar terpisah, perangkat lipat, dan jendela desktop.</string>
+    <string name="desc_window_size_class">Kelas ukuran lebar dan tinggi adaptif Material 3 dari batas jendela langsung untuk tata letak multi-panel.</string>
+    <string name="desc_foldable_posture">Status engsel waktu nyata via Jetpack WindowManager: Datar, Postur buku, Postur meja, atau Standar.</string>
+    <string name="desc_logical_size_dp">Ruang aplikasi yang tersedia dalam dp dari Configuration untuk qualifier w&lt;N&gt;dp dan h&lt;N&gt;dp.</string>
+    <string name="desc_smallest_width_dp">Qualifier lebar terkecil (sw&lt;N&gt;dp) di semua orientasi. Umumnya 600dp+ untuk tablet.</string>
+    <string name="desc_screen_density">Kepadatan piksel logis dalam DPI dan bucket resource Android (MDPI hingga XXXHDPI) untuk penskalaan grafis.</string>
+    <string name="desc_scale_factor">Pengali untuk mengonversi dp ke piksel fisik (px = dp × skala), diturunkan dari kepadatan / 160.</string>
+    <string name="desc_font_scale_factor">Pengali gabungan untuk mengonversi sp ke piksel fisik (kepadatan × skala font).</string>
+    <string name="desc_font_scale">Pengali ukuran font sistem yang dipilih pengguna (default 1.0). Antarmuka harus tetap terbaca hingga 2.0x.</string>
+    <string name="desc_screen_size">Bucket ukuran layar lama (Small, Normal, Large, XLarge). Gunakan Window Size Classes untuk UI modern.</string>
+    <string name="desc_screen_length">Menunjukkan apakah rasio aspek diklasifikasikan sebagai panjang (lebih dari ~5:3) atau tidak panjang.</string>
+    <string name="desc_touch_type">Mekanisme input sentuh utama perangkat (Jari, Tanpa sentuhan untuk TV, atau Tidak ditentukan).</string>
+    <string name="desc_layout_direction">Arah baca UI aktif (Kiri-ke-kanan atau Kanan-ke-kiri) yang mengatur pencerminan tata letak.</string>
+
+    <string name="desc_memory_class">Perkiraan batas heap per aplikasi dalam megabyte sebelum berisiko mengalami OutOfMemoryError.</string>
+    <string name="desc_max_memory">Ukuran heap maksimum dalam megabyte yang diberikan ke proses aplikasi ini (termasuk largeHeap=\"true\").</string>
+    <string name="desc_low_ram">Menunjukkan apakah Android mengidentifikasi perangkat ini sebagai perangkat Go / Low-RAM bermemori terbatas.</string>
+    <string name="desc_supported_abis">Daftar berurutan set instruksi CPU native (seperti arm64-v8a atau x86_64) yang didukung untuk pustaka native.</string>
+    <string name="desc_opengl_version">Versi API grafis OpenGL ES tertinggi yang didukung driver GPU perangkat untuk rendering akselerasi perangkat keras.</string>
 </resources>

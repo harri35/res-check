@@ -1,22 +1,61 @@
 package com.harrikirik.rescheck.activity
 
+import android.graphics.Color
+import android.hardware.display.DisplayManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.window.layout.WindowMetricsCalculator
+import com.harrikirik.rescheck.model.FoldablePosture
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.ui.SpecViewModel
 import com.harrikirik.rescheck.ui.TvSpecScreen
-import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.util.InfoUtil
+import kotlin.math.roundToInt
 
 class TvActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val darkBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = darkBarStyle, navigationBarStyle = darkBarStyle)
         super.onCreate(savedInstanceState)
+
         setContent {
-            ResCheckTheme {
-                TvSpecScreen(viewModel)
+            val configuration = LocalConfiguration.current
+            LaunchedEffect(configuration) {
+                pushEnvironmentSnapshot()
             }
+            TvSpecScreen(viewModel = viewModel)
         }
+    }
+
+    private fun pushEnvironmentSnapshot() {
+        val metrics = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(this)
+        val bounds = metrics.bounds
+        val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val widthDp = (bounds.width() / density).roundToInt()
+        val heightDp = (bounds.height() / density).roundToInt()
+        val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+        val displayCount = displayManager?.displays?.size ?: 1
+
+        viewModel.updateEnvironmentSnapshot(
+            snapshot = LiveEnvironmentSnapshot(
+                windowWidthDp = widthDp,
+                windowHeightDp = heightDp,
+                windowWidthPx = bounds.width(),
+                windowHeightPx = bounds.height(),
+                widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
+                heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
+                foldablePosture = FoldablePosture.NOT_FOLDABLE,
+                displayCount = displayCount,
+            ),
+            context = this,
+        )
     }
 }

@@ -1,12 +1,20 @@
 package com.harrikirik.rescheck.ui
 
 import android.app.Application
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.harrikirik.rescheck.dto.BaseInfoObject
-import com.harrikirik.rescheck.dto.InfoImageItem
-import com.harrikirik.rescheck.dto.InfoItem
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecCategoryType
+import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.SpecLayoutMode
+import com.harrikirik.rescheck.model.SpecUiState
+import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.util.InfoUtil
+import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,35 +24,202 @@ import kotlinx.coroutines.flow.stateIn
 
 class SpecViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val fullInfo = MutableStateFlow<List<BaseInfoObject>>(emptyList())
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery
+    private val allEntries = MutableStateFlow<List<SpecEntry>>(emptyList())
+    private val selectedCategory = MutableStateFlow(SpecCategoryType.ALL)
+    private val searchQuery = MutableStateFlow("")
+    private val layoutMode = MutableStateFlow(SpecLayoutMode.LIST)
+    private val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    private val selectionState = MutableStateFlow(SelectionState())
+    private val environmentSnapshot = MutableStateFlow(LiveEnvironmentSnapshot())
+    private val isFullscreen = MutableStateFlow(false)
 
-    val filteredInfo: StateFlow<List<BaseInfoObject>> = combine(fullInfo, _searchQuery) { info, query ->
-        if (query.isEmpty()) {
-            info
-        } else {
-            info.filter { item ->
-                when (item) {
-                    is InfoItem -> Util.containsIgnoreCase(query, item.key) || Util.containsIgnoreCase(query, item.value)
-                    is InfoImageItem -> Util.containsIgnoreCase(query, item.key)
-                    else -> false
-                }
-            }
-        }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    private val displayManager = application.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = refreshInfo()
+        override fun onDisplayRemoved(displayId: Int) = refreshInfo()
+        override fun onDisplayChanged(displayId: Int) = refreshInfo()
+    }
+
+    val uiState: StateFlow<SpecUiState> = combine(
+        combine(allEntries, selectedCategory, searchQuery, layoutMode) { entries, category, query, layout ->
+            FilterParams(entries, category, query, layout)
+        },
+        combine(themeMode, selectionState, environmentSnapshot, isFullscreen) { theme, selection, snapshot, fullscreen ->
+            ChromeParams(theme, selection, snapshot, fullscreen)
+        },
+    ) { filter, chrome ->
+        val filtered = filterEntries(filter.entries, filter.category, filter.query)
+        val validIds = filter.entries.map { it.id }.toSet()
+        SpecUiState(
+            allEntries = filter.entries,
+            filteredEntries = filtered,
+            selectedCategory = filter.category,
+            searchQuery = filter.query,
+            layoutMode = filter.layout,
+            themeMode = chrome.theme,
+            selectedIds = chrome.selection.selectedIds.intersect(validIds),
+            lastAnchorId = chrome.selection.anchorId?.takeIf { it in validIds },
+            environmentSnapshot = chrome.snapshot,
+            isFullscreen = chrome.fullscreen,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = SpecUiState(),
+    )
 
     init {
         refreshInfo()
+        displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
     }
 
-    fun refreshInfo(context: android.content.Context = getApplication()) {
-        fullInfo.value = InfoUtil.getFullInfo(context)
+    override fun onCleared() {
+        displayManager?.unregisterDisplayListener(displayListener)
+        super.onCleared()
+    }
+
+    fun refreshInfo(context: Context = getApplication()) {
+        allEntries.value = InfoUtil.getSpecEntries(context, environmentSnapshot.value)
+    }
+
+    fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
+        if (environmentSnapshot.value != snapshot) {
+            environmentSnapshot.value = snapshot
+            allEntries.value = InfoUtil.getSpecEntries(context, snapshot)
+        }
+    }
+
+    fun onCategorySelected(category: SpecCategoryType) {
+        selectedCategory.value = category
     }
 
     fun onSearchQueryChanged(query: String) {
-        _searchQuery.value = query
+        searchQuery.value = query
     }
 
-    fun getFullInfoString(context: android.content.Context = getApplication()): String = InfoUtil.getFullInfoString(context)
+    fun toggleLayoutMode() {
+        layoutMode.value = when (layoutMode.value) {
+            SpecLayoutMode.LIST -> SpecLayoutMode.GRID
+            SpecLayoutMode.GRID -> SpecLayoutMode.LIST
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        themeMode.value = mode
+    }
+
+    fun cycleThemeMode() {
+        themeMode.value = when (themeMode.value) {
+            ThemeMode.SYSTEM -> ThemeMode.DARK
+            ThemeMode.DARK -> ThemeMode.LIGHT
+            ThemeMode.LIGHT -> ThemeMode.SYSTEM
+        }
+    }
+
+    fun setFullscreen(fullscreen: Boolean) {
+        isFullscreen.value = fullscreen
+    }
+
+    fun toggleItemSelection(specId: String) {
+        selectionState.value = updateToggleSelection(selectionState.value, specId)
+    }
+
+    fun selectRangeTo(specId: String) {
+        val currentFiltered = uiState.value.filteredEntries
+        selectionState.value = updateRangeSelection(selectionState.value, currentFiltered, specId)
+    }
+
+    fun clearSelection() {
+        selectionState.value = SelectionState()
+    }
+
+    fun findSpecById(specId: String?): SpecEntry? {
+        if (specId == null) {
+            return null
+        }
+        return uiState.value.allEntries.firstOrNull { it.id == specId }
+    }
+
+    fun getExportEntries(): List<SpecEntry> {
+        val state = uiState.value
+        return if (state.selectedIds.isNotEmpty()) {
+            state.allEntries.filter { it.id in state.selectedIds }
+        } else if (state.filteredEntries.isNotEmpty()) {
+            state.filteredEntries
+        } else {
+            state.allEntries
+        }
+    }
+
+    fun getFullInfoString(): String = SpecExportFormatter.toPlainText(getExportEntries())
+
+    private data class FilterParams(val entries: List<SpecEntry>, val category: SpecCategoryType, val query: String, val layout: SpecLayoutMode)
+
+    private data class ChromeParams(
+        val theme: ThemeMode,
+        val selection: SelectionState,
+        val snapshot: LiveEnvironmentSnapshot,
+        val fullscreen: Boolean,
+    )
+
+    data class SelectionState(val selectedIds: Set<String> = emptySet(), val anchorId: String? = null)
+
+    companion object {
+        fun filterEntries(
+            entries: List<SpecEntry>,
+            category: SpecCategoryType,
+            query: String,
+        ): List<SpecEntry> {
+            val byCategory = if (category == SpecCategoryType.ALL) {
+                entries
+            } else {
+                entries.filter { it.categoryType == category }
+            }
+            if (query.isBlank()) {
+                return byCategory
+            }
+            val trimmed = query.trim()
+            return byCategory.filter { entry ->
+                Util.containsIgnoreCase(trimmed, entry.key) ||
+                    Util.containsIgnoreCase(trimmed, entry.value) ||
+                    Util.containsIgnoreCase(trimmed, entry.sectionTitle) ||
+                    Util.containsIgnoreCase(trimmed, entry.description)
+            }
+        }
+
+        fun updateToggleSelection(current: SelectionState, specId: String): SelectionState {
+            val updated = if (specId in current.selectedIds) {
+                current.selectedIds - specId
+            } else {
+                current.selectedIds + specId
+            }
+            return SelectionState(
+                selectedIds = updated,
+                anchorId = if (specId in updated) specId else current.anchorId,
+            )
+        }
+
+        fun updateRangeSelection(
+            current: SelectionState,
+            visibleEntries: List<SpecEntry>,
+            targetId: String,
+        ): SelectionState {
+            val anchorId = current.anchorId ?: return updateToggleSelection(current, targetId)
+            val anchorIndex = visibleEntries.indexOfFirst { it.id == anchorId }
+            val targetIndex = visibleEntries.indexOfFirst { it.id == targetId }
+            if (anchorIndex == -1 || targetIndex == -1) {
+                return updateToggleSelection(current, targetId)
+            }
+            val range = if (anchorIndex <= targetIndex) {
+                anchorIndex..targetIndex
+            } else {
+                targetIndex..anchorIndex
+            }
+            val rangeIds = range.map { visibleEntries[it].id }.toSet()
+            return SelectionState(
+                selectedIds = current.selectedIds + rangeIds,
+                anchorId = anchorId,
+            )
+        }
+    }
 }

@@ -113,4 +113,146 @@
     <string name="text_supported_modes">Mga suportadong mode</string>
     <string name="text_n_a">N/A</string>
     <string name="text_physical_dpi_x_y">Pisikal na DPI (X/Y)</string>
+
+    <string name="nav_all">Lahat</string>
+    <string name="nav_device">Device</string>
+    <string name="nav_display">Display</string>
+    <string name="nav_screen">Screen</string>
+    <string name="nav_hardware">Hardware</string>
+
+    <string name="text_window_size_dp">Laki ng window (dp)</string>
+    <string name="text_window_size_class">Window size class</string>
+    <string name="text_foldable_posture">Foldable posture</string>
+    <string name="posture_not_foldable">Karaniwan / Patag</string>
+    <string name="posture_flat">Patag (Nakabukas)</string>
+    <string name="posture_book">Book posture</string>
+    <string name="posture_tabletop">Tabletop posture</string>
+    <string name="size_class_compact">Compact</string>
+    <string name="size_class_medium">Medium</string>
+    <string name="size_class_expanded">Expanded</string>
+    <string name="size_class_large">Large</string>
+    <string name="size_class_extra_large">Extra-Large</string>
+
+    <string name="action_copy_value">Kopyahin ang value</string>
+    <string name="action_copy_pair">Kopyahin ang key at value</string>
+    <string name="action_copy_all">Kopyahin ang buong ulat</string>
+    <string name="action_copy_selected">Kopyahin ang napili (%1$d)</string>
+    <string name="action_share_selected">Ibahagi ang napili (%1$d)</string>
+    <string name="action_export">I-export ang ulat</string>
+    <string name="action_export_txt">Plain text (.txt)</string>
+    <string name="action_export_md">Markdown (.md)</string>
+    <string name="action_export_json">JSON (.json)</string>
+    <string name="action_print">I-print / I-save bilang PDF</string>
+    <string name="action_new_window">Bagong window</string>
+    <string name="action_toggle_grid">Lumipat sa grid view</string>
+    <string name="action_toggle_list">Lumipat sa list view</string>
+    <string name="action_fullscreen_enter">Mag-fullscreen</string>
+    <string name="action_fullscreen_exit">Lumabas sa fullscreen</string>
+    <string name="action_refresh">I-refresh ang specs</string>
+    <string name="action_theme">Tema</string>
+    <string name="theme_system">Default ng system</string>
+    <string name="theme_dark">Madilim</string>
+    <string name="theme_light">Maliwanag</string>
+    <string name="action_clear_selection">Alisin ang pagpili</string>
+    <string name="action_select_item">Piliin ang item</string>
+    <string name="action_deselect_item">Alisin sa napili</string>
+    <string name="action_view_details">Tingnan ang detalye</string>
+    <string name="selected_count">%1$d napili</string>
+    <string name="export_success">Na-export ang ulat</string>
+    <string name="export_error">Hindi ma-export ang ulat</string>
+    <string name="print_job_name">ResCheck - %1$s</string>
+    <string name="print_document_title">ResCheck Device Specs - %1$s</string>
+
+    <string name="detail_what_it_means">Ano ang ibig sabihin nito</string>
+    <string name="detail_developer_tip">Paalala sa developer</string>
+    <string name="detail_api_reference">Sanggunian sa Android API at resource</string>
+    <string name="detail_visual_breakdown">Biswal na detalye</string>
+    <string name="detail_related_specs">Mga kaugnay na spec</string>
+    <string name="detail_overview_title">Buod ng Device</string>
+    <string name="detail_overview_subtitle">Pumili ng kahit anong spec sa kaliwa upang makita ang buong paliwanag, Android API reference, at biswal na breakdown.</string>
+    <string name="detail_live_window_monitor">Live Window &amp; Posture Monitor</string>
+    <string name="detail_quick_actions">Mabilisang Aksyon</string>
+    <string name="detail_active_displays">Aktibong display: %1$d</string>
+    <string name="detail_shortcuts_hint">Pindutin ang Meta + / upang makita ang lahat ng keyboard shortcuts</string>
+    <string name="detail_density_formula">1 dp = %1$s px (scale factor %2$sx)</string>
+    <string name="detail_font_sample_base">1.0x batayang teksto</string>
+    <string name="detail_font_sample_current">%1$sx aktibong scale</string>
+    <string name="hero_device_summary">Buod ng Device</string>
+    <string name="tv_detail_hint">Igalaw ang focus gamit ang remote upang makita ang live na paglalarawan at API reference.</string>
+
+    <string name="shortcut_group_navigation">Navigation at Paghahanap</string>
+    <string name="shortcut_group_clipboard">Pagpili at Clipboard</string>
+    <string name="shortcut_group_window">View at Pag-export</string>
+    <string name="shortcut_search">I-filter ang mga spec</string>
+    <string name="shortcut_copy_selected">Kopyahin ang napiling specs</string>
+    <string name="shortcut_copy_all">Kopyahin ang buong ulat</string>
+    <string name="shortcut_toggle_layout">Magpalit ng list / grid view</string>
+    <string name="shortcut_export">I-export ang ulat sa file</string>
+    <string name="shortcut_print">I-print o i-save bilang PDF</string>
+    <string name="shortcut_new_window">Magbukas ng bagong window</string>
+    <string name="shortcut_refresh">I-refresh ang sukatan ng device</string>
+
+    <string name="cd_back">Bumalik</string>
+    <string name="cd_more_options">Higit pang opsyon</string>
+    <string name="cd_clear_search">I-clear ang filter text</string>
+    <string name="cd_copy_item">Kopyahin ang %1$s</string>
+    <string name="cd_resize_panes">I-drag upang baguhin ang laki ng mga pane</string>
+    <string name="a11y_spec_item_label">%1$s: %2$s</string>
+    <string name="a11y_selected_suffix">Napili</string>
+
+    <string name="tip_window_width_compact">Ang kasalukuyang lapad ay Compact (&lt; 600dp): akma para sa single-pane layout at bottom navigation bar.</string>
+    <string name="tip_window_width_medium">Ang kasalukuyang lapad ay Medium (600–839dp): akma para sa navigation rail at 2-column grids.</string>
+    <string name="tip_window_width_expanded">Ang kasalukuyang lapad ay Expanded (840–1199dp): akma para sa magkatabing list-detail panes.</string>
+    <string name="tip_window_width_large">Ang kasalukuyang lapad ay Large (1200–1599dp): akma para sa expanded navigation rails at desktop layouts.</string>
+    <string name="tip_window_width_xl">Ang kasalukuyang lapad ay Extra-Large (1600dp+): akma para sa multi-column dashboards at desktop windows.</string>
+    <string name="tip_low_ram_true">Aktibo ang Low-RAM mode: panatilihing maliit ang background memory at iwasan ang mabibigat na animation.</string>
+    <string name="tip_low_ram_false">Karaniwang memory profile: suportado ang normal na bitmap caching at background services.</string>
+
+    <string name="desc_model">Ang pangalan ng modelo ng hardware na nakikita ng user (halimbawa, Pixel 8 Pro). Kapaki-pakinabang sa bug reports at device matrix.</string>
+    <string name="desc_build_version">Ang bersyon ng Android OS na nakikita ng user (tulad ng 16 o 17) o codename kapag nasa preview build.</string>
+    <string name="desc_api_level">Ang Android SDK integer level at pangalan ng bersyon ng platform na nagtatakda ng available na APIs.</string>
+    <string name="desc_manufacturer">Ang gumawa ng hardware ng pisikal na device o SoC board. Madalas gamitin sa mga adjustment para sa OEM.</string>
+    <string name="desc_device">Ang panloob na industrial design codename na ginagamit sa system images at build configurations.</string>
+    <string name="desc_product">Ang kabuuang identifier ng product build na pinagsasama ang device target, form factor, at software variant.</string>
+    <string name="desc_serial">Lumang serial identifier ng hardware na magagamit lamang sa mas lumang bersyon ng Android o system builds.</string>
+    <string name="desc_build_tags">Mga tag na naglalarawan kung paano nilagdaan ang system image, gaya ng release-keys para sa production.</string>
+    <string name="desc_security_patch">Petsa ng pinakabagong Android Security Bulletin patches na kasama sa system image na ito.</string>
+    <string name="desc_hardware">Pangalan ng hardware board o SoC platform na iniulat ng kernel at bootloader.</string>
+    <string name="desc_bootloader">Bersyon ng firmware ng bootloader na responsable sa maagang pag-initialize ng hardware at verified boot.</string>
+    <string name="desc_radio_version">Bersyon ng firmware ng cellular modem, o N/A sa mga device na Wi-Fi lamang, TV, at desktop.</string>
+    <string name="desc_kernel_version">Bersyon ng Linux kernel na nagpapatakbo sa Android runtime sa ilalim ng HAL at ART.</string>
+    <string name="desc_uptime">Tagal ng oras mula nang huling ganap na mag-boot ang system, kasama ang deep sleep.</string>
+    <string name="desc_java_vm">Bersyon ng bytecode ng Android Runtime (ART) / Java VM na nagpapatakbo ng app code.</string>
+
+    <string name="desc_display_id">Natatanging system ID para sa display na ito. Ang ID 0 ay ang pangunahing built-in display; ang mas mataas ay external o virtual.</string>
+    <string name="desc_display_name">Nababasa na pangalan ng display mula sa window manager o EDID ng nakakonektang monitor.</string>
+    <string name="desc_display_type">Uri ng koneksyon ng display: Built-in panel, External HDMI/USB-C, Wi-Fi/Cast, o Virtual display.</string>
+    <string name="desc_display_resolution_px">Aktwal na sukat ng pixel (lapad × taas) ng aktibong display mode, hindi nagbabago kahit baguhin ang laki ng window.</string>
+    <string name="desc_display_orientation">Kasalukuyang orientation ng configuration (Portrait, Landscape, o Square) para sa aktibong context ng app.</string>
+    <string name="desc_refresh_rate">Kasalukuyang refresh frequency sa Hertz. Ang mas mataas na rate (90–144 Hz) ay nagbibigay ng mas swabe na pag-scroll.</string>
+    <string name="desc_supported_modes">Lahat ng kumbinasyon ng resolution at refresh rate na kayang gamitin ng display panel na ito.</string>
+    <string name="desc_hdr_support">Mga High Dynamic Range standard na suportado ng display pipeline (tulad ng HDR10, HDR10+, HLG, o Dolby Vision).</string>
+    <string name="desc_wide_color_gamut">Ipinapakita kung sinusuportahan ng display ang malawak na color profile tulad ng Display P3 bukod sa karaniwang sRGB.</string>
+    <string name="desc_physical_size_inches">Tinatayang diagonal na sukat ng screen sa pulgada na kinakalkula mula sa pixels at X/Y DPI.</string>
+    <string name="desc_physical_dpi_xy">Eksaktong pisikal na pixels per inch sa horizontal (X) at vertical (Y) axis ng screen.</string>
+
+    <string name="desc_window_size_dp">Kasalukuyang sukat ng ResCheck window sa dp. Nagbabago nang live sa split-screen, foldables, at desktop windowing.</string>
+    <string name="desc_window_size_class">Material 3 adaptive width at height size class mula sa live na sukat ng window para sa responsive layouts.</string>
+    <string name="desc_foldable_posture">Real-time na estado ng hinge mula sa Jetpack WindowManager: Flat, Book posture, Tabletop posture, o Standard.</string>
+    <string name="desc_logical_size_dp">Espasyong magagamit ng app sa dp mula sa Configuration para sa w&lt;N&gt;dp at h&lt;N&gt;dp qualifiers.</string>
+    <string name="desc_smallest_width_dp">Ang smallest width qualifier (sw&lt;N&gt;dp) sa lahat ng orientation. Karaniwang 600dp+ para sa mga tablet.</string>
+    <string name="desc_screen_density">Lohikal na pixel density sa DPI at ang katumbas na Android resource bucket (MDPI hanggang XXXHDPI).</string>
+    <string name="desc_scale_factor">Multiplier na nagko-convert ng dp sa pisikal na pixels (px = dp × scale).</string>
+    <string name="desc_font_scale_factor">Pinagsamang multiplier para sa scalable pixels (sp) sa pisikal na pixels (density × fontScale).</string>
+    <string name="desc_font_scale">Piniling multiplier ng laki ng font ng user sa system (1.0 ang default). Dapat mabasa hanggang 2.0x.</string>
+    <string name="desc_screen_size">Lumang kategorya ng laki ng screen (Small, Normal, Large, XLarge). Mas mainam gamitin ang Window Size Classes.</string>
+    <string name="desc_screen_length">Ipinapakita kung ang aspect ratio ay itinuturing na mahaba (higit sa ~5:3) o hindi mahaba.</string>
+    <string name="desc_touch_type">Pangunahing uri ng touch input ng device (Finger, No touch para sa TV, o Undefined).</string>
+    <string name="desc_layout_direction">Aktibong direksyon ng pagbasa ng UI (Kaliwa-pakanan o Pakanan-pakaliwa) para sa pag-mirror ng layout.</string>
+
+    <string name="desc_memory_class">Tinatayang inirerekomendang limit ng heap bawat app sa megabytes bago magkaroon ng OutOfMemoryError.</string>
+    <string name="desc_max_memory">Pinakamataas na laki ng heap sa megabytes na ibinigay sa proseso ng app (kasama ang largeHeap=\"true\").</string>
+    <string name="desc_low_ram">Ipinapakita kung tinutukoy ng Android ang device na ito bilang Low-RAM / Go device na may limitadong memorya.</string>
+    <string name="desc_supported_abis">Listahan ng mga suportadong native CPU architecture (gaya ng arm64-v8a o x86_64) para sa native libraries.</string>
+    <string name="desc_opengl_version">Pinakamataas na bersyon ng OpenGL ES graphics API na sinusuportahan ng GPU drivers ng device.</string>
 </resources>

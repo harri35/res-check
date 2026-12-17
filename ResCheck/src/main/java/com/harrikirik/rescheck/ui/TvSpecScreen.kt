@@ -1,171 +1,550 @@
 package com.harrikirik.rescheck.ui
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.DrawerValue
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.NavigationDrawer
+import androidx.tv.material3.NavigationDrawerItem
+import androidx.tv.material3.NavigationDrawerScope
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import androidx.tv.material3.darkColorScheme
+import androidx.tv.material3.rememberDrawerState
 import com.harrikirik.rescheck.R
-import com.harrikirik.rescheck.dto.InfoCategory
-import com.harrikirik.rescheck.dto.InfoImageItem
-import com.harrikirik.rescheck.dto.InfoItem
-import com.harrikirik.rescheck.ui.theme.Accent
-import com.harrikirik.rescheck.ui.theme.Accent70
-import com.harrikirik.rescheck.ui.theme.Background1
-import com.harrikirik.rescheck.ui.theme.Background2
-import com.harrikirik.rescheck.ui.theme.DividerLow
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecCategoryType
+import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.SpecUiState
+import com.harrikirik.rescheck.model.SpecVisualKind
+import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
+import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
+import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.ui.theme.SpecDetailValueTextStyle
+import com.harrikirik.rescheck.ui.theme.SpecValueTextStyle
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkBackground
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnBackground
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnPrimary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnPrimaryContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnSecondary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnSecondaryContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnSurface
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnSurfaceVariant
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnTertiary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOnTertiaryContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOutline
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkOutlineVariant
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkPrimary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkPrimaryContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkSecondary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkSecondaryContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainer
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHigh
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHighest
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiary
+import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiaryContainer
 import java.util.Locale
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+private val TvColorScheme = darkColorScheme(
+    primary = mdThemeDarkPrimary,
+    onPrimary = mdThemeDarkOnPrimary,
+    primaryContainer = mdThemeDarkPrimaryContainer,
+    onPrimaryContainer = mdThemeDarkOnPrimaryContainer,
+    secondary = mdThemeDarkSecondary,
+    onSecondary = mdThemeDarkOnSecondary,
+    secondaryContainer = mdThemeDarkSecondaryContainer,
+    onSecondaryContainer = mdThemeDarkOnSecondaryContainer,
+    tertiary = mdThemeDarkTertiary,
+    onTertiary = mdThemeDarkOnTertiary,
+    tertiaryContainer = mdThemeDarkTertiaryContainer,
+    onTertiaryContainer = mdThemeDarkOnTertiaryContainer,
+    background = mdThemeDarkBackground,
+    onBackground = mdThemeDarkOnBackground,
+    surface = mdThemeDarkSurfaceContainer,
+    onSurface = mdThemeDarkOnSurface,
+    surfaceVariant = mdThemeDarkSurfaceContainerHigh,
+    onSurfaceVariant = mdThemeDarkOnSurfaceVariant,
+    border = mdThemeDarkOutline,
+    borderVariant = mdThemeDarkOutlineVariant,
+)
+
+private sealed interface TvRow {
+    data class Header(val title: String) : TvRow
+    data class Item(val entry: SpecEntry) : TvRow
+}
+
 @Composable
-fun TvSpecScreen(viewModel: SpecViewModel) {
-    val infoItems by viewModel.filteredInfo.collectAsState()
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
+fun TvSpecScreen(
+    viewModel: SpecViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    TvSpecContent(
+        uiState = uiState,
+        onCategorySelected = viewModel::onCategorySelected,
+        modifier = modifier,
+    )
+}
 
-    LaunchedEffect(configuration) {
-        viewModel.refreshInfo(context)
-    }
+@Composable
+fun TvSpecContent(
+    uiState: SpecUiState,
+    onCategorySelected: (SpecCategoryType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        MaterialTheme(colorScheme = TvColorScheme) {
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            var focusedSpecId by remember(uiState.selectedCategory) {
+                mutableStateOf(uiState.filteredEntries.firstOrNull()?.id)
+            }
+            val firstItemFocusRequester = remember { FocusRequester() }
+            val rows = remember(uiState.filteredEntries) { buildTvRows(uiState.filteredEntries) }
+            val firstItemIndex = remember(rows) { rows.indexOfFirst { it is TvRow.Item } }
+            val focusedEntry = remember(uiState.filteredEntries, focusedSpecId) {
+                uiState.filteredEntries.firstOrNull { it.id == focusedSpecId }
+                    ?: uiState.filteredEntries.firstOrNull()
+            }
 
-    MaterialTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Background1)
-                .padding(horizontal = 48.dp, vertical = 27.dp)
-        ) {
-            if (infoItems.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.text_nothing_found),
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedPadding(8.dp)
+            LaunchedEffect(firstItemIndex) {
+                if (firstItemIndex >= 0) {
+                    runCatching { firstItemFocusRequester.requestFocus() }
+                }
+            }
+
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(mdThemeDarkBackground)
+                    .padding(horizontal = TV_OVERSCAN_HORIZONTAL, vertical = TV_OVERSCAN_VERTICAL),
+            ) {
+                NavigationDrawer(
+                    drawerState = drawerState,
+                    drawerContent = {
+                        TvCategoryDrawerContent(
+                            selectedCategory = uiState.selectedCategory,
+                            onCategorySelected = onCategorySelected,
+                        )
+                    },
                 ) {
-                    items(infoItems) { item ->
-                        when (item) {
-                            is InfoCategory -> TvCategoryHeader(item)
-                            is InfoItem -> TvSpecItem(item)
-                            is InfoImageItem -> TvSpecImageItem(item)
-                        }
-                    }
+                    TvTwoPaneBody(
+                        rows = rows,
+                        firstItemIndex = firstItemIndex,
+                        firstItemFocusRequester = firstItemFocusRequester,
+                        focusedEntry = focusedEntry,
+                        snapshot = uiState.environmentSnapshot,
+                        onSpecFocused = { entryId -> focusedSpecId = entryId },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvCategoryHeader(category: InfoCategory) {
+private fun NavigationDrawerScope.TvCategoryDrawerContent(
+    selectedCategory: SpecCategoryType,
+    onCategorySelected: (SpecCategoryType) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .padding(end = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        SpecCategoryType.entries.forEach { category ->
+            val label = stringResource(category.labelRes)
+            NavigationDrawerItem(
+                selected = selectedCategory == category,
+                onClick = { onCategorySelected(category) },
+                leadingContent = {
+                    Icon(
+                        imageVector = tvIconForCategory(category),
+                        contentDescription = label,
+                    )
+                },
+            ) {
+                Text(label)
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TvTwoPaneBody(
+    rows: List<TvRow>,
+    firstItemIndex: Int,
+    firstItemFocusRequester: FocusRequester,
+    focusedEntry: SpecEntry?,
+    snapshot: LiveEnvironmentSnapshot,
+    onSpecFocused: (String) -> Unit,
+) {
+    if (rows.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.text_nothing_found),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        return
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(TV_LIST_WEIGHT)
+                .fillMaxHeight(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(
+                items = rows,
+                key = { _, row ->
+                    when (row) {
+                        is TvRow.Header -> "tv_header_${row.title}"
+                        is TvRow.Item -> "tv_item_${row.entry.id}"
+                    }
+                },
+            ) { index, row ->
+                TvRowSlot(
+                    row = row,
+                    isFirstItem = index == firstItemIndex,
+                    firstItemFocusRequester = firstItemFocusRequester,
+                    focusedSpecId = focusedEntry?.id,
+                    onSpecFocused = onSpecFocused,
+                )
+            }
+        }
+
+        if (focusedEntry != null) {
+            TvLiveDetailPanel(
+                entry = focusedEntry,
+                snapshot = snapshot,
+                modifier = Modifier
+                    .weight(TV_DETAIL_WEIGHT)
+                    .fillMaxHeight(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvRowSlot(
+    row: TvRow,
+    isFirstItem: Boolean,
+    firstItemFocusRequester: FocusRequester,
+    focusedSpecId: String?,
+    onSpecFocused: (String) -> Unit,
+) {
+    when (row) {
+        is TvRow.Header -> TvCategoryHeader(title = row.title)
+        is TvRow.Item -> TvSpecItemRow(
+            entry = row.entry,
+            isActive = row.entry.id == focusedSpecId,
+            onFocused = { onSpecFocused(row.entry.id) },
+            modifier = if (isFirstItem) Modifier.focusRequester(firstItemFocusRequester) else Modifier,
+        )
+    }
+}
+
+@Composable
+private fun TvCategoryHeader(title: String) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(top = 8.dp, bottom = 2.dp),
+        shape = RoundedCornerShape(10.dp),
         colors = SurfaceDefaults.colors(
-            containerColor = Background2,
-            contentColor = Accent
-        )
+            containerColor = mdThemeDarkSecondaryContainer,
+            contentColor = mdThemeDarkOnSecondaryContainer,
+        ),
     ) {
         Text(
-            text = category.name.uppercase(Locale.ROOT),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(16.dp),
-            fontWeight = FontWeight.Bold
+            text = title.uppercase(Locale.ROOT),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvSpecItem(item: InfoItem) {
+private fun TvSpecItemRow(
+    entry: SpecEntry,
+    isActive: Boolean,
+    onFocused: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        onClick = { /* Could add copy/share if remote supports it, but usually not on TV */ },
-        modifier = Modifier.fillMaxWidth(),
+        onClick = onFocused,
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    onFocused()
+                }
+            },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = DividerLow,
-            contentColor = Accent,
-            focusedContentColor = Accent
-        )
+            containerColor = if (isActive) mdThemeDarkSurfaceContainerHigh else mdThemeDarkSurfaceContainer,
+            focusedContainerColor = mdThemeDarkPrimaryContainer,
+            contentColor = mdThemeDarkOnSurface,
+            focusedContentColor = mdThemeDarkOnPrimaryContainer,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, mdThemeDarkPrimary),
+                shape = RoundedCornerShape(12.dp),
+            ),
+        ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = item.key.uppercase(Locale.ROOT),
+                text = entry.key.uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.labelMedium,
-                color = Accent70
+                color = mdThemeDarkOnSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = item.value ?: "",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp
+            if (entry.densityBucket != null && entry.densityDpi != null) {
+                TvDensitySpecValueRow(bucketName = entry.densityBucket, densityDpi = entry.densityDpi)
+            } else {
+                Text(
+                    text = entry.value,
+                    style = SpecValueTextStyle,
+                    fontSize = 20.sp,
                 )
-            )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvSpecImageItem(item: InfoImageItem) {
-    Surface(
-        onClick = { },
-        modifier = Modifier.fillMaxWidth(),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = DividerLow,
-            contentColor = Accent,
-            focusedContentColor = Accent
-        )
+private fun TvDensitySpecValueRow(
+    bucketName: String,
+    densityDpi: Int,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Box(
+            modifier = Modifier
+                .background(mdThemeDarkSecondaryContainer, RoundedCornerShape(6.dp))
+                .border(1.dp, mdThemeDarkPrimary, RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        ) {
             Text(
-                text = item.key.uppercase(Locale.ROOT),
-                style = MaterialTheme.typography.labelMedium,
-                color = Accent70
+                text = bucketName,
+                style = MaterialTheme.typography.labelLarge,
+                color = mdThemeDarkOnSecondaryContainer,
+                fontWeight = FontWeight.Bold,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Image(
-                painter = painterResource(id = item.drawableId),
-                contentDescription = item.key,
-                modifier = Modifier.size(48.dp),
-                colorFilter = ColorFilter.tint(Accent)
+        }
+        Text(
+            text = "$densityDpi DPI",
+            style = SpecValueTextStyle,
+            fontSize = 20.sp,
+        )
+    }
+}
+
+@Composable
+private fun TvLiveDetailPanel(
+    entry: SpecEntry,
+    snapshot: LiveEnvironmentSnapshot,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = SurfaceDefaults.colors(
+            containerColor = mdThemeDarkSurfaceContainer,
+            contentColor = mdThemeDarkOnSurface,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            TvDetailHeader(entry = entry)
+
+            if (entry.visualKind != SpecVisualKind.NONE) {
+                SpecVisualizerSection(entry = entry, snapshot = snapshot)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.detail_what_it_means),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = entry.description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = mdThemeDarkOnSurface,
+                )
+            }
+
+            if (!entry.developerTip.isNullOrBlank()) {
+                TvDetailTipBox(tip = entry.developerTip)
+            }
+
+            if (!entry.apiReference.isNullOrBlank()) {
+                TvDetailApiBox(apiReference = entry.apiReference)
+            }
+
+            Text(
+                text = stringResource(R.string.tv_detail_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = mdThemeDarkOnSurfaceVariant,
             )
         }
     }
 }
 
-private fun Arrangement.spacedPadding(dp: androidx.compose.ui.unit.Dp) = Arrangement.spacedBy(dp)
+@Composable
+private fun TvDetailHeader(entry: SpecEntry) {
+    Box(
+        modifier = Modifier
+            .background(mdThemeDarkSecondaryContainer, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = entry.sectionTitle,
+            style = MaterialTheme.typography.labelMedium,
+            color = mdThemeDarkOnSecondaryContainer,
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = entry.key,
+            style = MaterialTheme.typography.titleMedium,
+            color = mdThemeDarkOnSurfaceVariant,
+        )
+        Text(
+            text = entry.value,
+            style = SpecDetailValueTextStyle,
+            color = mdThemeDarkPrimary,
+        )
+    }
+}
+
+@Composable
+private fun TvDetailTipBox(tip: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(mdThemeDarkTertiaryContainer, RoundedCornerShape(12.dp))
+            .padding(14.dp),
+    ) {
+        Text(
+            text = tip,
+            style = MaterialTheme.typography.bodyMedium,
+            color = mdThemeDarkOnTertiaryContainer,
+        )
+    }
+}
+
+@Composable
+private fun TvDetailApiBox(apiReference: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.detail_api_reference),
+            style = MaterialTheme.typography.labelLarge,
+            color = mdThemeDarkOnSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(mdThemeDarkSurfaceContainerHighest, RoundedCornerShape(10.dp))
+                .padding(12.dp),
+        ) {
+            Text(
+                text = apiReference,
+                style = ApiCodeTextStyle,
+                color = mdThemeDarkOnSurface,
+            )
+        }
+    }
+}
+
+private fun buildTvRows(entries: List<SpecEntry>): List<TvRow> {
+    if (entries.isEmpty()) {
+        return emptyList()
+    }
+    val rows = ArrayList<TvRow>(entries.size + entries.size / 2)
+    var currentSection: String? = null
+    for (entry in entries) {
+        if (entry.sectionTitle != currentSection) {
+            currentSection = entry.sectionTitle
+            rows.add(TvRow.Header(currentSection))
+        }
+        rows.add(TvRow.Item(entry))
+    }
+    return rows
+}
+
+private fun tvIconForCategory(category: SpecCategoryType): ImageVector = when (category) {
+    SpecCategoryType.ALL -> ResCheckIcons.Apps
+    SpecCategoryType.DEVICE -> ResCheckIcons.Smartphone
+    SpecCategoryType.DISPLAY -> ResCheckIcons.Monitor
+    SpecCategoryType.SCREEN -> ResCheckIcons.AspectRatio
+    SpecCategoryType.HARDWARE -> ResCheckIcons.Memory
+}
+
+private val TV_OVERSCAN_HORIZONTAL = 48.dp
+private val TV_OVERSCAN_VERTICAL = 27.dp
+private const val TV_LIST_WEIGHT = 0.46f
+private const val TV_DETAIL_WEIGHT = 0.54f

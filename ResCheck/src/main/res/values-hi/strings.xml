@@ -113,4 +113,146 @@
     <string name="text_supported_modes">समर्थित मोड</string>
     <string name="text_n_a">N/A</string>
     <string name="text_physical_dpi_x_y">भौतिक DPI (X/Y)</string>
+
+    <string name="nav_all">सभी</string>
+    <string name="nav_device">डिवाइस</string>
+    <string name="nav_display">डिस्प्ले</string>
+    <string name="nav_screen">स्क्रीन</string>
+    <string name="nav_hardware">हार्डवेयर</string>
+
+    <string name="text_window_size_dp">विंडो आकार (dp)</string>
+    <string name="text_window_size_class">विंडो आकार वर्ग</string>
+    <string name="text_foldable_posture">फोल्डेबल स्थिति</string>
+    <string name="posture_not_foldable">सामान्य / सपाट</string>
+    <string name="posture_flat">सपाट (खुला हुआ)</string>
+    <string name="posture_book">बुक स्थिति</string>
+    <string name="posture_tabletop">टेबलटॉप स्थिति</string>
+    <string name="size_class_compact">कॉम्पैक्ट</string>
+    <string name="size_class_medium">मध्यम</string>
+    <string name="size_class_expanded">विस्तारित</string>
+    <string name="size_class_large">बड़ा</string>
+    <string name="size_class_extra_large">अतिरिक्त बड़ा</string>
+
+    <string name="action_copy_value">मान कॉपी करें</string>
+    <string name="action_copy_pair">कुंजी और मान कॉपी करें</string>
+    <string name="action_copy_all">पूरी रिपोर्ट कॉपी करें</string>
+    <string name="action_copy_selected">चयनित कॉपी करें (%1$d)</string>
+    <string name="action_share_selected">चयनित साझा करें (%1$d)</string>
+    <string name="action_export">रिपोर्ट निर्यात करें</string>
+    <string name="action_export_txt">सादा पाठ (.txt)</string>
+    <string name="action_export_md">Markdown (.md)</string>
+    <string name="action_export_json">JSON (.json)</string>
+    <string name="action_print">प्रिंट / PDF सहेजें</string>
+    <string name="action_new_window">नई विंडो</string>
+    <string name="action_toggle_grid">ग्रिड दृश्य पर स्विच करें</string>
+    <string name="action_toggle_list">सूची दृश्य पर स्विच करें</string>
+    <string name="action_fullscreen_enter">पूर्ण स्क्रीन</string>
+    <string name="action_fullscreen_exit">पूर्ण स्क्रीन से बाहर निकलें</string>
+    <string name="action_refresh">डेटा रीफ्रेश करें</string>
+    <string name="action_theme">थीम</string>
+    <string name="theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="theme_dark">गहरा (Dark)</string>
+    <string name="theme_light">हल्का (Light)</string>
+    <string name="action_clear_selection">चयन साफ़ करें</string>
+    <string name="action_select_item">आइटम चुनें</string>
+    <string name="action_deselect_item">चयन हटाएं</string>
+    <string name="action_view_details">विवरण देखें</string>
+    <string name="selected_count">%1$d चयनित</string>
+    <string name="export_success">रिपोर्ट निर्यात हो गई</string>
+    <string name="export_error">रिपोर्ट निर्यात नहीं की जा सकी</string>
+    <string name="print_job_name">ResCheck - %1$s</string>
+    <string name="print_document_title">ResCheck डिवाइस विनिर्देश - %1$s</string>
+
+    <string name="detail_what_it_means">इसका अर्थ क्या है</string>
+    <string name="detail_developer_tip">डेवलपर नोट</string>
+    <string name="detail_api_reference">Android API और संसाधन संदर्भ</string>
+    <string name="detail_visual_breakdown">विज़ुअल विवरण</string>
+    <string name="detail_related_specs">संबंधित जानकारी</string>
+    <string name="detail_overview_title">डिवाइस अवलोकन</string>
+    <string name="detail_overview_subtitle">पूर्ण व्याख्या, Android API संदर्भ और विज़ुअल विवरण देखने के लिए बाईं ओर से कोई भी आइटम चुनें।</string>
+    <string name="detail_live_window_monitor">लाइव विंडो और स्थिति मॉनिटर</string>
+    <string name="detail_quick_actions">त्वरित क्रियाएं</string>
+    <string name="detail_active_displays">सक्रिय डिस्प्ले: %1$d</string>
+    <string name="detail_shortcuts_hint">सभी कीबोर्ड शॉर्टकट देखने के लिए Meta + / दबाएं</string>
+    <string name="detail_density_formula">1 dp = %1$s px (स्केल फ़ैक्टर %2$sx)</string>
+    <string name="detail_font_sample_base">1.0x आधार टेक्स्ट</string>
+    <string name="detail_font_sample_current">%1$sx सक्रिय स्केल</string>
+    <string name="hero_device_summary">डिवाइस सारांश</string>
+    <string name="tv_detail_hint">लाइव विवरण और API संदर्भ देखने के लिए रिमोट से फ़ोकस घुमाएं।</string>
+
+    <string name="shortcut_group_navigation">नेविगेशन और खोज</string>
+    <string name="shortcut_group_clipboard">चयन और क्लिपबोर्ड</string>
+    <string name="shortcut_group_window">दृश्य और निर्यात</string>
+    <string name="shortcut_search">विनिर्देश फ़िल्टर करें</string>
+    <string name="shortcut_copy_selected">चयनित कॉपी करें</string>
+    <string name="shortcut_copy_all">पूरी रिपोर्ट कॉपी करें</string>
+    <string name="shortcut_toggle_layout">सूची / ग्रिड बदलें</string>
+    <string name="shortcut_export">रिपोर्ट फ़ाइल में निर्यात करें</string>
+    <string name="shortcut_print">प्रिंट करें या PDF सहेजें</string>
+    <string name="shortcut_new_window">नई विंडो खोलें</string>
+    <string name="shortcut_refresh">डिवाइस मेट्रिक्स रीफ्रेश करें</string>
+
+    <string name="cd_back">वापस जाएं</string>
+    <string name="cd_more_options">अधिक विकल्प</string>
+    <string name="cd_clear_search">फ़िल्टर टेक्स्ट साफ़ करें</string>
+    <string name="cd_copy_item">%1$s कॉपी करें</string>
+    <string name="cd_resize_panes">सूची और विवरण पैन का आकार बदलने के लिए खींचें</string>
+    <string name="a11y_spec_item_label">%1$s: %2$s</string>
+    <string name="a11y_selected_suffix">चयनित</string>
+
+    <string name="tip_window_width_compact">वर्तमान चौड़ाई कॉम्पैक्ट (&lt; 600dp) है: सिंगल-पैन लेआउट और बॉटम नेविगेशन बार के लिए उपयुक्त।</string>
+    <string name="tip_window_width_medium">वर्तमान चौड़ाई मध्यम (600–839dp) है: नेविगेशन रेल और 2-कॉलम ग्रिड के लिए उपयुक्त।</string>
+    <string name="tip_window_width_expanded">वर्तमान चौड़ाई विस्तारित (840–1199dp) है: साइड-बाय-साइड लिस्ट-डिटेल पैन के लिए उपयुक्त।</string>
+    <string name="tip_window_width_large">वर्तमान चौड़ाई बड़ी (1200–1599dp) है: विस्तृत नेविगेशन रेल और डेस्कटॉप लेआउट के लिए उपयुक्त।</string>
+    <string name="tip_window_width_xl">वर्तमान चौड़ाई अतिरिक्त बड़ी (1600dp+) है: मल्टी-कॉलम डैशबोर्ड और डेस्कटॉप विंडो के लिए उपयुक्त।</string>
+    <string name="tip_low_ram_true">Low-RAM मोड सक्रिय है: बैकग्राउंड मेमोरी उपयोग कम रखें और भारी एनीमेशन से बचें।</string>
+    <string name="tip_low_ram_false">मानक मेमोरी प्रोफ़ाइल: सामान्य बिटमैप कैशिंग और बैकग्राउंड सेवाएं समर्थित हैं।</string>
+
+    <string name="desc_model">डिवाइस हार्डवेयर का उपयोगकर्ता को दिखने वाला मॉडल नाम (जैसे Pixel 8 Pro)। बग रिपोर्ट और परीक्षण के लिए उपयोगी।</string>
+    <string name="desc_build_version">उपयोगकर्ता को दिखने वाला Android OS संस्करण (जैसे 16 या 17) या प्री-रिलीज़ कोडनेम।</string>
+    <string name="desc_api_level">ऐप्स के लिए Android SDK पूर्णांक स्तर और प्लेटफ़ॉर्म नाम। यह API उपलब्धता और targetSdk व्यवहार तय करता है।</string>
+    <string name="desc_manufacturer">भौतिक डिवाइस या SoC बोर्ड का हार्डवेयर निर्माता। OEM-विशिष्ट व्यवहार संभालने के लिए उपयोगी।</string>
+    <string name="desc_device">सिस्टम इमेज और बिल्ड कॉन्फ़िगरेशन में उपयोग किया जाने वाला आंतरिक इंडस्ट्रियल कोडनेम।</string>
+    <string name="desc_product">डिवाइस लक्ष्य, फ़ॉर्म फ़ैक्टर और सॉफ़्टवेयर वेरिएंट को जोड़ने वाला समग्र उत्पाद बिल्ड पहचानकर्ता।</string>
+    <string name="desc_serial">पुराना हार्डवेयर सीरियल पहचानकर्ता, जो केवल पुराने Android संस्करणों या सिस्टम बिल्ड पर उपलब्ध है।</string>
+    <string name="desc_build_tags">सिस्टम इमेज पर हस्ताक्षर और निर्माण का विवरण देने वाले टैग, जैसे release-keys या test-keys।</string>
+    <string name="desc_security_patch">इस सिस्टम इमेज में शामिल नवीनतम Android सुरक्षा बुलेटिन पैच की तिथि।</string>
+    <string name="desc_hardware">कर्नेल और बूटलोडर द्वारा रिपोर्ट किया गया अंतर्निहित हार्डवेयर बोर्ड या SoC प्लेटफ़ॉर्म नाम।</string>
+    <string name="desc_bootloader">प्रारंभिक हार्डवेयर इनिशियलाइज़ेशन और वेरिफाइड बूट के लिए जिम्मेदार बूटलोडर फ़र्मवेयर संस्करण।</string>
+    <string name="desc_radio_version">सेलुलर मॉडेम फ़र्मवेयर संस्करण, या केवल Wi-Fi, TV और डेस्कटॉप डिवाइस पर N/A।</string>
+    <string name="desc_kernel_version">HAL और Android Runtime (ART) के नीचे चलने वाले Linux कर्नेल का संस्करण।</string>
+    <string name="desc_uptime">डीप स्लीप अवधि सहित सिस्टम के अंतिम पूर्ण बूट के बाद से बीता समय।</string>
+    <string name="desc_java_vm">ऐप कोड चलाने वाले Android Runtime (ART) / Java VM बाइटकोड विनिर्देश का संस्करण।</string>
+
+    <string name="desc_display_id">इस डिस्प्ले की विशिष्ट सिस्टम ID। ID 0 मुख्य बिल्ट-इन स्क्रीन है; उच्च ID बाहरी या वर्चुअल स्क्रीन हैं।</string>
+    <string name="desc_display_name">विंडो मैनेजर या कनेक्टेड मॉनिटर EDID द्वारा रिपोर्ट किया गया डिस्प्ले का पठनीय नाम।</string>
+    <string name="desc_display_type">इस डिस्प्ले का कनेक्शन प्रकार: इन-बिल्ट पैनल, एक्सटर्नल HDMI/USB-C, Wi-Fi/Cast या वर्चुअल।</string>
+    <string name="desc_display_resolution_px">सक्रिय डिस्प्ले मोड का वास्तविक पिक्सेल आकार (चौड़ाई × ऊंचाई), जो विंडो आकार बदलने पर भी स्थिर रहता है।</string>
+    <string name="desc_display_orientation">सक्रिय ऐप संदर्भ के लिए वर्तमान ओरिएंटेशन (पोर्ट्रेट, लैंडस्केप या वर्गाकार)।</string>
+    <string name="desc_refresh_rate">हर्ट्ज़ में वर्तमान वर्टिकल रिफ्रेश आवृत्ति। उच्च दर (90–144 Hz) अधिक स्मूथ स्क्रॉलिंग देती है।</string>
+    <string name="desc_supported_modes">सभी रिज़ॉल्यूशन और रिफ्रेश रेट संयोजन जिनके बीच यह डिस्प्ले पैनल स्विच कर सकता है।</string>
+    <string name="desc_hdr_support">इस डिस्प्ले पाइपलाइन द्वारा समर्थित High Dynamic Range मानक (HDR10, HDR10+, HLG, Dolby Vision)।</string>
+    <string name="desc_wide_color_gamut">बताता है कि डिस्प्ले और ग्राफिक्स पाइपलाइन मानक sRGB से परे Display P3 जैसे वाइड कलर प्रोफ़ाइल समर्थित करते हैं या नहीं।</string>
+    <string name="desc_physical_size_inches">भौतिक पिक्सेल और पैनल X/Y DPI से गणना की गई स्क्रीन की अनुमानित विकर्ण लंबाई (इंच में)।</string>
+    <string name="desc_physical_dpi_xy">क्षैतिज (X) और ऊर्ध्वाधर (Y) स्क्रीन अक्षों पर प्रति इंच सटीक भौतिक पिक्सेल।</string>
+
+    <string name="desc_window_size_dp">dp में ResCheck विंडो के वर्तमान आयाम। स्प्लिट-स्क्रीन, फोल्डेबल और डेस्कटॉप विंडो में लाइव बदलता है।</string>
+    <string name="desc_window_size_class">लाइव विंडो सीमाओं से गणना की गई Material 3 एडेप्टिव चौड़ाई और ऊंचाई आकार वर्ग।</string>
+    <string name="desc_foldable_posture">Jetpack WindowManager से पहचानी गई रियल-टाइम हिंज स्थिति: सपाट, बुक, टेबलटॉप या सामान्य।</string>
+    <string name="desc_logical_size_dp">w&lt;N&gt;dp और h&lt;N&gt;dp संसाधन क्वालिफ़ायर के लिए Configuration द्वारा रिपोर्ट किया गया उपलब्ध ऐप स्थान (dp में)।</string>
+    <string name="desc_smallest_width_dp">सभी ओरिएंटेशन में उपलब्ध न्यूनतम चौड़ाई क्वालिफ़ायर (sw&lt;N&gt;dp)। टैबलेट के लिए सामान्यतः 600dp+।</string>
+    <string name="desc_screen_density">DPI में तार्किक पिक्सेल घनत्व और स्केलिंग के लिए चुना गया Android संसाधन बकेट (MDPI से XXXHDPI)।</string>
+    <string name="desc_scale_factor">dp को भौतिक पिक्सेल में बदलने वाला गुणक (px = dp × scale), घनत्व / 160 से प्राप्त।</string>
+    <string name="desc_font_scale_factor">स्केलेबल पिक्सेल (sp) को भौतिक पिक्सेल में बदलने वाला संयुक्त गुणक (घनत्व × फ़ॉन्ट स्केल)।</string>
+    <string name="desc_font_scale">उपयोगकर्ता द्वारा सेट किया गया सिस्टम फ़ॉन्ट आकार गुणक (1.0 डिफ़ॉल्ट)। UI को 2.0x तक पठनीय होना चाहिए।</string>
+    <string name="desc_screen_size">Configuration से पुराना मोटा स्क्रीन आकार वर्ग (Small, Normal, Large, XLarge)। आधुनिक UI के लिए Window Size Class अपनाएं।</string>
+    <string name="desc_screen_length">बताता है कि स्क्रीन का आस्पेक्ट रेशियो लंबा (~5:3 से अधिक) माना जाता है या नहीं।</string>
+    <string name="desc_touch_type">डिवाइस कॉन्फ़िगरेशन द्वारा रिपोर्ट की गई प्राथमिक टच इनपुट विधि (फ़िंगर, टीवी के लिए बिना टच या अनिश्चित)।</string>
+    <string name="desc_layout_direction">UI पढ़ने की सक्रिय दिशा (बाएं-से-दाएं या दाएं-से-बाएं), जो लेआउट मिररिंग नियंत्रित करती है।</string>
+
+    <string name="desc_memory_class">OutOfMemoryError के जोखिम से पहले मानक ऐप्स के लिए अनुशंसित प्रति-ऐप हीप सीमा (मेगाबाइट में)।</string>
+    <string name="desc_max_memory">इस ऐप प्रक्रिया को दी गई अधिकतम हीप मेमोरी (मेगाबाइट में, मैनिफ़ेस्ट में largeHeap=\"true\" सहित)।</string>
+    <string name="desc_low_ram">बताता है कि क्या Android इस हार्डवेयर को सीमित मेमोरी वाले Go / Low-RAM डिवाइस के रूप में पहचानता है।</string>
+    <string name="desc_supported_abis">नेटिव लाइब्रेरीज़ के लिए इस डिवाइस द्वारा समर्थित नेटिव CPU आर्किटेक्चर (जैसे arm64-v8a या x86_64) की सूची।</string>
+    <string name="desc_opengl_version">हार्डवेयर-त्वरित रेंडरिंग के लिए GPU ड्राइवरों द्वारा समर्थित उच्चतम OpenGL ES ग्राफ़िक्स API संस्करण।</string>
 </resources>
