@@ -51,7 +51,7 @@ class DeviceHighlightsAnalyzerTest {
             entry("screen_smallest_width_dp", "768 dp"),
             entry("display_0_physical_size", "9.7\""),
             entry("hw_supported_abis", "[arm64-v8a]", chips = listOf("arm64-v8a")),
-            entry("hw_opengl_version", "3.2"),
+            entry("hw_opengl_version", "OpenGL ES 3.2"),
         )
         val result = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = entries,
@@ -67,7 +67,8 @@ class DeviceHighlightsAnalyzerTest {
         assertEquals(R.string.fun_fact_galaxy_tab_s3, result.funFactRes)
         assertTrue(result.specs.any { it.category == HighlightCategory.HDR_COLOR })
         assertTrue(result.specs.any { it.category == HighlightCategory.FORM_FACTOR })
-        assertTrue(result.specs.any { it.category == HighlightCategory.MODERN_ARCHITECTURE })
+        val archHighlight = result.specs.first { it.category == HighlightCategory.MODERN_ARCHITECTURE }
+        assertEquals(listOf("3.2"), archHighlight.titleArgs)
     }
 
     @Test
@@ -118,6 +119,29 @@ class DeviceHighlightsAnalyzerTest {
         assertEquals(R.string.fun_fact_pixel_fold, result.funFactRes)
         assertEquals(HighlightCategory.FORM_FACTOR, result.specs[0].category)
         assertEquals(R.string.highlight_foldable_title, result.specs[0].titleRes)
+    }
+
+    @Test
+    fun resolveHighlights_noTouchTvBoxDoesNotClaimCompactOneHandedUse() {
+        val entries = listOf(
+            entry("device_model", "MiBox S"),
+            entry("display_0_physical_size", "4.6\""),
+            entry("display_0_resolution_px", "1920x1080 px"),
+            entry("screen_touch_type", "No touch"),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 960, windowHeightDp = 540),
+            identity = DeviceIdentity(
+                deviceCodename = "oneday",
+                model = "MiBox S",
+                manufacturer = "Xiaomi",
+                sdkInt = 31,
+            ),
+        )
+
+        assertEquals(R.string.fun_fact_mibox_s, result.funFactRes)
+        assertTrue(result.specs.none { it.category == HighlightCategory.COMPACT_ERGONOMICS })
     }
 
     @Test

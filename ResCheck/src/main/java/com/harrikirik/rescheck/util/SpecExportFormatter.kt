@@ -1,6 +1,7 @@
 package com.harrikirik.rescheck.util
 
 import com.harrikirik.rescheck.model.SpecEntry
+import java.util.Locale
 
 object SpecExportFormatter {
 
@@ -71,12 +72,15 @@ object SpecExportFormatter {
     private fun escapeJson(value: String): String {
         val out = StringBuilder(value.length)
         for (ch in value) {
-            when (ch) {
-                '\\' -> out.append("\\\\")
-                '"' -> out.append("\\\"")
-                '\n' -> out.append("\\n")
-                '\r' -> out.append("\\r")
-                '\t' -> out.append("\\t")
+            when {
+                ch == '\\' -> out.append("\\\\")
+                ch == '"' -> out.append("\\\"")
+                ch == '\b' -> out.append("\\b")
+                ch == '\u000C' -> out.append("\\f")
+                ch == '\n' -> out.append("\\n")
+                ch == '\r' -> out.append("\\r")
+                ch == '\t' -> out.append("\\t")
+                ch < ' ' -> out.append(String.format(Locale.ROOT, "\\u%04x", ch.code))
                 else -> out.append(ch)
             }
         }

@@ -56,6 +56,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +139,7 @@ fun SpecListPane(
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
     isSearchActive: Boolean,
+    searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
     callbacks: SpecListCallbacks,
     modifier: Modifier = Modifier,
@@ -149,16 +151,12 @@ fun SpecListPane(
     }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    val showHeroCard = isSinglePane &&
-        uiState.selectedCategory == SpecCategoryType.ALL &&
-        uiState.searchQuery.isBlank()
+    val showHeroCard = isSinglePane && uiState.selectedCategory == SpecCategoryType.ALL && uiState.searchQuery.isBlank()
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val canUseGrid = maxWidth >= MIN_GRID_PANE_WIDTH
         Scaffold(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
                 Column {
                     SpecTopBar(
@@ -176,6 +174,7 @@ fun SpecListPane(
                         SpecSearchBarRow(
                             query = uiState.searchQuery,
                             isCollapsible = !showPersistentSearch,
+                            searchFocusTrigger = searchFocusTrigger,
                             searchFocusRequester = searchFocusRequester,
                             onQueryChanged = callbacks.onSearchQueryChanged,
                             onCloseSearch = {
@@ -563,15 +562,22 @@ private fun ThemeMenuItems(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun SpecSearchBarRow(
     query: String,
     isCollapsible: Boolean,
+    searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
     onQueryChanged: (String) -> Unit,
     onCloseSearch: () -> Unit,
 ) {
     val dropTarget = rememberTextDropTarget { droppedText -> onQueryChanged(droppedText) }
+    LaunchedEffect(searchFocusTrigger) {
+        if (searchFocusTrigger > 0) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -945,7 +951,7 @@ private fun SpecCardItem(
     var contextMenuExpanded by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(DpOffset.Zero) }
     val dragTint = MaterialTheme.colorScheme.primaryContainer
-    val dragModifier = if (enableDragSource) {
+    val dragModifier = if (enableDragSource && isMultiSelected) {
         Modifier.specDragSource(label = entry.key, dragTint = dragTint) { resolveDragPayload(entry) }
     } else {
         Modifier
@@ -968,7 +974,7 @@ private fun SpecCardItem(
                         contextMenuExpanded = true
                     },
                 )
-                .specCardAccessibility(entry, isMultiSelected, callbacks),
+                .specCardAccessibility(entry, isMultiSelected, hasMultiSelection, callbacks),
         ) {
             SpecCardRowContent(
                 entry = entry,
@@ -1075,21 +1081,33 @@ private fun resolveSpecCardBorderColor(
 private fun Modifier.specCardAccessibility(
     entry: SpecEntry,
     isMultiSelected: Boolean,
+    hasMultiSelection: Boolean,
     callbacks: SpecListCallbacks,
 ): Modifier {
     val baseLabel = stringResource(R.string.a11y_spec_item_label, entry.key, entry.value)
     val selectedSuffix = stringResource(R.string.a11y_selected_suffix)
     val accessibilityLabel = if (isMultiSelected) "$baseLabel, $selectedSuffix" else baseLabel
-    val viewDetailsActionLabel = stringResource(R.string.action_view_details)
+    val selectActionLabel = stringResource(
+        if (isMultiSelected) R.string.action_deselect_item else R.string.action_select_item,
+    )
+    val clickActionLabel = if (hasMultiSelection) selectActionLabel else stringResource(R.string.action_view_details)
     val copyActionLabel = stringResource(R.string.action_copy_pair)
     val shareActionLabel = stringResource(R.string.cd_share)
     return this.semantics(mergeDescendants = true) {
         contentDescription = accessibilityLabel
-        onClick(label = viewDetailsActionLabel) {
-            callbacks.onSpecOpened(entry)
+        onClick(label = clickActionLabel) {
+            if (hasMultiSelection) {
+                callbacks.onToggleSelection(entry.id)
+            } else {
+                callbacks.onSpecOpened(entry)
+            }
             true
         }
         customActions = listOf(
+            CustomAccessibilityAction(selectActionLabel) {
+                callbacks.onToggleSelection(entry.id)
+                true
+            },
             CustomAccessibilityAction(copyActionLabel) {
                 callbacks.onCopyText(entry.toPrintablePair())
                 true

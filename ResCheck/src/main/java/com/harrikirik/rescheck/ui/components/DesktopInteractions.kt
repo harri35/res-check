@@ -38,9 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -57,7 +60,7 @@ private const val DRAG_CORNER_RADIUS_PX = 24f
 @Immutable
 data class KeyboardShortcutHandlers(
     val onFocusSearch: () -> Unit,
-    val onCopySelected: () -> Unit,
+    val onCopySelected: () -> Boolean,
     val onCopyAll: () -> Unit,
     val onToggleLayout: () -> Unit,
     val onExport: () -> Unit,
@@ -67,27 +70,49 @@ data class KeyboardShortcutHandlers(
     val onEscape: () -> Unit,
 )
 
-fun Modifier.resCheckShortcuts(handlers: KeyboardShortcutHandlers): Modifier = this.onPreviewKeyEvent { event ->
-    if (event.type != KeyEventType.KeyDown) {
-        return@onPreviewKeyEvent false
+fun Modifier.resCheckShortcuts(handlers: KeyboardShortcutHandlers): Modifier = this
+    .onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) {
+            return@onPreviewKeyEvent false
+        }
+        when {
+            event.key == Key.Escape -> {
+                handlers.onEscape()
+                true
+            }
+            event.key == Key.F5 && event.hasNoModifiers() -> {
+                handlers.onRefresh()
+                true
+            }
+            else -> {
+                handleCtrlPreviewShortcut(event, handlers)
+            }
+        }
     }
-    if (event.key == Key.Escape) {
-        handlers.onEscape()
-        true
-    } else {
-        handleCtrlShortcut(event, handlers)
+    .onKeyEvent { event ->
+        if (event.isPlainCtrlCopy()) {
+            handlers.onCopySelected()
+        } else {
+            false
+        }
     }
-}
 
-private fun handleCtrlShortcut(
+private fun KeyEvent.hasNoModifiers(): Boolean = !isCtrlPressed && !isAltPressed && !isMetaPressed
+
+private fun KeyEvent.isCtrlOnly(): Boolean = isCtrlPressed && !isAltPressed && !isMetaPressed
+
+private fun KeyEvent.isPlainCtrlCopy(): Boolean =
+    type == KeyEventType.KeyDown && key == Key.C && isCtrlOnly() && !isShiftPressed
+
+private fun handleCtrlPreviewShortcut(
     event: KeyEvent,
     handlers: KeyboardShortcutHandlers,
 ): Boolean {
-    if (!event.isCtrlPressed) {
+    if (!event.isCtrlOnly()) {
         return false
     }
     val action: (() -> Unit)? = when (event.key) {
-        Key.C -> if (event.isShiftPressed) handlers.onCopyAll else handlers.onCopySelected
+        Key.C -> if (event.isShiftPressed) handlers.onCopyAll else null
         Key.F -> handlers.onFocusSearch
         Key.G -> handlers.onToggleLayout
         Key.S -> handlers.onExport

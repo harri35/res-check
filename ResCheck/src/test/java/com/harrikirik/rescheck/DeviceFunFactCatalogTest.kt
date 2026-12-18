@@ -108,4 +108,11 @@ class DeviceFunFactCatalogTest {
         assertNull(DeviceFunFactCatalog.findFactRes("unknown_codename", "Custom Prototype 9000", "Acme"))
         assertNull(DeviceFunFactCatalog.findFactRes("", "", ""))
     }
+
+    @Test
+    fun findFactRes_doesNotCrossMatchNonSamsungDevices() {
+        assertNull(DeviceFunFactCatalog.findFactRes("a15", "CPH2185", "OPPO"))
+        assertNull(DeviceFunFactCatalog.findFactRes("a55", "CPH2325", "OPPO"))
+        assertNull(DeviceFunFactCatalog.findFactRes("aft_custom", "AFT-100", "Generic"))
+    }
 }

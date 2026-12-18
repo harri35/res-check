@@ -3,6 +3,8 @@ package com.harrikirik.rescheck.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +36,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +95,7 @@ import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHighest
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiary
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiaryContainer
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val TvColorScheme = darkColorScheme(
@@ -111,8 +121,12 @@ private val TvColorScheme = darkColorScheme(
     borderVariant = mdThemeDarkOutlineVariant,
 )
 
+@Immutable
 private sealed interface TvRow {
+    @Immutable
     data class Header(val title: String) : TvRow
+
+    @Immutable
     data class Item(val entry: SpecEntry) : TvRow
 }
 
@@ -419,57 +433,122 @@ private fun TvLiveDetailPanel(
     snapshot: LiveEnvironmentSnapshot,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    var isFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(entry.id) {
+        scrollState.scrollTo(0)
+    }
+
+    val panelModifier = modifier
+        .tvDetailDpadScroll(
+            scrollState = scrollState,
+            coroutineScope = coroutineScope,
+            isFocused = isFocused,
+            onFocusChanged = { isFocused = it },
+        )
+
     Surface(
-        modifier = modifier,
+        modifier = panelModifier,
         shape = RoundedCornerShape(18.dp),
         colors = SurfaceDefaults.colors(
             containerColor = mdThemeDarkSurfaceContainer,
             contentColor = mdThemeDarkOnSurface,
         ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (!spotlightText.isNullOrBlank()) {
-                TvSpotlightBanner(text = spotlightText)
+        TvLiveDetailContent(
+            entry = entry,
+            spotlightText = spotlightText,
+            snapshot = snapshot,
+            scrollState = scrollState,
+        )
+    }
+}
+
+private fun Modifier.tvDetailDpadScroll(
+    scrollState: androidx.compose.foundation.ScrollState,
+    coroutineScope: kotlinx.coroutines.CoroutineScope,
+    isFocused: Boolean,
+    onFocusChanged: (Boolean) -> Unit,
+): Modifier = this
+    .onFocusChanged { onFocusChanged(it.isFocused) }
+    .focusable(enabled = scrollState.maxValue > 0)
+    .onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown || scrollState.maxValue <= 0) {
+            return@onPreviewKeyEvent false
+        }
+        when (event.key) {
+            Key.DirectionDown -> if (scrollState.value < scrollState.maxValue) {
+                coroutineScope.launch { scrollState.animateScrollBy(TV_DETAIL_SCROLL_STEP_PX) }
+                true
+            } else {
+                false
             }
-
-            TvDetailHeader(entry = entry)
-
-            if (entry.visualKind != SpecVisualKind.NONE) {
-                SpecVisualizerSection(entry = entry, snapshot = snapshot)
+            Key.DirectionUp -> if (scrollState.value > 0) {
+                coroutineScope.launch { scrollState.animateScrollBy(-TV_DETAIL_SCROLL_STEP_PX) }
+                true
+            } else {
+                false
             }
+            else -> false
+        }
+    }
+    .border(
+        width = if (isFocused) 2.dp else 0.dp,
+        color = if (isFocused) mdThemeDarkPrimary else mdThemeDarkSurfaceContainer,
+        shape = RoundedCornerShape(18.dp),
+    )
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.detail_what_it_means),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = entry.description,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = mdThemeDarkOnSurface,
-                )
-            }
+@Composable
+private fun TvLiveDetailContent(
+    entry: SpecEntry,
+    spotlightText: String?,
+    snapshot: LiveEnvironmentSnapshot,
+    scrollState: androidx.compose.foundation.ScrollState,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (!spotlightText.isNullOrBlank()) {
+            TvSpotlightBanner(text = spotlightText)
+        }
 
-            if (!entry.developerTip.isNullOrBlank()) {
-                TvDetailTipBox(tip = entry.developerTip)
-            }
+        TvDetailHeader(entry = entry)
 
-            if (!entry.apiReference.isNullOrBlank()) {
-                TvDetailApiBox(apiReference = entry.apiReference)
-            }
+        if (entry.visualKind != SpecVisualKind.NONE) {
+            SpecVisualizerSection(entry = entry, snapshot = snapshot)
+        }
 
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = stringResource(R.string.tv_detail_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = mdThemeDarkOnSurfaceVariant,
+                text = stringResource(R.string.detail_what_it_means),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = entry.description,
+                style = MaterialTheme.typography.bodyLarge,
+                color = mdThemeDarkOnSurface,
             )
         }
+
+        if (!entry.developerTip.isNullOrBlank()) {
+            TvDetailTipBox(tip = entry.developerTip)
+        }
+
+        if (!entry.apiReference.isNullOrBlank()) {
+            TvDetailApiBox(apiReference = entry.apiReference)
+        }
+
+        Text(
+            text = stringResource(R.string.tv_detail_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = mdThemeDarkOnSurfaceVariant,
+        )
     }
 }
 
@@ -602,3 +681,4 @@ private val TV_OVERSCAN_HORIZONTAL = 48.dp
 private val TV_OVERSCAN_VERTICAL = 27.dp
 private const val TV_LIST_WEIGHT = 0.46f
 private const val TV_DETAIL_WEIGHT = 0.54f
+private const val TV_DETAIL_SCROLL_STEP_PX = 240f

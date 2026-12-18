@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -131,6 +132,9 @@ private fun SpecDetailBody(
     onSelectRelated: (String) -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    LaunchedEffect(entry.id) {
+        scrollState.scrollTo(0)
+    }
     val paddedContent = PaddingValues(
         start = 16.dp,
         top = contentPadding.calculateTopPadding() + 16.dp,
@@ -201,12 +205,7 @@ private fun DetailValueCard(
 ) {
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .specDragSource(
-                label = entry.key,
-                dragTint = MaterialTheme.colorScheme.primaryContainer,
-            ) { entry.toPrintablePair() },
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),

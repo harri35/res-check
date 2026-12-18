@@ -19,11 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
@@ -204,6 +204,9 @@ fun FontScaleVisualizer(
 ) {
     val clampedScale = fontScale.coerceIn(MIN_PREVIEW_SCALE, MAX_PREVIEW_SCALE)
     val scaleText = String.format(Locale.ROOT, "%.2f", fontScale)
+    val density = LocalDensity.current
+    val baseFontSize = with(density) { BASE_SAMPLE_SP.dp.toSp() }
+    val scaledFontSize = with(density) { (BASE_SAMPLE_SP * clampedScale).dp.toSp() }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,12 +222,12 @@ fun FontScaleVisualizer(
             ) {
                 Text(
                     text = stringResource(R.string.detail_font_sample_base),
-                    fontSize = BASE_SAMPLE_SP.sp,
+                    fontSize = baseFontSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = stringResource(R.string.detail_font_sample_current, scaleText),
-                    fontSize = (BASE_SAMPLE_SP * clampedScale).sp,
+                    fontSize = scaledFontSize,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                 )

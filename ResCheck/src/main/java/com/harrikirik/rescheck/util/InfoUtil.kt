@@ -30,7 +30,6 @@ object InfoUtil {
     private const val API_ANDROID_15 = 35
     private const val API_ANDROID_16 = 36
     private const val API_ANDROID_17 = 37
-    private const val API_DISPLAY_TYPE = 34
     private const val DENSITY_280 = 280
     private const val DENSITY_400 = 400
     private const val DENSITY_420 = 420
@@ -50,11 +49,6 @@ object InfoUtil {
     private const val HEIGHT_CLASS_COMPACT = 0
     private const val HEIGHT_CLASS_MEDIUM = 1
     private const val HEIGHT_CLASS_EXPANDED = 2
-    private const val DISPLAY_TYPE_INTERNAL = 1
-    private const val DISPLAY_TYPE_EXTERNAL = 2
-    private const val DISPLAY_TYPE_WIFI = 3
-    private const val DISPLAY_TYPE_OVERLAY = 4
-    private const val DISPLAY_TYPE_VIRTUAL = 5
     private const val BYTES_PER_MB = 1024.0 * 1024.0
     private const val DEFAULT_MEMORY_BYTES = 16L * 1024L * 1024L
     private const val HOURS_PER_DAY = 24L
@@ -115,11 +109,6 @@ object InfoUtil {
         }
         return entries
     }
-
-    fun getFullInfoString(
-        context: Context,
-        snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
-    ): String = SpecExportFormatter.toPlainText(getSpecEntries(context, snapshot))
 
     fun getAndroidVersionLabel(sdkInt: Int): String? = ANDROID_VERSION_NAMES[sdkInt]
 
@@ -424,7 +413,7 @@ object InfoUtil {
                 id = "${prefix}orientation",
                 section = section,
                 key = context.getString(R.string.text_display_orientation),
-                value = getOrientationLabel(context, context.resources.configuration.orientation),
+                value = getOrientationLabel(context, getDisplayOrientation(context, display)),
                 description = context.getString(R.string.desc_display_orientation),
                 apiRef = "Configuration.orientation",
                 related = listOf("screen_window_size_dp", "${prefix}resolution_px"),
@@ -878,6 +867,17 @@ object InfoUtil {
             context.resources.displayMetrics
         }
 
+    private fun getDisplayOrientation(context: Context, display: Display): Int =
+        if (display.displayId == Display.DEFAULT_DISPLAY) {
+            context.resources.configuration.orientation
+        } else {
+            try {
+                context.createDisplayContext(display).resources.configuration.orientation
+            } catch (_: Exception) {
+                context.resources.configuration.orientation
+            }
+        }
+
     private fun getBuildVersionName(): String =
         if (TextUtils.equals(Build.VERSION.CODENAME, "REL")) Build.VERSION.RELEASE else Build.VERSION.CODENAME
 
@@ -919,29 +919,10 @@ object InfoUtil {
         }
     }
 
-    private fun getDisplayType(context: Context, display: Display): String {
-        if (Build.VERSION.SDK_INT >= API_DISPLAY_TYPE) {
-            try {
-                val type = display.javaClass.getMethod("getType").invoke(display) as Int
-                return mapDisplayTypeCode(context, type)
-            } catch (_: Exception) {
-                // Fall back to display flags on pre-34 or hidden-API restrictions
-            }
-        }
-
-        return when {
-            display.displayId == Display.DEFAULT_DISPLAY -> context.getString(R.string.text_display_type_built_in)
-            display.flags and Display.FLAG_PRESENTATION != 0 -> context.getString(R.string.text_display_type_external)
-            else -> context.getString(R.string.text_display_type_virtual)
-        }
-    }
-
-    private fun mapDisplayTypeCode(context: Context, type: Int): String = when (type) {
-        DISPLAY_TYPE_INTERNAL -> context.getString(R.string.text_display_type_built_in)
-        DISPLAY_TYPE_EXTERNAL -> context.getString(R.string.text_display_type_external)
-        DISPLAY_TYPE_WIFI, DISPLAY_TYPE_OVERLAY -> context.getString(R.string.text_display_type_wifi)
-        DISPLAY_TYPE_VIRTUAL -> context.getString(R.string.text_display_type_virtual)
-        else -> context.getString(R.string.text_display_type_unknown)
+    private fun getDisplayType(context: Context, display: Display): String = when {
+        display.displayId == Display.DEFAULT_DISPLAY -> context.getString(R.string.text_display_type_built_in)
+        display.flags and Display.FLAG_PRESENTATION != 0 -> context.getString(R.string.text_display_type_external)
+        else -> context.getString(R.string.text_display_type_virtual)
     }
 
     private fun getOrientationLabel(context: Context, orientation: Int): String = when (orientation) {

@@ -2,6 +2,7 @@
 
 package com.harrikirik.rescheck.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,8 +11,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,7 +38,6 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -168,12 +172,6 @@ fun ResCheckContent(
     var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(searchFocusTrigger) {
-        if (searchFocusTrigger > 0) {
-            runCatching { searchFocusRequester.requestFocus() }
-        }
-    }
-
     val listCallbacks = remember(
         onSearchQueryChanged,
         onToggleSelection,
@@ -219,9 +217,12 @@ fun ResCheckContent(
         )
     }
 
-    val shortcutHandlers = remember(uiState, listCallbacks, backStack) {
+    val shortcutHandlers = remember(uiState, listCallbacks, backStack, isSinglePane) {
         KeyboardShortcutHandlers(
             onFocusSearch = {
+                if (isSinglePane) {
+                    popToSpecList(backStack)
+                }
                 isSearchActive = true
                 searchFocusTrigger++
             },
@@ -229,6 +230,9 @@ fun ResCheckContent(
                 val text = resolveCopySelectionText(uiState, backStack)
                 if (text.isNotEmpty()) {
                     onCopyText(text)
+                    true
+                } else {
+                    false
                 }
             },
             onCopyAll = onCopyAll,
@@ -289,6 +293,7 @@ fun ResCheckContent(
                 isOverviewActive = isOverviewActive,
                 isCompactWidth = isCompactWidth,
                 isSearchActive = isSearchActive,
+                searchFocusTrigger = searchFocusTrigger,
                 searchFocusRequester = searchFocusRequester,
                 listCallbacks = listCallbacks,
                 connectActions = connectActions,
@@ -305,6 +310,7 @@ fun ResCheckContent(
                 isCompactWidth = isCompactWidth,
                 showPersistentSearch = showPersistentSearch,
                 isSearchActive = isSearchActive,
+                searchFocusTrigger = searchFocusTrigger,
                 searchFocusRequester = searchFocusRequester,
                 directive = directive,
                 listCallbacks = listCallbacks,
@@ -326,6 +332,7 @@ private fun AdaptiveListDetailNavHost(
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
     isSearchActive: Boolean,
+    searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
     directive: PaneScaffoldDirective,
     listCallbacks: SpecListCallbacks,
@@ -377,6 +384,7 @@ private fun AdaptiveListDetailNavHost(
                     isCompactWidth = isCompactWidth,
                     showPersistentSearch = showPersistentSearch,
                     isSearchActive = isSearchActive,
+                    searchFocusTrigger = searchFocusTrigger,
                     searchFocusRequester = searchFocusRequester,
                     callbacks = listCallbacks,
                 )
@@ -495,13 +503,21 @@ private fun TabletopPostureLayout(
     isOverviewActive: Boolean,
     isCompactWidth: Boolean,
     isSearchActive: Boolean,
+    searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
     listCallbacks: SpecListCallbacks,
     connectActions: OverviewConnectActions,
     onSelectRelated: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    BackHandler(enabled = selectedSpec != null) {
+        onBack()
+    }
     Column(modifier = Modifier.fillMaxSize()) {
+        val topPaneModifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .consumeWindowInsets(WindowInsets.navigationBars)
         if (selectedSpec != null) {
             val related = remember(selectedSpec, uiState.allEntries) {
                 selectedSpec.relatedIds.mapNotNull { relId ->
@@ -517,9 +533,7 @@ private fun TabletopPostureLayout(
                 onCopyText = listCallbacks.onCopyText,
                 onShareText = listCallbacks.onShareText,
                 onSelectRelated = onSelectRelated,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = topPaneModifier,
             )
         } else {
             DeviceOverviewPane(
@@ -530,9 +544,7 @@ private fun TabletopPostureLayout(
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
                 connectActions = connectActions,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = topPaneModifier,
             )
         }
         HorizontalDivider()
@@ -544,11 +556,13 @@ private fun TabletopPostureLayout(
             isCompactWidth = isCompactWidth,
             showPersistentSearch = false,
             isSearchActive = isSearchActive,
+            searchFocusTrigger = searchFocusTrigger,
             searchFocusRequester = searchFocusRequester,
             callbacks = listCallbacks,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .consumeWindowInsets(WindowInsets.statusBars),
         )
     }
 }

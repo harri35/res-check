@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -115,6 +116,16 @@ fun DeviceOverviewPane(
             )
         }
     } else {
+        val layoutDirection = LocalLayoutDirection.current
+        val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
+        val combinedPadding = PaddingValues(
+            start = safeInsets.calculateStartPadding(layoutDirection) +
+                contentPadding.calculateStartPadding(layoutDirection),
+            top = safeInsets.calculateTopPadding() + contentPadding.calculateTopPadding(),
+            end = safeInsets.calculateEndPadding(layoutDirection) +
+                contentPadding.calculateEndPadding(layoutDirection),
+            bottom = safeInsets.calculateBottomPadding() + contentPadding.calculateBottomPadding(),
+        )
         DeviceOverviewBody(
             entries = entries,
             snapshot = snapshot,
@@ -126,7 +137,7 @@ fun DeviceOverviewPane(
             onOpenNewWindow = onOpenNewWindow,
             connectActions = connectActions,
             supportSlot = supportSlot,
-            contentPadding = contentPadding,
+            contentPadding = combinedPadding,
             modifier = modifier
                 .fillMaxSize()
                 .consumeWindowInsets(WindowInsets.safeDrawing),

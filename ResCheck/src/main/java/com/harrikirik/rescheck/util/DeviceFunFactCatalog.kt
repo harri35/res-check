@@ -76,6 +76,7 @@ object DeviceFunFactCatalog {
             devicePrefixes = listOf("aft", "mantis", "sheldon", "kara"),
             modelPrefixes = listOf("aft"),
             modelContains = listOf("fire tv"),
+            manufacturerFilter = "amazon",
         ),
     )
 
@@ -85,47 +86,55 @@ object DeviceFunFactCatalog {
             deviceExact = setOf("e3q"),
             modelPrefixes = listOf("sm-s928"),
             modelContains = listOf("s24 ultra"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_s25_ultra,
             deviceExact = setOf("pa3q"),
             modelPrefixes = listOf("sm-s938"),
             modelContains = listOf("s25 ultra"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_s26,
             modelPrefixes = listOf("sm-s94"),
             modelContains = listOf("galaxy s26", "s26 ultra"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_s24_s25,
             deviceExact = setOf("e1q", "e2q", "e1s", "e2s", "pa1q", "pa2q"),
             modelPrefixes = listOf("sm-s921", "sm-s926", "sm-s931", "sm-s936", "sm-s937"),
             modelContains = listOf("galaxy s24", "galaxy s25"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_s23_ultra,
             deviceExact = setOf("dm3q"),
             modelPrefixes = listOf("sm-s918"),
             modelContains = listOf("s23 ultra"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_z_fold,
             deviceExact = setOf("q4q", "q5q", "q6q", "q7q"),
             modelPrefixes = listOf("sm-f93", "sm-f94", "sm-f95", "sm-f96"),
             modelContains = listOf("z fold"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_z_flip,
             deviceExact = setOf("b4q", "b5q", "b6q", "b7q"),
             modelPrefixes = listOf("sm-f72", "sm-f73", "sm-f74", "sm-f75", "sm-f76"),
             modelContains = listOf("z flip"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_a5x,
             devicePrefixes = listOf("a54", "a55", "a56"),
             modelPrefixes = listOf("sm-a54", "sm-a55", "sm-a56"),
             modelContains = listOf("galaxy a54", "galaxy a55", "galaxy a56"),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_a1x,
@@ -135,12 +144,14 @@ object DeviceFunFactCatalog {
                 "galaxy a12", "galaxy a13", "galaxy a14", "galaxy a15", "galaxy a16",
                 "galaxy a05", "galaxy a06", "galaxy a07", "galaxy a32",
             ),
+            manufacturerFilter = "samsung",
         ),
         FunFactRule(
             factRes = R.string.fun_fact_galaxy_tab_s3,
             devicePrefixes = listOf("gts3"),
             modelPrefixes = listOf("sm-t820", "sm-t825", "sm-t827"),
             modelContains = listOf("tab s3"),
+            manufacturerFilter = "samsung",
         ),
     )
 

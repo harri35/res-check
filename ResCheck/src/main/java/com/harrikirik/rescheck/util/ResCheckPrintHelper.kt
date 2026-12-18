@@ -3,6 +3,7 @@ package com.harrikirik.rescheck.util
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.os.Build
@@ -35,7 +36,7 @@ object ResCheckPrintHelper {
     private class SpecPrintAdapter(private val context: Context, private val headerTitle: String, private val entries: List<SpecEntry>) :
         PrintDocumentAdapter() {
 
-        private var pdfDocument: PrintedPdfDocument? = null
+        private var currentAttributes: PrintAttributes? = null
         private var pagesContent: List<List<PrintLine>> = emptyList()
 
         override fun onLayout(
@@ -45,14 +46,17 @@ object ResCheckPrintHelper {
             callback: LayoutResultCallback,
             extras: Bundle?,
         ) {
-            pdfDocument = PrintedPdfDocument(context, newAttributes)
             if (cancellationSignal?.isCanceled == true) {
                 callback.onLayoutCancelled()
                 return
             }
+            currentAttributes = newAttributes
 
             val pageHeightPt = (newAttributes.mediaSize?.heightMils ?: DEFAULT_HEIGHT_MILS) * MILS_TO_POINTS
-            val usableHeight = (pageHeightPt - TOP_MARGIN - BOTTOM_MARGIN).coerceAtLeast(MIN_USABLE_HEIGHT)
+            val minMargins = newAttributes.minMargins
+            val topMargin = maxOf(TOP_MARGIN, (minMargins?.topMils ?: 0) * MILS_TO_POINTS)
+            val bottomMargin = maxOf(BOTTOM_MARGIN, (minMargins?.bottomMils ?: 0) * MILS_TO_POINTS)
+            val usableHeight = (pageHeightPt - topMargin - bottomMargin).coerceAtLeast(MIN_USABLE_HEIGHT)
             pagesContent = paginateLines(buildPrintLines(headerTitle, entries), usableHeight)
 
             val info = PrintDocumentInfo.Builder(PRINT_FILE_NAME)
@@ -68,13 +72,16 @@ object ResCheckPrintHelper {
             cancellationSignal: CancellationSignal?,
             callback: WriteResultCallback,
         ) {
-            val doc = pdfDocument
-            if (doc == null) {
+            val attrs = currentAttributes
+            if (attrs == null) {
                 callback.onWriteFailed(context.getString(R.string.err_unexpected_error))
                 return
             }
 
+            val doc = PrintedPdfDocument(context, attrs)
             try {
+                val writtenIndices = ArrayList<Int>()
+                val contentRect = doc.pageContentRect
                 pagesContent.forEachIndexed { pageIndex, lines ->
                     if (cancellationSignal?.isCanceled == true) {
                         callback.onWriteCancelled()
@@ -82,52 +89,50 @@ object ResCheckPrintHelper {
                     }
                     if (isPageInRange(pageIndex, pages)) {
                         val page = doc.startPage(pageIndex)
-                        drawPage(page, lines)
+                        drawPage(page, lines, contentRect)
                         doc.finishPage(page)
+                        writtenIndices.add(pageIndex)
                     }
                 }
-                FileOutputStream(destination.fileDescriptor).use { out ->
-                    doc.writeTo(out)
-                }
-                callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                val out = FileOutputStream(destination.fileDescriptor)
+                doc.writeTo(out)
+                out.flush()
+                callback.onWriteFinished(toPageRanges(writtenIndices))
             } catch (e: Exception) {
                 Timber.e(e, "Failed to write PDF print output")
                 callback.onWriteFailed(e.message)
             } finally {
                 doc.close()
-                pdfDocument = null
             }
         }
 
-        override fun onFinish() {
-            pdfDocument?.close()
-            pdfDocument = null
-        }
-
-        private fun drawPage(page: PdfDocument.Page, lines: List<PrintLine>) {
+        private fun drawPage(page: PdfDocument.Page, lines: List<PrintLine>, contentRect: Rect) {
             val canvas = page.canvas
-            val maxWidth = page.info.pageWidth - LEFT_MARGIN * 2
+            val left = maxOf(LEFT_MARGIN, contentRect.left.toFloat())
+            val right = minOf(page.info.pageWidth - LEFT_MARGIN, contentRect.right.toFloat())
+            val maxWidth = (right - left).coerceAtLeast(MIN_USABLE_WIDTH)
+            val valueOffset = minOf(VALUE_COLUMN_X_OFFSET, maxWidth * VALUE_COLUMN_MAX_RATIO)
             val paints = PrintPaints()
-            var y = TOP_MARGIN
+            var y = maxOf(TOP_MARGIN, contentRect.top.toFloat())
 
             for (line in lines) {
                 when (line) {
                     is PrintLine.Title -> {
-                        canvas.drawText(line.text, LEFT_MARGIN, y, paints.titlePaint)
+                        canvas.drawText(ellipsize(line.text, paints.titlePaint, maxWidth), left, y, paints.titlePaint)
                         y += line.height
                     }
                     is PrintLine.Section -> {
                         y += SECTION_TOP_SPACING
-                        canvas.drawText(line.text, LEFT_MARGIN, y, paints.sectionPaint)
+                        canvas.drawText(ellipsize(line.text, paints.sectionPaint, maxWidth), left, y, paints.sectionPaint)
                         y += SECTION_LINE_OFFSET
-                        canvas.drawLine(LEFT_MARGIN, y, LEFT_MARGIN + maxWidth, y, paints.dividerPaint)
+                        canvas.drawLine(left, y, left + maxWidth, y, paints.dividerPaint)
                         y += SECTION_BOTTOM_SPACING
                     }
                     is PrintLine.Row -> {
-                        canvas.drawText(line.key, LEFT_MARGIN, y, paints.keyPaint)
+                        canvas.drawText(ellipsize(line.key, paints.keyPaint, valueOffset - COLUMN_GAP), left, y, paints.keyPaint)
                         canvas.drawText(
-                            ellipsize(line.value, paints.valuePaint, maxWidth - VALUE_COLUMN_X_OFFSET),
-                            LEFT_MARGIN + VALUE_COLUMN_X_OFFSET,
+                            ellipsize(line.value, paints.valuePaint, (maxWidth - valueOffset).coerceAtLeast(MIN_VALUE_WIDTH)),
+                            left + valueOffset,
                             y,
                             paints.valuePaint,
                         )
@@ -211,6 +216,27 @@ object ResCheckPrintHelper {
         return pages.any { pageIndex in it.start..it.end }
     }
 
+    private fun toPageRanges(indices: List<Int>): Array<PageRange> {
+        if (indices.isEmpty()) {
+            return emptyArray()
+        }
+        val ranges = ArrayList<PageRange>()
+        var start = indices.first()
+        var end = start
+        for (i in 1 until indices.size) {
+            val current = indices[i]
+            if (current == end + 1) {
+                end = current
+            } else {
+                ranges.add(PageRange(start, end))
+                start = current
+                end = current
+            }
+        }
+        ranges.add(PageRange(start, end))
+        return ranges.toTypedArray()
+    }
+
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
         if (paint.measureText(text) <= maxWidth) {
             return text
@@ -230,7 +256,11 @@ object ResCheckPrintHelper {
     private const val BOTTOM_MARGIN = 48f
     private const val LEFT_MARGIN = 40f
     private const val MIN_USABLE_HEIGHT = 200f
+    private const val MIN_USABLE_WIDTH = 160f
+    private const val MIN_VALUE_WIDTH = 60f
+    private const val COLUMN_GAP = 8f
     private const val VALUE_COLUMN_X_OFFSET = 190f
+    private const val VALUE_COLUMN_MAX_RATIO = 0.45f
     private const val TITLE_TEXT_SIZE = 16f
     private const val SECTION_TEXT_SIZE = 11f
     private const val BODY_TEXT_SIZE = 9.5f

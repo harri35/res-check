@@ -72,6 +72,7 @@ object DeviceHighlightsAnalyzer {
             snapshot = snapshot,
             identity = identity,
             yesLabel = context.getString(R.string.text_yes),
+            noTouchLabel = context.getString(R.string.touchscreen_no_touch),
         )
         val funFact = resolved.funFactRes?.let { context.getString(it) }
         val highlights = resolved.specs.map { spec ->
@@ -93,6 +94,7 @@ object DeviceHighlightsAnalyzer {
         snapshot: LiveEnvironmentSnapshot,
         identity: DeviceIdentity,
         yesLabel: String = "Yes",
+        noTouchLabel: String = "No touch",
     ): ResolvedHighlights {
         val byId = entries.associateBy { it.id }
         val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
@@ -104,7 +106,7 @@ object DeviceHighlightsAnalyzer {
         val candidates = ArrayList<HighlightSpec>()
         collectDisplayHighlights(byId, yesLabel, candidates)
         collectFormFactorAndPlatformHighlights(byId, snapshot, identity.sdkInt, candidates)
-        collectHardwareAndFallbackHighlights(byId, yesLabel, candidates)
+        collectHardwareAndFallbackHighlights(byId, yesLabel, noTouchLabel, candidates)
         return ResolvedHighlights(
             modelName = modelName,
             funFactRes = funFactRes,
@@ -290,10 +292,11 @@ object DeviceHighlightsAnalyzer {
     private fun collectHardwareAndFallbackHighlights(
         byId: Map<String, SpecEntry>,
         yesLabel: String,
+        noTouchLabel: String,
         out: MutableList<HighlightSpec>,
     ) {
         addMemoryAndArchitectureHighlights(byId, out)
-        addAdaptiveModesAndFallbacks(byId, yesLabel, out)
+        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, out)
     }
 
     private fun addMemoryAndArchitectureHighlights(
@@ -323,11 +326,12 @@ object DeviceHighlightsAnalyzer {
         val openGlValue = byId["hw_opengl_version"]?.value.orEmpty()
         val openGlMajor = parseFirstFloat(openGlValue) ?: 0f
         if (has64Bit && openGlMajor >= OPENGL_3) {
+            val openGlVersionNumber = FIRST_NUMBER_REGEX.find(openGlValue)?.value ?: "3.0"
             out.add(
                 HighlightSpec(
                     category = HighlightCategory.MODERN_ARCHITECTURE,
                     titleRes = R.string.highlight_arch_64_title,
-                    titleArgs = listOf(openGlValue.ifBlank { "3.0" }),
+                    titleArgs = listOf(openGlVersionNumber),
                     subtitleRes = R.string.highlight_arch_64_sub,
                 ),
             )
@@ -337,6 +341,7 @@ object DeviceHighlightsAnalyzer {
     private fun addAdaptiveModesAndFallbacks(
         byId: Map<String, SpecEntry>,
         yesLabel: String,
+        noTouchLabel: String,
         out: MutableList<HighlightSpec>,
     ) {
         val modesCount = byId["display_0_supported_modes"]?.chipValues?.size ?: 0
@@ -353,7 +358,9 @@ object DeviceHighlightsAnalyzer {
 
         val physicalEntry = byId["display_0_physical_size"]
         val physicalInches = parseFirstFloat(physicalEntry?.value)
-        if (physicalInches != null && physicalInches > 0f && physicalInches <= COMPACT_MAX_INCHES) {
+        val isNoTouch = isNoTouchDevice(byId["screen_touch_type"]?.value, noTouchLabel)
+        val isCompactPhoneSize = physicalInches != null && physicalInches > 0f && physicalInches <= COMPACT_MAX_INCHES
+        if (!isNoTouch && isCompactPhoneSize) {
             out.add(
                 HighlightSpec(
                     category = HighlightCategory.COMPACT_ERGONOMICS,
@@ -385,6 +392,12 @@ object DeviceHighlightsAnalyzer {
                 ),
             )
         }
+    }
+
+    private fun isNoTouchDevice(touchType: String?, noTouchLabel: String): Boolean {
+        val trimmed = touchType?.trim().orEmpty()
+        if (trimmed.isEmpty()) return false
+        return trimmed.equals(noTouchLabel, ignoreCase = true) || trimmed.equals("no touch", ignoreCase = true)
     }
 
     private fun formatString(context: Context, @StringRes resId: Int, args: List<Any>): String = when (args.size) {

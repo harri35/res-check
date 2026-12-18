@@ -57,4 +57,20 @@ class SpecExportFormatterTest {
         assertTrue(json.contains("\"description\": \"Device model\\nLine 2\""))
         assertTrue(json.contains("\"apiReference\": \"Build.MODEL\""))
     }
+
+    @Test
+    fun toJson_escapesControlCharacters() {
+        val controlEntry = listOf(
+            SpecEntry(
+                id = "ctrl",
+                categoryType = SpecCategoryType.DEVICE,
+                sectionTitle = "Test",
+                key = "Ctrl",
+                value = "a\bb\u000Cc\u0001d",
+                description = "Control chars",
+            ),
+        )
+        val json = SpecExportFormatter.toJson(controlEntry)
+        assertTrue(json.contains("\"value\": \"a\\bb\\fc\\u0001d\""))
+    }
 }

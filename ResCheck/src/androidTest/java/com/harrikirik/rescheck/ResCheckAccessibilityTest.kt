@@ -37,8 +37,9 @@ class ResCheckAccessibilityTest {
             composeRule.onNodeWithContentDescription(searchDesc).performClick()
         }
 
-        composeRule.onNodeWithText(filterHint).performTextInput("Density")
-        composeRule.onNodeWithText("Screen density", substring = true).assertIsDisplayed()
+        val densityLabel = composeRule.activity.getString(R.string.text_screen_density)
+        composeRule.onNodeWithText(filterHint).performTextInput(densityLabel)
+        composeRule.onNodeWithText(densityLabel, substring = true).assertIsDisplayed()
 
         val closeOrClear = if (hasCollapsedSearch) {
             composeRule.activity.getString(R.string.cd_close_search)
@@ -50,7 +51,8 @@ class ResCheckAccessibilityTest {
 
     @Test
     fun specDetailNavigation_displaysDescriptionAndPassesAccessibilityChecks() {
-        composeRule.onNodeWithText("Model").performClick()
+        val modelLabel = composeRule.activity.getString(R.string.text_model)
+        composeRule.onNodeWithText(modelLabel).performClick()
         val whatItMeans = composeRule.activity.getString(R.string.detail_what_it_means)
         composeRule.onNodeWithText(whatItMeans).assertIsDisplayed()
     }

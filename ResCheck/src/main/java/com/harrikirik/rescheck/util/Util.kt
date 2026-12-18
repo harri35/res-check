@@ -7,7 +7,6 @@ import android.content.Intent
 import android.widget.Toast
 import com.harrikirik.rescheck.R
 import timber.log.Timber
-import java.util.Locale
 
 object Util {
 
@@ -58,6 +57,6 @@ object Util {
         if (needle.isNullOrEmpty() || haystack.isNullOrEmpty()) {
             return false
         }
-        return haystack.lowercase(Locale.ENGLISH).contains(needle.lowercase(Locale.ENGLISH))
+        return haystack.contains(needle, ignoreCase = true)
     }
 }

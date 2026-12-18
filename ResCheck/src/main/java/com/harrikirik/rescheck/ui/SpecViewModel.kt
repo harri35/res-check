@@ -2,9 +2,6 @@ package com.harrikirik.rescheck.ui
 
 import android.app.Application
 import android.content.Context
-import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
@@ -33,12 +30,7 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
     private val environmentSnapshot = MutableStateFlow(LiveEnvironmentSnapshot())
     private val isFullscreen = MutableStateFlow(false)
 
-    private val displayManager = application.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-    private val displayListener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = refreshInfo()
-        override fun onDisplayRemoved(displayId: Int) = refreshInfo()
-        override fun onDisplayChanged(displayId: Int) = refreshInfo()
-    }
+    var pendingExportContent: String = ""
 
     val uiState: StateFlow<SpecUiState> = combine(
         combine(allEntries, selectedCategory, searchQuery, layoutMode) { entries, category, query, layout ->
@@ -70,12 +62,6 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshInfo()
-        displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
-    }
-
-    override fun onCleared() {
-        displayManager?.unregisterDisplayListener(displayListener)
-        super.onCleared()
     }
 
     fun refreshInfo(context: Context = getApplication()) {
@@ -85,8 +71,8 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
     fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
         if (environmentSnapshot.value != snapshot) {
             environmentSnapshot.value = snapshot
-            allEntries.value = InfoUtil.getSpecEntries(context, snapshot)
         }
+        allEntries.value = InfoUtil.getSpecEntries(context, snapshot)
     }
 
     fun onCategorySelected(category: SpecCategoryType) {
@@ -151,7 +137,7 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun getFullInfoString(): String = SpecExportFormatter.toPlainText(getExportEntries())
+    fun getFullInfoString(): String = SpecExportFormatter.toPlainText(uiState.value.allEntries)
 
     private data class FilterParams(val entries: List<SpecEntry>, val category: SpecCategoryType, val query: String, val layout: SpecLayoutMode)
 

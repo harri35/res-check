@@ -7,6 +7,8 @@ import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.OutcomeReceiver
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -51,21 +53,23 @@ import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.ResCheckPrintHelper
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
-    private var pendingExportContent: String = ""
     private var lastFoldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE
+    private var isNativeFullscreen: Boolean = false
 
     private val createDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
-        writeExportToUri(uri, pendingExportContent)
+        writeExportToUri(uri, viewModel.pendingExportContent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +79,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        observeWindowLayout()
+        observeWindowAndDisplays()
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -172,15 +176,26 @@ class MainActivity : ComponentActivity() {
         data.add(windowGroup)
     }
 
-    private fun observeWindowLayout() {
+    private fun observeWindowAndDisplays() {
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                WindowInfoTracker.getOrCreate(this@MainActivity)
-                    .windowLayoutInfo(this@MainActivity)
-                    .collect { layoutInfo ->
-                        lastFoldablePosture = resolveFoldablePosture(layoutInfo)
-                        pushEnvironmentSnapshot(lastFoldablePosture)
-                    }
+                val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+                val displayListener = object : DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                    override fun onDisplayRemoved(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                    override fun onDisplayChanged(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                }
+                displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+                try {
+                    WindowInfoTracker.getOrCreate(this@MainActivity)
+                        .windowLayoutInfo(this@MainActivity)
+                        .collect { layoutInfo ->
+                            lastFoldablePosture = resolveFoldablePosture(layoutInfo)
+                            pushEnvironmentSnapshot(lastFoldablePosture)
+                        }
+                } finally {
+                    displayManager?.unregisterDisplayListener(displayListener)
+                }
             }
         }
     }
@@ -222,7 +237,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
-        pendingExportContent = when (format) {
+        viewModel.pendingExportContent = when (format) {
             ExportFormat.PLAIN_TEXT -> SpecExportFormatter.toPlainText(entries)
             ExportFormat.MARKDOWN -> SpecExportFormatter.toMarkdown(
                 entries,
@@ -241,14 +256,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun writeExportToUri(uri: Uri, content: String) {
-        try {
-            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
-                writer.write(content)
+        lifecycleScope.launch {
+            val succeeded = withContext(Dispatchers.IO) {
+                try {
+                    val stream = contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Output stream unavailable for URI")
+                    stream.bufferedWriter().use { writer ->
+                        writer.write(content)
+                    }
+                    true
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to write exported spec report")
+                    false
+                }
             }
-            Toast.makeText(this, R.string.export_success, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to write exported spec report")
-            Toast.makeText(this, R.string.export_error, Toast.LENGTH_SHORT).show()
+            val messageRes = if (succeeded) R.string.export_success else R.string.export_error
+            Toast.makeText(this@MainActivity, messageRes, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -264,7 +287,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFullscreenMode() {
         val nextFullscreen = !viewModel.uiState.value.isFullscreen
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && isInMultiWindowMode) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && (isInMultiWindowMode || isNativeFullscreen)) {
             val request = if (nextFullscreen) {
                 Activity.FULLSCREEN_MODE_REQUEST_ENTER
             } else {
@@ -274,16 +297,19 @@ class MainActivity : ComponentActivity() {
                 request,
                 object : OutcomeReceiver<Void, Throwable> {
                     override fun onResult(result: Void?) {
+                        isNativeFullscreen = nextFullscreen
                         viewModel.setFullscreen(nextFullscreen)
                     }
 
                     override fun onError(error: Throwable) {
                         Timber.w(error, "Fullscreen mode request rejected, falling back to immersive bars")
+                        isNativeFullscreen = false
                         applyImmersiveFullscreen(nextFullscreen)
                     }
                 },
             )
         } else {
+            isNativeFullscreen = false
             applyImmersiveFullscreen(nextFullscreen)
         }
     }
