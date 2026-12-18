@@ -89,3 +89,23 @@ data class SpecUiState(
     val environmentSnapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
     val isFullscreen: Boolean = false,
 )
+
+enum class HighlightCategory {
+    REFRESH_RATE,
+    HDR_COLOR,
+    DISPLAY_CLARITY,
+    FORM_FACTOR,
+    ANDROID_VERSION,
+    MEMORY_HEADROOM,
+    MODERN_ARCHITECTURE,
+    ADAPTIVE_MODES,
+    COMPACT_ERGONOMICS,
+    LOW_RAM_EFFICIENCY,
+    RELIABLE_COMPANION,
+}
+
+@Immutable
+data class DeviceHighlight(val category: HighlightCategory, val title: String, val subtitle: String)
+
+@Immutable
+data class DeviceOverviewHighlights(val modelName: String, val funFact: String?, val highlights: List<DeviceHighlight>)

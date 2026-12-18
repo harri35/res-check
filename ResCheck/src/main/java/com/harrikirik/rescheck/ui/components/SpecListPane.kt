@@ -101,6 +101,7 @@ data class SpecListCallbacks(
     val onSearchQueryChanged: (String) -> Unit,
     val onSearchActiveChanged: (Boolean) -> Unit,
     val onSpecOpened: (SpecEntry) -> Unit,
+    val onOpenOverview: () -> Unit,
     val onToggleSelection: (String) -> Unit,
     val onSelectRangeTo: (String) -> Unit,
     val onClearSelection: () -> Unit,
@@ -132,6 +133,7 @@ private sealed interface ListRow {
 fun SpecListPane(
     uiState: SpecUiState,
     selectedSpecId: String?,
+    isOverviewActive: Boolean,
     isSinglePane: Boolean,
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
@@ -161,6 +163,8 @@ fun SpecListPane(
                 Column {
                     SpecTopBar(
                         uiState = uiState,
+                        isOverviewActive = isOverviewActive,
+                        isSinglePane = isSinglePane,
                         isCompactWidth = isCompactWidth,
                         showPersistentSearch = showPersistentSearch,
                         canUseGrid = canUseGrid,
@@ -203,6 +207,8 @@ fun SpecListPane(
 @Composable
 private fun SpecTopBar(
     uiState: SpecUiState,
+    isOverviewActive: Boolean,
+    isSinglePane: Boolean,
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
     canUseGrid: Boolean,
@@ -233,6 +239,8 @@ private fun SpecTopBar(
         actions = {
             SpecPrimaryTopBarActions(
                 uiState = uiState,
+                isOverviewActive = isOverviewActive,
+                isSinglePane = isSinglePane,
                 isCompactWidth = isCompactWidth,
                 showPersistentSearch = showPersistentSearch,
                 canUseGrid = canUseGrid,
@@ -250,12 +258,18 @@ private fun SpecTopBar(
 @Composable
 private fun SpecPrimaryTopBarActions(
     uiState: SpecUiState,
+    isOverviewActive: Boolean,
+    isSinglePane: Boolean,
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
     canUseGrid: Boolean,
     isSearchActive: Boolean,
     callbacks: SpecListCallbacks,
 ) {
+    OverviewTopBarAction(
+        isHighlighted = isOverviewActive && !isSinglePane,
+        onClick = callbacks.onOpenOverview,
+    )
     if (!showPersistentSearch && !isSearchActive) {
         ResCheckTooltip(text = stringResource(R.string.cd_search)) {
             IconButton(
@@ -268,12 +282,6 @@ private fun SpecPrimaryTopBarActions(
                 )
             }
         }
-    }
-    if (canUseGrid) {
-        LayoutToggleIconButton(
-            layoutMode = uiState.layoutMode,
-            onToggle = callbacks.onToggleLayoutMode,
-        )
     }
     if (isCompactWidth) {
         ResCheckTooltip(text = stringResource(R.string.action_copy_all)) {
@@ -302,8 +310,34 @@ private fun SpecPrimaryTopBarActions(
     }
     OverflowActionsMenu(
         uiState = uiState,
+        canUseGrid = canUseGrid,
         callbacks = callbacks,
     )
+}
+
+@Composable
+private fun OverviewTopBarAction(
+    isHighlighted: Boolean,
+    onClick: () -> Unit,
+) {
+    ResCheckTooltip(text = stringResource(R.string.cd_device_overview)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.AutoAwesome,
+                contentDescription = stringResource(R.string.cd_device_overview),
+                tint = if (isHighlighted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -372,33 +406,9 @@ private fun SpecSelectionTopBar(
 }
 
 @Composable
-private fun LayoutToggleIconButton(
-    layoutMode: SpecLayoutMode,
-    onToggle: () -> Unit,
-) {
-    val label = if (layoutMode == SpecLayoutMode.LIST) {
-        stringResource(R.string.action_toggle_grid)
-    } else {
-        stringResource(R.string.action_toggle_list)
-    }
-    val icon = if (layoutMode == SpecLayoutMode.LIST) {
-        ResCheckIcons.GridView
-    } else {
-        ResCheckIcons.ViewList
-    }
-    ResCheckTooltip(text = label) {
-        IconButton(
-            onClick = onToggle,
-            modifier = Modifier.sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP),
-        ) {
-            Icon(imageVector = icon, contentDescription = label)
-        }
-    }
-}
-
-@Composable
 private fun OverflowActionsMenu(
     uiState: SpecUiState,
+    canUseGrid: Boolean,
     callbacks: SpecListCallbacks,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -421,6 +431,7 @@ private fun OverflowActionsMenu(
         ) {
             OverflowDropdownItems(
                 uiState = uiState,
+                canUseGrid = canUseGrid,
                 callbacks = callbacks,
                 onDismiss = { expanded = false },
             )
@@ -431,9 +442,16 @@ private fun OverflowActionsMenu(
 @Composable
 private fun OverflowDropdownItems(
     uiState: SpecUiState,
+    canUseGrid: Boolean,
     callbacks: SpecListCallbacks,
     onDismiss: () -> Unit,
 ) {
+    if (canUseGrid) {
+        LayoutModeMenuItem(uiState.layoutMode) {
+            onDismiss()
+            callbacks.onToggleLayoutMode()
+        }
+    }
     OverflowActionItem(R.string.action_copy_all, ResCheckIcons.ContentCopy) {
         onDismiss()
         callbacks.onCopyAll()
@@ -472,6 +490,24 @@ private fun OverflowDropdownItems(
             callbacks.onSetThemeMode(mode)
         },
     )
+}
+
+@Composable
+private fun LayoutModeMenuItem(
+    layoutMode: SpecLayoutMode,
+    onClick: () -> Unit,
+) {
+    val labelRes = if (layoutMode == SpecLayoutMode.LIST) {
+        R.string.action_toggle_grid
+    } else {
+        R.string.action_toggle_list
+    }
+    val icon = if (layoutMode == SpecLayoutMode.LIST) {
+        ResCheckIcons.GridView
+    } else {
+        ResCheckIcons.ViewList
+    }
+    OverflowActionItem(labelRes = labelRes, icon = icon, onClick = onClick)
 }
 
 @Composable
@@ -694,7 +730,11 @@ private fun SpecLazyList(
     ) {
         if (showHeroCard) {
             item(key = "hero_summary", contentType = "hero") {
-                HeroSummaryCard(entries = uiState.allEntries, snapshot = uiState.environmentSnapshot)
+                HeroSummaryCard(
+                    entries = uiState.allEntries,
+                    snapshot = uiState.environmentSnapshot,
+                    onClick = callbacks.onOpenOverview,
+                )
             }
         }
         items(
@@ -753,34 +793,15 @@ private fun SpecLazyGrid(
         modifier = Modifier.fillMaxSize(),
     ) {
         if (showHeroCard) {
-            item(
-                key = "hero_summary",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "hero",
-            ) {
-                HeroSummaryCard(entries = uiState.allEntries, snapshot = uiState.environmentSnapshot)
+            item(key = "hero_summary", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
+                HeroSummaryCard(uiState.allEntries, uiState.environmentSnapshot, callbacks.onOpenOverview)
             }
         }
         items(
             items = rows,
-            key = { row ->
-                when (row) {
-                    is ListRow.Header -> "header_${row.title}"
-                    is ListRow.Spec -> "spec_${row.entry.id}"
-                }
-            },
-            span = { row ->
-                when (row) {
-                    is ListRow.Header -> GridItemSpan(maxLineSpan)
-                    is ListRow.Spec -> GridItemSpan(1)
-                }
-            },
-            contentType = { row ->
-                when (row) {
-                    is ListRow.Header -> "header"
-                    is ListRow.Spec -> "spec"
-                }
-            },
+            key = ::rowKey,
+            span = { row -> GridItemSpan(if (row is ListRow.Header) maxLineSpan else 1) },
+            contentType = ::rowContentType,
         ) { row ->
             when (row) {
                 is ListRow.Header -> SpecSectionHeader(title = row.title)
@@ -799,10 +820,21 @@ private fun SpecLazyGrid(
     }
 }
 
+private fun rowKey(row: ListRow): String = when (row) {
+    is ListRow.Header -> "header_${row.title}"
+    is ListRow.Spec -> "spec_${row.entry.id}"
+}
+
+private fun rowContentType(row: ListRow): String = when (row) {
+    is ListRow.Header -> "header"
+    is ListRow.Spec -> "spec"
+}
+
 @Composable
 private fun HeroSummaryCard(
     entries: List<SpecEntry>,
     snapshot: LiveEnvironmentSnapshot,
+    onClick: () -> Unit,
 ) {
     val modelName = entries.firstOrNull { it.id == "device_model" }?.value?.takeIf { it.isNotBlank() } ?: Build.MODEL
     val apiValue = entries.firstOrNull { it.id == "device_api_level" }?.value ?: Build.VERSION.RELEASE
@@ -810,6 +842,7 @@ private fun HeroSummaryCard(
     val densityEntry = entries.firstOrNull { it.id == "screen_density" }
 
     ElevatedCard(
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -817,7 +850,8 @@ private fun HeroSummaryCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 4.dp),
+            .padding(bottom = 4.dp)
+            .pointerHoverIcon(PointerIcon.Hand),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -841,7 +875,36 @@ private fun HeroSummaryCard(
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            HeroOverviewFooterRow()
         }
+    }
+}
+
+@Composable
+private fun HeroOverviewFooterRow() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = ResCheckIcons.AutoAwesome,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = stringResource(R.string.hero_tap_for_overview),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = ResCheckIcons.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

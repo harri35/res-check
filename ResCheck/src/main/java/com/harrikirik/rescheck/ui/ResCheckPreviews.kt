@@ -13,6 +13,7 @@ import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 
@@ -88,6 +89,26 @@ private fun previewDisplayScreenEntries(): List<SpecEntry> = listOf(
         value = "2076x2152 px",
         description = "Raw physical pixel dimensions of the active display mode.",
         apiReference = "Display.Mode.getPhysicalWidth() / getPhysicalHeight()",
+    ),
+    SpecEntry(
+        id = "display_0_refresh_rate",
+        categoryType = SpecCategoryType.DISPLAY,
+        sectionTitle = "Device display",
+        key = "Refresh rate",
+        value = "120.00 Hz",
+        description = "Active vertical refresh rate of this display in hertz.",
+        apiReference = "Display.getRefreshRate()",
+    ),
+    SpecEntry(
+        id = "display_0_hdr",
+        categoryType = SpecCategoryType.DISPLAY,
+        sectionTitle = "Device display",
+        key = "HDR capabilities",
+        value = "HDR10, HLG",
+        description = "High Dynamic Range standards supported by this display.",
+        apiReference = "Display.getHdrCapabilities()",
+        visualKind = SpecVisualKind.CHIP_LIST,
+        chipValues = listOf("HDR10", "HLG"),
     ),
     SpecEntry(
         id = "screen_window_size_dp",
@@ -186,6 +207,42 @@ fun SpecDetailPreview() {
             onCopyText = {},
             onShareText = {},
             onSelectRelated = {},
+        )
+    }
+}
+
+@Preview(name = "Overview Phone Dark", device = Devices.PHONE, showBackground = true)
+@Composable
+fun DeviceOverviewPhonePreview() {
+    val state = samplePreviewState(ThemeMode.DARK)
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        DeviceOverviewPane(
+            entries = state.allEntries,
+            snapshot = state.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyAll = {},
+            onExportMarkdown = {},
+            onPrint = {},
+            onOpenNewWindow = {},
+        )
+    }
+}
+
+@Preview(name = "Overview Phone Light", device = Devices.PHONE, showBackground = true)
+@Composable
+fun DeviceOverviewPhoneLightPreview() {
+    val state = samplePreviewState(ThemeMode.LIGHT)
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        DeviceOverviewPane(
+            entries = state.allEntries,
+            snapshot = state.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyAll = {},
+            onExportMarkdown = {},
+            onPrint = {},
+            onOpenNewWindow = {},
         )
     }
 }

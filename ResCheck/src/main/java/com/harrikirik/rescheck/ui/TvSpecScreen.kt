@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,6 +85,7 @@ import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHigh
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHighest
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiary
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiaryContainer
+import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import java.util.Locale
 
 private val TvColorScheme = darkColorScheme(
@@ -134,6 +137,15 @@ fun TvSpecContent(
 ) {
     ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
         MaterialTheme(colorScheme = TvColorScheme) {
+            val context = LocalContext.current
+            val spotlightText = remember(uiState.allEntries, uiState.environmentSnapshot) {
+                val analyzed = DeviceHighlightsAnalyzer.analyze(
+                    context = context,
+                    entries = uiState.allEntries,
+                    snapshot = uiState.environmentSnapshot,
+                )
+                analyzed.funFact ?: analyzed.highlights.firstOrNull()?.title
+            }
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             var focusedSpecId by remember(uiState.selectedCategory) {
                 mutableStateOf(uiState.filteredEntries.firstOrNull()?.id)
@@ -172,6 +184,7 @@ fun TvSpecContent(
                         firstItemIndex = firstItemIndex,
                         firstItemFocusRequester = firstItemFocusRequester,
                         focusedEntry = focusedEntry,
+                        spotlightText = spotlightText,
                         snapshot = uiState.environmentSnapshot,
                         onSpecFocused = { entryId -> focusedSpecId = entryId },
                     )
@@ -217,6 +230,7 @@ private fun TvTwoPaneBody(
     firstItemIndex: Int,
     firstItemFocusRequester: FocusRequester,
     focusedEntry: SpecEntry?,
+    spotlightText: String?,
     snapshot: LiveEnvironmentSnapshot,
     onSpecFocused: (String) -> Unit,
 ) {
@@ -268,6 +282,7 @@ private fun TvTwoPaneBody(
         if (focusedEntry != null) {
             TvLiveDetailPanel(
                 entry = focusedEntry,
+                spotlightText = spotlightText,
                 snapshot = snapshot,
                 modifier = Modifier
                     .weight(TV_DETAIL_WEIGHT)
@@ -400,6 +415,7 @@ private fun TvDensitySpecValueRow(
 @Composable
 private fun TvLiveDetailPanel(
     entry: SpecEntry,
+    spotlightText: String?,
     snapshot: LiveEnvironmentSnapshot,
     modifier: Modifier = Modifier,
 ) {
@@ -418,6 +434,10 @@ private fun TvLiveDetailPanel(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (!spotlightText.isNullOrBlank()) {
+                TvSpotlightBanner(text = spotlightText)
+            }
+
             TvDetailHeader(entry = entry)
 
             if (entry.visualKind != SpecVisualKind.NONE) {
@@ -448,6 +468,40 @@ private fun TvLiveDetailPanel(
                 text = stringResource(R.string.tv_detail_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = mdThemeDarkOnSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvSpotlightBanner(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(mdThemeDarkPrimaryContainer, RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = ResCheckIcons.AutoAwesome,
+            contentDescription = null,
+            tint = mdThemeDarkOnPrimaryContainer,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(18.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.overview_fun_fact_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = mdThemeDarkOnPrimaryContainer,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = mdThemeDarkOnPrimaryContainer,
             )
         }
     }

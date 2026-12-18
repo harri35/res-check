@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -45,9 +46,11 @@ import com.harrikirik.rescheck.ui.ResCheckApp
 import com.harrikirik.rescheck.ui.SpecViewModel
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
+import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.ResCheckPrintHelper
 import com.harrikirik.rescheck.util.SpecExportFormatter
+import com.harrikirik.rescheck.util.Util
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.roundToInt
@@ -97,6 +100,9 @@ class MainActivity : ComponentActivity() {
                     onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this@MainActivity, entries) },
                     onOpenNewWindow = ::openNewWindow,
                     onToggleFullscreen = ::toggleFullscreenMode,
+                    onEmailDeveloper = ::openDeveloperEmail,
+                    onShareToSocial = ::shareToSocial,
+                    onOpenUrl = ::openExternalUrl,
                 )
             }
 
@@ -291,5 +297,40 @@ class MainActivity : ComponentActivity() {
             controller.show(WindowInsetsCompat.Type.systemBars())
         }
         viewModel.setFullscreen(enable)
+    }
+
+    private fun openDeveloperEmail(subject: String, body: String) {
+        val mailtoUri = (
+            "mailto:${DeviceHighlightsAnalyzer.DEVELOPER_EMAIL}" +
+                "?subject=${Uri.encode(subject)}" +
+                "&body=${Uri.encode(body)}"
+            ).toUri()
+        val intent = Intent(Intent.ACTION_SENDTO, mailtoUri)
+        runCatching {
+            startActivity(intent)
+        }.onFailure { error ->
+            Timber.w(error, "No email app available for developer mailto intent")
+            Util.copyToClipboard(this, "$subject\n\n$body", false)
+            Toast.makeText(this, R.string.email_no_app_fallback, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareToSocial(platformName: String, composeUrl: String, clipboardText: String) {
+        Util.copyToClipboard(this, clipboardText, false)
+        Toast.makeText(
+            this,
+            getString(R.string.social_copied_opening, platformName),
+            Toast.LENGTH_SHORT,
+        ).show()
+        openExternalUrl(composeUrl)
+    }
+
+    private fun openExternalUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        runCatching {
+            startActivity(intent)
+        }.onFailure { error ->
+            Timber.w(error, "Unable to open external URL: %s", url)
+        }
     }
 }

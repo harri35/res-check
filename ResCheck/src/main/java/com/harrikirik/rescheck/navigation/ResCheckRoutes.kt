@@ -8,3 +8,6 @@ data object SpecListRoute : NavKey
 
 @Serializable
 data class SpecDetailRoute(val specId: String) : NavKey
+
+@Serializable
+data object DeviceOverviewRoute : NavKey

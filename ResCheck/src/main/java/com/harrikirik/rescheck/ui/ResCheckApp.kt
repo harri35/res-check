@@ -2,6 +2,12 @@
 
 package com.harrikirik.rescheck.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +20,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.PaneExpansionState
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldScope
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
@@ -55,10 +62,12 @@ import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.navigation.DeviceOverviewRoute
 import com.harrikirik.rescheck.navigation.SpecDetailRoute
 import com.harrikirik.rescheck.navigation.SpecListRoute
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.KeyboardShortcutHandlers
+import com.harrikirik.rescheck.ui.components.OverviewConnectActions
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.components.SpecListCallbacks
 import com.harrikirik.rescheck.ui.components.SpecListPane
@@ -73,6 +82,9 @@ data class AppHostActions(
     val onPrintReport: (List<SpecEntry>) -> Unit,
     val onOpenNewWindow: () -> Unit,
     val onToggleFullscreen: () -> Unit,
+    val onEmailDeveloper: (String, String) -> Unit = { _, _ -> },
+    val onShareToSocial: (String, String, String) -> Unit = { _, _, _ -> },
+    val onOpenUrl: (String) -> Unit = {},
 )
 
 @Composable
@@ -84,6 +96,13 @@ fun ResCheckApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.title_share_with)
+    val connectActions = remember(hostActions) {
+        OverviewConnectActions(
+            onEmailDeveloper = hostActions.onEmailDeveloper,
+            onShareToSocial = hostActions.onShareToSocial,
+            onOpenUrl = hostActions.onOpenUrl,
+        )
+    }
 
     ResCheckContent(
         uiState = uiState,
@@ -103,6 +122,7 @@ fun ResCheckApp(
         onOpenNewWindow = hostActions.onOpenNewWindow,
         onToggleFullscreen = hostActions.onToggleFullscreen,
         onRefresh = { viewModel.refreshInfo(context) },
+        connectActions = connectActions,
         modifier = modifier,
     )
 }
@@ -129,6 +149,7 @@ fun ResCheckContent(
     onToggleFullscreen: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val navSuiteType = resolveNavigationSuiteType(adaptiveInfo)
@@ -180,6 +201,7 @@ fun ResCheckContent(
                 }
             },
             onSpecOpened = { entry -> openSpecDetail(backStack, entry.id, isSinglePane) },
+            onOpenOverview = { openDeviceOverview(backStack, isSinglePane) },
             onToggleSelection = onToggleSelection,
             onSelectRangeTo = onSelectRangeTo,
             onClearSelection = onClearSelection,
@@ -255,6 +277,7 @@ fun ResCheckContent(
         },
     ) {
         val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
+        val isOverviewActive = selectedSpecId == null
         val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
             uiState.allEntries.firstOrNull { it.id == selectedSpecId }
         }
@@ -263,10 +286,12 @@ fun ResCheckContent(
             TabletopPostureLayout(
                 uiState = uiState,
                 selectedSpec = selectedSpec,
+                isOverviewActive = isOverviewActive,
                 isCompactWidth = isCompactWidth,
                 isSearchActive = isSearchActive,
                 searchFocusRequester = searchFocusRequester,
                 listCallbacks = listCallbacks,
+                connectActions = connectActions,
                 onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
                 onBack = { popBackStackSafely(backStack) },
             )
@@ -275,6 +300,7 @@ fun ResCheckContent(
                 uiState = uiState,
                 backStack = backStack,
                 selectedSpecId = selectedSpecId,
+                isOverviewActive = isOverviewActive,
                 isSinglePane = isSinglePane,
                 isCompactWidth = isCompactWidth,
                 showPersistentSearch = showPersistentSearch,
@@ -282,25 +308,28 @@ fun ResCheckContent(
                 searchFocusRequester = searchFocusRequester,
                 directive = directive,
                 listCallbacks = listCallbacks,
+                connectActions = connectActions,
             )
         }
     }
 }
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun AdaptiveListDetailNavHost(
     uiState: SpecUiState,
     backStack: NavBackStack<NavKey>,
     selectedSpecId: String?,
+    isOverviewActive: Boolean,
     isSinglePane: Boolean,
     isCompactWidth: Boolean,
     showPersistentSearch: Boolean,
     isSearchActive: Boolean,
     searchFocusRequester: FocusRequester,
-    directive: androidx.compose.material3.adaptive.layout.PaneScaffoldDirective,
+    directive: PaneScaffoldDirective,
     listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
 ) {
     val paneExpansionState = rememberPaneExpansionState()
     val dragInteractionSource = remember { MutableInteractionSource() }
@@ -313,20 +342,37 @@ private fun AdaptiveListDetailNavHost(
         },
         paneExpansionState = paneExpansionState,
     )
+    val fastPaneAnimation = remember {
+        ListDetailSceneStrategy.paneAnimation(
+            enterTransition = fadeIn(tween(PANE_ENTER_FADE_MS)),
+            exitTransition = fadeOut(tween(PANE_EXIT_FADE_MS)),
+        )
+    }
 
     NavDisplay(
         backStack = backStack,
         onBack = { popBackStackSafely(backStack) },
         sceneStrategies = listOf(listDetailStrategy),
+        transitionSpec = {
+            fadeIn(tween(ENTER_FADE_MS)) +
+                slideInHorizontally(tween(ENTER_SLIDE_MS)) { it / SLIDE_OFFSET_DIVISOR } togetherWith
+                fadeOut(tween(EXIT_FADE_MS))
+        },
+        popTransitionSpec = {
+            fadeIn(tween(POP_ENTER_FADE_MS)) togetherWith
+                fadeOut(tween(POP_EXIT_FADE_MS)) +
+                slideOutHorizontally(tween(POP_EXIT_SLIDE_MS)) { it / SLIDE_OFFSET_DIVISOR }
+        },
         entryProvider = entryProvider {
             entry<SpecListRoute>(
                 metadata = ListDetailSceneStrategy.listPane(
-                    detailPlaceholder = { OverviewPlaceholder(uiState, listCallbacks) },
-                ),
+                    detailPlaceholder = { OverviewPlaceholder(uiState, listCallbacks, connectActions) },
+                ) + fastPaneAnimation,
             ) {
                 SpecListPane(
                     uiState = uiState,
                     selectedSpecId = selectedSpecId,
+                    isOverviewActive = isOverviewActive,
                     isSinglePane = isSinglePane,
                     isCompactWidth = isCompactWidth,
                     showPersistentSearch = showPersistentSearch,
@@ -337,7 +383,7 @@ private fun AdaptiveListDetailNavHost(
             }
 
             entry<SpecDetailRoute>(
-                metadata = ListDetailSceneStrategy.detailPane(),
+                metadata = ListDetailSceneStrategy.detailPane() + fastPaneAnimation,
             ) { route ->
                 SpecDetailRouteContent(
                     specId = route.specId,
@@ -345,6 +391,23 @@ private fun AdaptiveListDetailNavHost(
                     isSinglePane = isSinglePane,
                     backStack = backStack,
                     listCallbacks = listCallbacks,
+                    connectActions = connectActions,
+                )
+            }
+
+            entry<DeviceOverviewRoute>(
+                metadata = ListDetailSceneStrategy.detailPane() + fastPaneAnimation,
+            ) {
+                DeviceOverviewPane(
+                    entries = uiState.allEntries,
+                    snapshot = uiState.environmentSnapshot,
+                    showBackButton = isSinglePane,
+                    onBack = { popBackStackSafely(backStack) },
+                    onCopyAll = listCallbacks.onCopyAll,
+                    onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
+                    onPrint = listCallbacks.onPrint,
+                    onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                    connectActions = connectActions,
                 )
             }
         },
@@ -373,6 +436,7 @@ private fun ThreePaneScaffoldScope.ResizablePaneDragHandle(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun SpecDetailRouteContent(
     specId: String,
@@ -380,6 +444,7 @@ private fun SpecDetailRouteContent(
     isSinglePane: Boolean,
     backStack: NavBackStack<NavKey>,
     listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
 ) {
     val entry = uiState.allEntries.firstOrNull { it.id == specId }
     if (entry != null) {
@@ -401,7 +466,7 @@ private fun SpecDetailRouteContent(
             },
         )
     } else {
-        OverviewPlaceholder(uiState, listCallbacks)
+        OverviewPlaceholder(uiState, listCallbacks, connectActions)
     }
 }
 
@@ -409,6 +474,7 @@ private fun SpecDetailRouteContent(
 private fun OverviewPlaceholder(
     uiState: SpecUiState,
     listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
 ) {
     DeviceOverviewPane(
         entries = uiState.allEntries,
@@ -417,6 +483,7 @@ private fun OverviewPlaceholder(
         onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
         onPrint = listCallbacks.onPrint,
         onOpenNewWindow = listCallbacks.onOpenNewWindow,
+        connectActions = connectActions,
     )
 }
 
@@ -425,10 +492,12 @@ private fun OverviewPlaceholder(
 private fun TabletopPostureLayout(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    isOverviewActive: Boolean,
     isCompactWidth: Boolean,
     isSearchActive: Boolean,
     searchFocusRequester: FocusRequester,
     listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
     onSelectRelated: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -460,6 +529,7 @@ private fun TabletopPostureLayout(
                 onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                connectActions = connectActions,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -469,6 +539,7 @@ private fun TabletopPostureLayout(
         SpecListPane(
             uiState = uiState,
             selectedSpecId = selectedSpec?.id,
+            isOverviewActive = isOverviewActive,
             isSinglePane = false,
             isCompactWidth = isCompactWidth,
             showPersistentSearch = false,
@@ -527,10 +598,27 @@ private fun openSpecDetail(
     isSinglePane: Boolean,
 ) {
     val target = SpecDetailRoute(specId)
-    if (!isSinglePane && backStack.lastOrNull() is SpecDetailRoute) {
+    val top = backStack.lastOrNull()
+    if (!isSinglePane && (top is SpecDetailRoute || top is DeviceOverviewRoute)) {
         backStack[backStack.lastIndex] = target
-    } else if (backStack.lastOrNull() != target) {
+    } else if (top != target) {
         backStack.add(target)
+    }
+}
+
+private fun openDeviceOverview(
+    backStack: NavBackStack<NavKey>,
+    isSinglePane: Boolean,
+) {
+    if (!isSinglePane) {
+        popToSpecList(backStack)
+        return
+    }
+    val top = backStack.lastOrNull()
+    if (top is SpecDetailRoute) {
+        backStack[backStack.lastIndex] = DeviceOverviewRoute
+    } else if (top != DeviceOverviewRoute) {
+        backStack.add(DeviceOverviewRoute)
     }
 }
 
@@ -556,3 +644,12 @@ private fun iconForCategory(category: SpecCategoryType): ImageVector = when (cat
 }
 
 private val MIN_DRAG_TOUCH_DP = 48.dp
+private const val ENTER_FADE_MS = 180
+private const val ENTER_SLIDE_MS = 200
+private const val EXIT_FADE_MS = 120
+private const val POP_ENTER_FADE_MS = 150
+private const val POP_EXIT_FADE_MS = 140
+private const val POP_EXIT_SLIDE_MS = 160
+private const val PANE_ENTER_FADE_MS = 160
+private const val PANE_EXIT_FADE_MS = 120
+private const val SLIDE_OFFSET_DIVISOR = 10
