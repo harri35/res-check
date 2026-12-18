@@ -1,31 +1,385 @@
 package com.harrikirik.rescheck.activity
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.OutcomeReceiver
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
+import androidx.window.layout.WindowMetricsCalculator
 import com.harrikirik.rescheck.BuildConfig
-import com.harrikirik.rescheck.ui.SpecScreen
+import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.model.ExportFormat
+import com.harrikirik.rescheck.model.FoldablePosture
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.ui.AppHostActions
+import com.harrikirik.rescheck.ui.ResCheckApp
 import com.harrikirik.rescheck.ui.SpecViewModel
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
+import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import com.harrikirik.rescheck.util.InfoUtil
+import com.harrikirik.rescheck.util.ResCheckPrintHelper
+import com.harrikirik.rescheck.util.SpecExportFormatter
+import com.harrikirik.rescheck.util.Util
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
+    private var lastFoldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE
+
+    private val createDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        val content = viewModel.pendingExportContent.ifEmpty {
+            viewModel.pendingExportFormat?.let { format ->
+                formatExportContent(format, viewModel.getExportEntries())
+            }.orEmpty()
+        }
+        writeExportToUri(uri, content)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        observeWindowAndDisplays()
+
         setContent {
-            ResCheckTheme {
-                SpecScreen(viewModel)
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = isDarkThemeActive(uiState.themeMode)
+            val configuration = LocalConfiguration.current
+
+            LaunchedEffect(darkTheme) {
+                val statusStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                val navDarkScrim = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    DEFAULT_DARK_NAV_SCRIM
+                } else {
+                    Color.TRANSPARENT
+                }
+                val navStyle = SystemBarStyle.auto(Color.TRANSPARENT, navDarkScrim) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
+            }
+
+            LaunchedEffect(configuration) {
+                pushEnvironmentSnapshot(lastFoldablePosture)
+            }
+
+            val hostActions = remember {
+                AppHostActions(
+                    onExportReport = ::launchExportReport,
+                    onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this@MainActivity, entries) },
+                    onOpenNewWindow = ::openNewWindow,
+                    onToggleFullscreen = ::toggleFullscreenMode,
+                    onEmailDeveloper = ::openDeveloperEmail,
+                    onShareToSocial = ::shareToSocial,
+                    onOpenUrl = ::openExternalUrl,
+                )
+            }
+
+            ResCheckTheme(themeMode = uiState.themeMode) {
+                ResCheckApp(
+                    viewModel = viewModel,
+                    hostActions = hostActions,
+                )
             }
         }
 
-        // Support opening TV activity for testing in debug builds
         if (BuildConfig.DEBUG && intent.getBooleanExtra("open_tv", false)) {
             startActivity(Intent(this, TvActivity::class.java))
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || data == null) {
+            return
+        }
+        val navigationGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_navigation),
+            listOf(
+                KeyboardShortcutInfo(getString(R.string.shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_refresh), KeyEvent.KEYCODE_R, KeyEvent.META_CTRL_ON),
+            ),
+        )
+        val clipboardGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_clipboard),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_copy_selected),
+                    KeyEvent.KEYCODE_C,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_copy_all),
+                    KeyEvent.KEYCODE_C,
+                    KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON,
+                ),
+            ),
+        )
+        val windowGroup = KeyboardShortcutGroup(
+            getString(R.string.shortcut_group_window),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_toggle_layout),
+                    KeyEvent.KEYCODE_G,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(getString(R.string.shortcut_export), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_print), KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_new_window),
+                    KeyEvent.KEYCODE_N,
+                    KeyEvent.META_CTRL_ON,
+                ),
+            ),
+        )
+        data.add(navigationGroup)
+        data.add(clipboardGroup)
+        data.add(windowGroup)
+    }
+
+    private fun observeWindowAndDisplays() {
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+                val displayListener = object : DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                    override fun onDisplayRemoved(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                    override fun onDisplayChanged(displayId: Int) = pushEnvironmentSnapshot(lastFoldablePosture)
+                }
+                displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+                try {
+                    WindowInfoTracker.getOrCreate(this@MainActivity)
+                        .windowLayoutInfo(this@MainActivity)
+                        .collect { layoutInfo ->
+                            lastFoldablePosture = resolveFoldablePosture(layoutInfo)
+                            pushEnvironmentSnapshot(lastFoldablePosture)
+                        }
+                } finally {
+                    displayManager?.unregisterDisplayListener(displayListener)
+                }
+            }
+        }
+    }
+
+    private fun pushEnvironmentSnapshot(posture: FoldablePosture) {
+        val metrics = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(this)
+        val bounds = metrics.bounds
+        val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val widthDp = (bounds.width() / density).roundToInt()
+        val heightDp = (bounds.height() / density).roundToInt()
+        val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+        val displayCount = displayManager?.displays?.size ?: 1
+
+        val snapshot = LiveEnvironmentSnapshot(
+            windowWidthDp = widthDp,
+            windowHeightDp = heightDp,
+            windowWidthPx = bounds.width(),
+            windowHeightPx = bounds.height(),
+            widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
+            heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
+            foldablePosture = posture,
+            displayCount = displayCount,
+        )
+        viewModel.updateEnvironmentSnapshot(snapshot, this)
+    }
+
+    private fun resolveFoldablePosture(layoutInfo: WindowLayoutInfo): FoldablePosture {
+        val foldingFeature = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+            ?: return FoldablePosture.NOT_FOLDABLE
+        return if (foldingFeature.state == FoldingFeature.State.HALF_OPENED) {
+            if (foldingFeature.orientation == FoldingFeature.Orientation.VERTICAL) {
+                FoldablePosture.BOOK
+            } else {
+                FoldablePosture.TABLETOP
+            }
+        } else {
+            FoldablePosture.FLAT
+        }
+    }
+
+    private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
+        viewModel.pendingExportFormat = format
+        viewModel.pendingExportContent = formatExportContent(format, entries)
+        val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val fileName = "rescheck-$safeModel.${format.extension}"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = format.mimeType
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        createDocumentLauncher.launch(intent)
+    }
+
+    private fun formatExportContent(format: ExportFormat, entries: List<SpecEntry>): String = when (format) {
+        ExportFormat.PLAIN_TEXT -> SpecExportFormatter.toPlainText(entries)
+        ExportFormat.MARKDOWN -> SpecExportFormatter.toMarkdown(
+            entries,
+            getString(R.string.print_document_title, Build.MODEL),
+        )
+        ExportFormat.JSON -> SpecExportFormatter.toJson(entries)
+    }
+
+    private fun writeExportToUri(uri: Uri, content: String) {
+        if (content.isEmpty()) {
+            Toast.makeText(this, R.string.export_error, Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch {
+            val succeeded = withContext(Dispatchers.IO) {
+                try {
+                    val stream = contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Output stream unavailable for URI")
+                    stream.bufferedWriter().use { writer ->
+                        writer.write(content)
+                    }
+                    true
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to write exported spec report")
+                    false
+                }
+            }
+            val messageRes = if (succeeded) R.string.export_success else R.string.export_error
+            Toast.makeText(this@MainActivity, messageRes, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openNewWindow() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+            }
+        }
+        startActivity(intent)
+    }
+
+    private fun toggleFullscreenMode() {
+        val nextFullscreen = !viewModel.uiState.value.isFullscreen
+        val canUseNativeFullscreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            (isInMultiWindowMode || viewModel.isNativeFullscreen)
+        if (canUseNativeFullscreen) {
+            val request = if (nextFullscreen) {
+                Activity.FULLSCREEN_MODE_REQUEST_ENTER
+            } else {
+                Activity.FULLSCREEN_MODE_REQUEST_EXIT
+            }
+            requestFullscreenMode(
+                request,
+                object : OutcomeReceiver<Void, Throwable> {
+                    override fun onResult(result: Void?) {
+                        viewModel.isNativeFullscreen = nextFullscreen
+                        viewModel.setFullscreen(nextFullscreen)
+                    }
+
+                    override fun onError(error: Throwable) {
+                        Timber.w(error, "Fullscreen mode request rejected, falling back to immersive bars")
+                        viewModel.isNativeFullscreen = false
+                        applyImmersiveFullscreen(nextFullscreen)
+                    }
+                },
+            )
+        } else {
+            viewModel.isNativeFullscreen = false
+            applyImmersiveFullscreen(nextFullscreen)
+        }
+    }
+
+    private fun applyImmersiveFullscreen(enable: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (enable) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+        viewModel.setFullscreen(enable)
+    }
+
+    private fun openDeveloperEmail(subject: String, body: String) {
+        val mailtoUri = (
+            "mailto:${DeviceHighlightsAnalyzer.DEVELOPER_EMAIL}" +
+                "?subject=${Uri.encode(subject)}" +
+                "&body=${Uri.encode(body)}"
+            ).toUri()
+        val intent = Intent(Intent.ACTION_SENDTO, mailtoUri)
+        runCatching {
+            startActivity(intent)
+        }.onFailure { error ->
+            Timber.w(error, "No email app available for developer mailto intent")
+            Util.copyToClipboard(this, "$subject\n\n$body", false)
+            Toast.makeText(this, R.string.email_no_app_fallback, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareToSocial(platformName: String, composeUrl: String, clipboardText: String) {
+        Util.copyToClipboard(this, clipboardText, false)
+        Toast.makeText(
+            this,
+            getString(R.string.social_copied_opening, platformName),
+            Toast.LENGTH_SHORT,
+        ).show()
+        openExternalUrl(composeUrl)
+    }
+
+    private fun openExternalUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        runCatching {
+            startActivity(intent)
+        }.onFailure { error ->
+            Timber.w(error, "Unable to open external URL: %s", url)
+        }
+    }
+
+    companion object {
+        private val DEFAULT_DARK_NAV_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }

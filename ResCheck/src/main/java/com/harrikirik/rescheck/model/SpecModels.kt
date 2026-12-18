@@ -1,0 +1,111 @@
+package com.harrikirik.rescheck.model
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import com.harrikirik.rescheck.R
+
+enum class SpecCategoryType(@param:StringRes val labelRes: Int) {
+    ALL(R.string.nav_all),
+    DEVICE(R.string.nav_device),
+    DISPLAY(R.string.nav_display),
+    SCREEN(R.string.nav_screen),
+    HARDWARE(R.string.nav_hardware),
+}
+
+enum class SpecVisualKind {
+    NONE,
+    DENSITY_SCALE,
+    WINDOW_SIZE_CLASS,
+    FONT_SCALE,
+    CHIP_LIST,
+}
+
+enum class SpecLayoutMode {
+    LIST,
+    GRID,
+}
+
+enum class ThemeMode {
+    SYSTEM,
+    DARK,
+    LIGHT,
+}
+
+enum class ExportFormat(val mimeType: String, val extension: String) {
+    PLAIN_TEXT("text/plain", "txt"),
+    MARKDOWN("text/markdown", "md"),
+    JSON("application/json", "json"),
+}
+
+enum class FoldablePosture(@param:StringRes val labelRes: Int) {
+    NOT_FOLDABLE(R.string.posture_not_foldable),
+    FLAT(R.string.posture_flat),
+    BOOK(R.string.posture_book),
+    TABLETOP(R.string.posture_tabletop),
+}
+
+@Immutable
+data class LiveEnvironmentSnapshot(
+    val windowWidthDp: Int = 0,
+    val windowHeightDp: Int = 0,
+    val windowWidthPx: Int = 0,
+    val windowHeightPx: Int = 0,
+    val widthSizeClass: String = "",
+    val heightSizeClass: String = "",
+    val foldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE,
+    val displayCount: Int = 1,
+)
+
+@Immutable
+data class SpecEntry(
+    val id: String,
+    val categoryType: SpecCategoryType,
+    val sectionTitle: String,
+    val key: String,
+    val value: String,
+    val description: String,
+    val apiReference: String? = null,
+    val developerTip: String? = null,
+    val visualKind: SpecVisualKind = SpecVisualKind.NONE,
+    val densityDpi: Int? = null,
+    val densityBucket: String? = null,
+    val fontScale: Float? = null,
+    val chipValues: List<String> = emptyList(),
+    val relatedIds: List<String> = emptyList(),
+) {
+    fun toPrintablePair(): String = "$key: $value"
+}
+
+@Immutable
+data class SpecUiState(
+    val allEntries: List<SpecEntry> = emptyList(),
+    val filteredEntries: List<SpecEntry> = emptyList(),
+    val selectedCategory: SpecCategoryType = SpecCategoryType.ALL,
+    val searchQuery: String = "",
+    val layoutMode: SpecLayoutMode = SpecLayoutMode.LIST,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val selectedIds: Set<String> = emptySet(),
+    val lastAnchorId: String? = null,
+    val environmentSnapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
+    val isFullscreen: Boolean = false,
+)
+
+enum class HighlightCategory {
+    REFRESH_RATE,
+    HDR_COLOR,
+    DISPLAY_CLARITY,
+    FORM_FACTOR,
+    ANDROID_VERSION,
+    MEMORY_HEADROOM,
+    MODERN_ARCHITECTURE,
+    ADAPTIVE_MODES,
+    COMPACT_ERGONOMICS,
+    LOW_RAM_EFFICIENCY,
+    RELIABLE_COMPANION,
+}
+
+@Immutable
+data class DeviceHighlight(val category: HighlightCategory, val title: String, val subtitle: String)
+
+@Immutable
+data class DeviceOverviewHighlights(val modelName: String, val funFact: String?, val highlights: List<DeviceHighlight>)
