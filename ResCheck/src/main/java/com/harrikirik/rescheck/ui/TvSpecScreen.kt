@@ -479,19 +479,21 @@ private fun Modifier.tvDetailDpadScroll(
             return@onPreviewKeyEvent false
         }
         when (event.key) {
-            Key.DirectionDown -> if (scrollState.value < scrollState.maxValue) {
-                coroutineScope.launch { scrollState.animateScrollBy(TV_DETAIL_SCROLL_STEP_PX) }
+            Key.DirectionDown -> {
+                if (scrollState.value < scrollState.maxValue) {
+                    coroutineScope.launch { scrollState.animateScrollBy(TV_DETAIL_SCROLL_STEP_PX) }
+                }
                 true
-            } else {
+            }
+            Key.DirectionUp -> {
+                if (scrollState.value > 0) {
+                    coroutineScope.launch { scrollState.animateScrollBy(-TV_DETAIL_SCROLL_STEP_PX) }
+                }
+                true
+            }
+            else -> {
                 false
             }
-            Key.DirectionUp -> if (scrollState.value > 0) {
-                coroutineScope.launch { scrollState.animateScrollBy(-TV_DETAIL_SCROLL_STEP_PX) }
-                true
-            } else {
-                false
-            }
-            else -> false
         }
     }
     .border(

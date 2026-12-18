@@ -197,7 +197,8 @@ fun rememberTextDropTarget(onTextDropped: (String) -> Unit): DragAndDropTarget =
                 if (clipData.itemCount <= 0) {
                     return false
                 }
-                val text = clipData.getItemAt(0).text?.toString().orEmpty().trim()
+                val rawText = clipData.getItemAt(0).text?.toString().orEmpty()
+                val text = rawText.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
                 if (text.isEmpty()) {
                     return false
                 }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -116,16 +116,6 @@ fun DeviceOverviewPane(
             )
         }
     } else {
-        val layoutDirection = LocalLayoutDirection.current
-        val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
-        val combinedPadding = PaddingValues(
-            start = safeInsets.calculateStartPadding(layoutDirection) +
-                contentPadding.calculateStartPadding(layoutDirection),
-            top = safeInsets.calculateTopPadding() + contentPadding.calculateTopPadding(),
-            end = safeInsets.calculateEndPadding(layoutDirection) +
-                contentPadding.calculateEndPadding(layoutDirection),
-            bottom = safeInsets.calculateBottomPadding() + contentPadding.calculateBottomPadding(),
-        )
         DeviceOverviewBody(
             entries = entries,
             snapshot = snapshot,
@@ -137,10 +127,10 @@ fun DeviceOverviewPane(
             onOpenNewWindow = onOpenNewWindow,
             connectActions = connectActions,
             supportSlot = supportSlot,
-            contentPadding = combinedPadding,
+            contentPadding = contentPadding,
             modifier = modifier
                 .fillMaxSize()
-                .consumeWindowInsets(WindowInsets.safeDrawing),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
         )
     }
 }

@@ -53,6 +53,9 @@ class SpecViewModelTest {
 
         val valueMatch = SpecViewModel.filterEntries(entries, SpecCategoryType.ALL, "120.00")
         assertEquals(listOf("b"), valueMatch.map { it.id })
+
+        val pairMatch = SpecViewModel.filterEntries(entries, SpecCategoryType.ALL, "Screen density: 420 dpi (420DPI)")
+        assertEquals(listOf("c"), pairMatch.map { it.id })
     }
 
     @Test

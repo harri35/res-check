@@ -63,13 +63,17 @@ class MainActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
     private var lastFoldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE
-    private var isNativeFullscreen: Boolean = false
 
     private val createDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
-        writeExportToUri(uri, viewModel.pendingExportContent)
+        val content = viewModel.pendingExportContent.ifEmpty {
+            viewModel.pendingExportFormat?.let { format ->
+                formatExportContent(format, viewModel.getExportEntries())
+            }.orEmpty()
+        }
+        writeExportToUri(uri, content)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,8 +91,14 @@ class MainActivity : ComponentActivity() {
             val configuration = LocalConfiguration.current
 
             LaunchedEffect(darkTheme) {
-                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
-                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                val statusStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                val navDarkScrim = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    DEFAULT_DARK_NAV_SCRIM
+                } else {
+                    Color.TRANSPARENT
+                }
+                val navStyle = SystemBarStyle.auto(Color.TRANSPARENT, navDarkScrim) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false
                 }
@@ -237,14 +247,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
-        viewModel.pendingExportContent = when (format) {
-            ExportFormat.PLAIN_TEXT -> SpecExportFormatter.toPlainText(entries)
-            ExportFormat.MARKDOWN -> SpecExportFormatter.toMarkdown(
-                entries,
-                getString(R.string.print_document_title, Build.MODEL),
-            )
-            ExportFormat.JSON -> SpecExportFormatter.toJson(entries)
-        }
+        viewModel.pendingExportFormat = format
+        viewModel.pendingExportContent = formatExportContent(format, entries)
         val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val fileName = "rescheck-$safeModel.${format.extension}"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -255,7 +259,20 @@ class MainActivity : ComponentActivity() {
         createDocumentLauncher.launch(intent)
     }
 
+    private fun formatExportContent(format: ExportFormat, entries: List<SpecEntry>): String = when (format) {
+        ExportFormat.PLAIN_TEXT -> SpecExportFormatter.toPlainText(entries)
+        ExportFormat.MARKDOWN -> SpecExportFormatter.toMarkdown(
+            entries,
+            getString(R.string.print_document_title, Build.MODEL),
+        )
+        ExportFormat.JSON -> SpecExportFormatter.toJson(entries)
+    }
+
     private fun writeExportToUri(uri: Uri, content: String) {
+        if (content.isEmpty()) {
+            Toast.makeText(this, R.string.export_error, Toast.LENGTH_SHORT).show()
+            return
+        }
         lifecycleScope.launch {
             val succeeded = withContext(Dispatchers.IO) {
                 try {
@@ -287,7 +304,9 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFullscreenMode() {
         val nextFullscreen = !viewModel.uiState.value.isFullscreen
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && (isInMultiWindowMode || isNativeFullscreen)) {
+        val canUseNativeFullscreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            (isInMultiWindowMode || viewModel.isNativeFullscreen)
+        if (canUseNativeFullscreen) {
             val request = if (nextFullscreen) {
                 Activity.FULLSCREEN_MODE_REQUEST_ENTER
             } else {
@@ -297,19 +316,19 @@ class MainActivity : ComponentActivity() {
                 request,
                 object : OutcomeReceiver<Void, Throwable> {
                     override fun onResult(result: Void?) {
-                        isNativeFullscreen = nextFullscreen
+                        viewModel.isNativeFullscreen = nextFullscreen
                         viewModel.setFullscreen(nextFullscreen)
                     }
 
                     override fun onError(error: Throwable) {
                         Timber.w(error, "Fullscreen mode request rejected, falling back to immersive bars")
-                        isNativeFullscreen = false
+                        viewModel.isNativeFullscreen = false
                         applyImmersiveFullscreen(nextFullscreen)
                     }
                 },
             )
         } else {
-            isNativeFullscreen = false
+            viewModel.isNativeFullscreen = false
             applyImmersiveFullscreen(nextFullscreen)
         }
     }
@@ -358,5 +377,9 @@ class MainActivity : ComponentActivity() {
         }.onFailure { error ->
             Timber.w(error, "Unable to open external URL: %s", url)
         }
+    }
+
+    companion object {
+        private val DEFAULT_DARK_NAV_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }

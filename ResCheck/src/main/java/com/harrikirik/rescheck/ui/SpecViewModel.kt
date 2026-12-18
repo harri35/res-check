@@ -3,7 +3,9 @@ package com.harrikirik.rescheck.ui
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.harrikirik.rescheck.model.ExportFormat
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-class SpecViewModel(application: Application) : AndroidViewModel(application) {
+class SpecViewModel(application: Application, private val savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
 
     private val allEntries = MutableStateFlow<List<SpecEntry>>(emptyList())
     private val selectedCategory = MutableStateFlow(SpecCategoryType.ALL)
@@ -30,7 +32,15 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
     private val environmentSnapshot = MutableStateFlow(LiveEnvironmentSnapshot())
     private val isFullscreen = MutableStateFlow(false)
 
+    var isNativeFullscreen: Boolean = false
     var pendingExportContent: String = ""
+    var pendingExportFormat: ExportFormat?
+        get() = savedStateHandle.get<String>(KEY_PENDING_EXPORT_FORMAT)?.let { name ->
+            ExportFormat.entries.firstOrNull { it.name == name }
+        }
+        set(value) {
+            savedStateHandle[KEY_PENDING_EXPORT_FORMAT] = value?.name
+        }
 
     val uiState: StateFlow<SpecUiState> = combine(
         combine(allEntries, selectedCategory, searchQuery, layoutMode) { entries, category, query, layout ->
@@ -151,6 +161,8 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
     data class SelectionState(val selectedIds: Set<String> = emptySet(), val anchorId: String? = null)
 
     companion object {
+        private const val KEY_PENDING_EXPORT_FORMAT = "pending_export_format"
+
         fun filterEntries(
             entries: List<SpecEntry>,
             category: SpecCategoryType,
@@ -168,6 +180,7 @@ class SpecViewModel(application: Application) : AndroidViewModel(application) {
             return byCategory.filter { entry ->
                 Util.containsIgnoreCase(trimmed, entry.key) ||
                     Util.containsIgnoreCase(trimmed, entry.value) ||
+                    Util.containsIgnoreCase(trimmed, entry.toPrintablePair()) ||
                     Util.containsIgnoreCase(trimmed, entry.sectionTitle) ||
                     Util.containsIgnoreCase(trimmed, entry.description)
             }

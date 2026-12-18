@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -132,21 +135,16 @@ private fun SpecDetailBody(
     onSelectRelated: (String) -> Unit,
 ) {
     val scrollState = rememberScrollState()
-    LaunchedEffect(entry.id) {
-        scrollState.scrollTo(0)
-    }
+    LaunchedEffect(entry.id) { scrollState.scrollTo(0) }
+    val layoutDirection = LocalLayoutDirection.current
     val paddedContent = PaddingValues(
-        start = 16.dp,
+        start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
         top = contentPadding.calculateTopPadding() + 16.dp,
-        end = 16.dp,
+        end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
         bottom = contentPadding.calculateBottomPadding() + 24.dp,
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
-    ) {
+    Box(modifier = Modifier.fillMaxSize().consumeWindowInsets(contentPadding)) {
         SelectionContainer {
             Column(
                 modifier = Modifier
