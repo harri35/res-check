@@ -110,9 +110,30 @@ class DeviceFunFactCatalogTest {
     }
 
     @Test
+    fun findFactRes_matchesXrHeadsetsAndXrEmulator() {
+        assertEquals(
+            R.string.fun_fact_galaxy_xr,
+            DeviceFunFactCatalog.findFactRes("moohan", "SM-I610", "samsung", isXrDevice = true),
+        )
+        assertEquals(
+            R.string.fun_fact_galaxy_xr,
+            DeviceFunFactCatalog.findFactRes("unknown", "Galaxy XR", "samsung", isXrDevice = true),
+        )
+        assertEquals(
+            R.string.fun_fact_xr_emulator,
+            DeviceFunFactCatalog.findFactRes("emu64x", "sdk_gxr64_x86_64", "Google", isXrDevice = true),
+        )
+        assertEquals(
+            R.string.fun_fact_emulator,
+            DeviceFunFactCatalog.findFactRes("emu64x", "sdk_gphone64_x86_64", "Google", isXrDevice = false),
+        )
+    }
+
+    @Test
     fun findFactRes_doesNotCrossMatchNonSamsungDevices() {
         assertNull(DeviceFunFactCatalog.findFactRes("a15", "CPH2185", "OPPO"))
         assertNull(DeviceFunFactCatalog.findFactRes("a55", "CPH2325", "OPPO"))
         assertNull(DeviceFunFactCatalog.findFactRes("aft_custom", "AFT-100", "Generic"))
+        assertNull(DeviceFunFactCatalog.findFactRes("moohan", "SM-I610", "Generic", isXrDevice = true))
     }
 }

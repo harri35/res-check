@@ -341,4 +341,63 @@
     <string name="fun_fact_rog_phone_8">Dirancang untuk frame rate tertinggi dengan layar AMOLED 165 Hz, kontrol bahu AirTrigger, dan dua port USB-C!</string>
     <string name="fun_fact_honor_flagship">Dipuji sebagai pelopor teknologi baterai silikon-karbon berdensitas tinggi dan kaca tahan jatuh super kuat!</string>
     <string name="fun_fact_emulator">Berjalan di Android Emulator — kerja bagus menguji tata letak adaptif dan spesifikasi perangkat!</string>
+
+    <string name="text_processor">Prosesor</string>
+    <string name="text_storage">Penyimpanan</string>
+    <string name="text_xr_spatial">XR &amp; Spasial</string>
+    <string name="text_total_ram">RAM sistem</string>
+    <string name="text_ram_total_avail">%1$s total (%2$s tersedia)</string>
+    <string name="text_soc_model">System on Chip (SoC)</string>
+    <string name="text_cpu_cores">Inti CPU</string>
+    <string name="text_x_cores">%1$d inti</string>
+    <string name="text_internal_storage">Penyimpanan internal</string>
+    <string name="text_storage_total_avail">%1$s total (%2$s tersisa)</string>
+    <string name="text_vulkan_version">API Vulkan</string>
+    <string name="text_vulkan_version_level">Vulkan %1$s (Level %2$d)</string>
+    <string name="text_vulkan_version_only">Vulkan %1$s</string>
+    <string name="text_not_supported">Tidak didukung</string>
+
+    <string name="text_xr_space_mode">Mode ruang XR</string>
+    <string name="xr_space_full">Full Space</string>
+    <string name="xr_space_home">Home Space</string>
+    <string name="text_xr_spatial_capabilities">Kemampuan spasial</string>
+    <string name="text_xr_display_blend_mode">Mode paduan tampilan</string>
+    <string name="xr_blend_alpha">Alpha Blend (Video passthrough)</string>
+    <string name="xr_blend_additive">Aditif (Optik tembus pandang)</string>
+    <string name="xr_blend_none">Tanpa paduan</string>
+    <string name="text_xr_platform_apis">API platform XR</string>
+    <string name="text_xr_input_capabilities">Perangkat keras input XR</string>
+    <string name="xr_input_hand_tracking">Pelacakan tangan</string>
+    <string name="xr_input_eye_tracking">Pelacakan mata</string>
+    <string name="xr_input_controllers">Pengontrol 6DoF</string>
+    <string name="action_enter_full_space">Masuk Full Space</string>
+    <string name="action_enter_home_space">Kembali ke Home Space</string>
+
+    <string name="desc_total_ram">Total RAM fisik yang terpasang di perangkat serta memori yang saat ini tersedia untuk OS dan aplikasi.</string>
+    <string name="desc_soc_model">Produsen System-on-Chip dan model silikon yang menggerakkan beban kerja CPU, GPU, dan AI.</string>
+    <string name="desc_cpu_cores">Jumlah inti CPU logis yang tersedia untuk menjadwalkan thread pada prosesor.</string>
+    <string name="desc_internal_storage">Total kapasitas penyimpanan flash internal yang dapat digunakan dan ruang kosong tersisa untuk aplikasi serta media.</string>
+    <string name="desc_vulkan_version">Versi API grafis 3D Vulkan beroverhead rendah tertinggi dan level fitur perangkat keras yang didukung GPU.</string>
+    <string name="desc_xr_space_mode">Mode multitasking Android XR saat ini: Home Space berjalan berdampingan dengan aplikasi lain, sedangkan Full Space membuka panel spasial 3D dan orbiter.</string>
+    <string name="desc_xr_spatial_capabilities">Fitur spasial langsung yang saat ini diizinkan untuk aplikasi ini, termasuk UI Spasial, konten 3D, kontrol passthrough, lingkungan, dan audio spasial.</string>
+    <string name="desc_xr_display_blend_mode">Cara grafis virtual berpadu dengan dunia nyata: Alpha Blend untuk headset video passthrough, atau Aditif untuk kacamata XR optik transparan.</string>
+    <string name="desc_xr_platform_apis">Runtime sistem Android XR yang dilaporkan PackageManager, seperti Spatial API (Jetpack XR) dan OpenXR.</string>
+    <string name="desc_xr_input_capabilities">Perangkat keras pelacakan dan input XR khusus yang dideklarasikan perangkat, seperti pelacakan tangan, pelacakan mata, dan pengontrol gerak 6DoF.</string>
+
+    <string name="highlight_xr_spatial_title">Siap untuk komputasi spasial</string>
+    <string name="highlight_xr_spatial_sub">Mendukung Android XR %1$s dengan panel mengambang imersif dan input multimodal.</string>
+    <string name="highlight_xr_passthrough_title">Video passthrough realitas campuran</string>
+    <string name="highlight_xr_passthrough_sub">Optik Alpha Blend memadukan panel virtual yang tajam secara mulus dengan lingkungan sekitar Anda.</string>
+    <string name="highlight_xr_additive_title">Layar XR optik tembus pandang</string>
+    <string name="highlight_xr_additive_sub">Optik tampilan aditif melapiskan visual bercahaya langsung ke dunia nyata.</string>
+    <string name="highlight_system_ram_title">Tenaga RAM sistem %1$s</string>
+    <string name="highlight_system_ram_sub">Memori fisik melimpah menjaga multitasking berat dan aplikasi spasial tetap responsif.</string>
+    <string name="fun_fact_galaxy_xr">Headset Android XR perdana dari Samsung dan Google — layar ganda Micro-OLED 4K, Snapdragon XR2+ Gen 2, serta pelacakan tangan &amp; mata multimodal!</string>
+    <string name="fun_fact_xr_emulator">Berjalan di Android XR Emulator — kerja bagus menguji panel spasial, orbiter, dan kemampuan XR!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">UI Spasial</string>
+    <string name="xr_cap_content_3d">Konten 3D</string>
+    <string name="xr_cap_app_environment">Lingkungan Aplikasi</string>
+    <string name="xr_cap_passthrough_control">Kontrol Passthrough</string>
+    <string name="xr_cap_spatial_audio">Audio Spasial</string>
 </resources>

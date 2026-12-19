@@ -153,6 +153,13 @@ object DeviceFunFactCatalog {
             modelContains = listOf("tab s3"),
             manufacturerFilter = "samsung",
         ),
+        FunFactRule(
+            factRes = R.string.fun_fact_galaxy_xr,
+            deviceExact = setOf("moohan"),
+            modelPrefixes = listOf("sm-i610"),
+            modelContains = listOf("galaxy xr"),
+            manufacturerFilter = "samsung",
+        ),
     )
 
     private val PIXEL_AND_OTHER_RULES = listOf(
@@ -234,19 +241,29 @@ object DeviceFunFactCatalog {
         ),
         FunFactRule(
             factRes = R.string.fun_fact_emulator,
-            devicePrefixes = listOf("emu", "generic", "sdk_gphone", "vsoc_"),
-            modelContains = listOf("sdk_gphone", "emulator", "android sdk built for"),
+            devicePrefixes = listOf("emu", "generic", "sdk_gphone", "sdk_gxr", "vsoc_", "xr_emu"),
+            modelContains = listOf("sdk_gphone", "sdk_gxr", "emulator", "android sdk built for"),
         ),
     )
 
     private val ALL_RULES = TV_AND_STREAMING_RULES + SAMSUNG_RULES + PIXEL_AND_OTHER_RULES
 
     @StringRes
-    fun findFactRes(device: String, model: String, manufacturer: String): Int? {
+    fun findFactRes(
+        device: String,
+        model: String,
+        manufacturer: String,
+        isXrDevice: Boolean = false,
+    ): Int? {
         val normDevice = device.trim().lowercase(Locale.ROOT)
         val normModel = model.trim().lowercase(Locale.ROOT)
         val normManufacturer = manufacturer.trim().lowercase(Locale.ROOT)
         if (normDevice.isEmpty() && normModel.isEmpty()) return null
-        return ALL_RULES.firstOrNull { it.matches(normDevice, normModel, normManufacturer) }?.factRes
+        val matched = ALL_RULES.firstOrNull { it.matches(normDevice, normModel, normManufacturer) }?.factRes
+        return if (matched == R.string.fun_fact_emulator && isXrDevice) {
+            R.string.fun_fact_xr_emulator
+        } else {
+            matched
+        }
     }
 }

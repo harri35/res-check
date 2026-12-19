@@ -117,6 +117,7 @@ data class SpecListCallbacks(
     val onOpenNewWindow: () -> Unit,
     val onToggleFullscreen: () -> Unit,
     val onRefresh: () -> Unit,
+    val onRequestFullSpace: (() -> Unit)? = null,
 )
 
 @Immutable
@@ -265,6 +266,10 @@ private fun SpecPrimaryTopBarActions(
     isSearchActive: Boolean,
     callbacks: SpecListCallbacks,
 ) {
+    val requestFullSpace = callbacks.onRequestFullSpace
+    if (requestFullSpace != null) {
+        FullSpaceTopBarAction(onClick = requestFullSpace)
+    }
     OverviewTopBarAction(
         isHighlighted = isOverviewActive && !isSinglePane,
         onClick = callbacks.onOpenOverview,
@@ -312,6 +317,24 @@ private fun SpecPrimaryTopBarActions(
         canUseGrid = canUseGrid,
         callbacks = callbacks,
     )
+}
+
+@Composable
+private fun FullSpaceTopBarAction(onClick: () -> Unit) {
+    ResCheckTooltip(text = stringResource(R.string.action_enter_full_space)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.ViewInAr,
+                contentDescription = stringResource(R.string.action_enter_full_space),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
 }
 
 @Composable

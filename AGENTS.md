@@ -10,4 +10,6 @@
    1. For Compose app theme, see eu.airpatrol.android.compose.AppTheme.kt
 7. When updating code files in Java, consider converting them to Kotlin if it looks safe. 
    1. Try to limit the amount of conversions during one task so we can slowly migrate Java code files to Kotlin, but we do not risk too many regressions. Prefer to use Android Studio's tools to convert the existing code from Java to Kotlin.
+8. After finishing every new feature, provide a copy-paste GitHub PR description in Markdown for code review.
+   1. When addressing code review feedback, only provide an updated PR description if the changes have significantly altered the scope or implementation.
 

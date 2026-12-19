@@ -44,6 +44,22 @@ enum class FoldablePosture(@param:StringRes val labelRes: Int) {
     TABLETOP(R.string.posture_tabletop),
 }
 
+enum class XrSpatialCapability(@param:StringRes val labelRes: Int) {
+    SPATIAL_UI(R.string.xr_cap_spatial_ui),
+    CONTENT_3D(R.string.xr_cap_content_3d),
+    APP_ENVIRONMENT(R.string.xr_cap_app_environment),
+    PASSTHROUGH_CONTROL(R.string.xr_cap_passthrough_control),
+    SPATIAL_AUDIO(R.string.xr_cap_spatial_audio),
+}
+
+@Immutable
+data class LiveXrSnapshot(
+    val isXrSessionActive: Boolean = false,
+    val isFullSpace: Boolean = false,
+    val spatialCapabilities: List<XrSpatialCapability> = emptyList(),
+    val displayBlendMode: String? = null,
+)
+
 @Immutable
 data class LiveEnvironmentSnapshot(
     val windowWidthDp: Int = 0,
@@ -54,6 +70,7 @@ data class LiveEnvironmentSnapshot(
     val heightSizeClass: String = "",
     val foldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE,
     val displayCount: Int = 1,
+    val xrSnapshot: LiveXrSnapshot = LiveXrSnapshot(),
 )
 
 @Immutable
@@ -70,6 +87,7 @@ data class SpecEntry(
     val densityDpi: Int? = null,
     val densityBucket: String? = null,
     val fontScale: Float? = null,
+    val totalRamBytes: Long? = null,
     val chipValues: List<String> = emptyList(),
     val relatedIds: List<String> = emptyList(),
 ) {
@@ -91,10 +109,12 @@ data class SpecUiState(
 )
 
 enum class HighlightCategory {
+    XR_SPATIAL,
     REFRESH_RATE,
     HDR_COLOR,
     DISPLAY_CLARITY,
     FORM_FACTOR,
+    SYSTEM_RAM,
     ANDROID_VERSION,
     MEMORY_HEADROOM,
     MODERN_ARCHITECTURE,
