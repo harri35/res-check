@@ -43,6 +43,8 @@ object XrSpecCollector {
         xrSnapshot: LiveXrSnapshot,
         entries: MutableList<SpecEntry>,
     ) {
+        if (!xrSnapshot.isXrSessionActive) return
+
         entries.add(
             xrEntry(
                 id = "xr_space_mode",
