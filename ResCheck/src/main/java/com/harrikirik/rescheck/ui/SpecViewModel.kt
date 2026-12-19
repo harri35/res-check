@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.harrikirik.rescheck.model.ExportFormat
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
@@ -79,10 +80,19 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     }
 
     fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
-        if (environmentSnapshot.value != snapshot) {
-            environmentSnapshot.value = snapshot
+        val merged = snapshot.copy(xrSnapshot = environmentSnapshot.value.xrSnapshot)
+        if (environmentSnapshot.value != merged) {
+            environmentSnapshot.value = merged
         }
-        allEntries.value = InfoUtil.getSpecEntries(context, snapshot)
+        allEntries.value = InfoUtil.getSpecEntries(context, merged)
+    }
+
+    fun updateXrSnapshot(xrSnapshot: LiveXrSnapshot, context: Context = getApplication()) {
+        val current = environmentSnapshot.value
+        if (current.xrSnapshot == xrSnapshot) return
+        val updated = current.copy(xrSnapshot = xrSnapshot)
+        environmentSnapshot.value = updated
+        allEntries.value = InfoUtil.getSpecEntries(context, updated)
     }
 
     fun onCategorySelected(category: SpecCategoryType) {

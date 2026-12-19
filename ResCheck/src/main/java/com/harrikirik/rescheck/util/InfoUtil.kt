@@ -2,9 +2,12 @@ package com.harrikirik.rescheck.util
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
 import android.os.SystemClock
 import android.text.TextUtils
 import android.util.DisplayMetrics
@@ -19,6 +22,7 @@ import timber.log.Timber
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -50,6 +54,13 @@ object InfoUtil {
     private const val HEIGHT_CLASS_MEDIUM = 1
     private const val HEIGHT_CLASS_EXPANDED = 2
     private const val BYTES_PER_MB = 1024.0 * 1024.0
+    private const val BYTES_PER_GB = 1024L * 1024L * 1024L
+    private const val BYTES_PER_GB_DOUBLE = 1024.0 * 1024.0 * 1024.0
+    private const val VULKAN_MAJOR_SHIFT = 22
+    private const val VULKAN_MAJOR_MASK = 0x7F
+    private const val VULKAN_MINOR_SHIFT = 12
+    private const val VULKAN_MINOR_MASK = 0x3FF
+    private const val VULKAN_PATCH_MASK = 0xFFF
     private const val DEFAULT_MEMORY_BYTES = 16L * 1024L * 1024L
     private const val HOURS_PER_DAY = 24L
     private const val MINUTES_PER_HOUR = 60L
@@ -104,10 +115,38 @@ object InfoUtil {
         collectSafely("getScreenInfo") { entries.addAll(getScreenInfo(context, snapshot)) }
         collectSafely("getHardwareInfo") {
             entries.addAll(getMemoryInfo(context))
+            entries.addAll(getProcessorInfo(context))
+            entries.addAll(getStorageInfo(context))
             entries.addAll(getAbiInfo(context))
             entries.addAll(getGraphicsInfo(context))
+            entries.addAll(XrSpecCollector.collect(context, snapshot.xrSnapshot))
         }
         return entries
+    }
+
+    fun formatBytesGb(bytes: Long): String {
+        if (bytes <= 0L) return "0 MB"
+        return if (bytes >= BYTES_PER_GB) {
+            String.format(Locale.ROOT, "%.1f GB", bytes / BYTES_PER_GB_DOUBLE)
+        } else {
+            "${(bytes / BYTES_PER_MB).roundToInt()} MB"
+        }
+    }
+
+    fun formatByteSize(context: Context, bytes: Long): String {
+        if (bytes <= 0L) return context.getString(R.string.text_x_mb, "0")
+        return if (bytes >= BYTES_PER_GB) {
+            context.getString(R.string.text_x_gb, String.format(Locale.getDefault(), "%.1f", bytes / BYTES_PER_GB_DOUBLE))
+        } else {
+            context.getString(R.string.text_x_mb, (bytes / BYTES_PER_MB).roundToInt().toString())
+        }
+    }
+
+    fun formatVulkanVersion(packedVersion: Int): String {
+        val major = (packedVersion ushr VULKAN_MAJOR_SHIFT) and VULKAN_MAJOR_MASK
+        val minor = (packedVersion ushr VULKAN_MINOR_SHIFT) and VULKAN_MINOR_MASK
+        val patch = packedVersion and VULKAN_PATCH_MASK
+        return "$major.$minor.$patch"
     }
 
     fun getAndroidVersionLabel(sdkInt: Int): String? = ANDROID_VERSION_NAMES[sdkInt]
@@ -548,23 +587,21 @@ object InfoUtil {
         section: String,
         entries: MutableList<SpecEntry>,
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val hdrTypes = getSupportedHdrNames(display)
-            if (hdrTypes != null) {
-                entries.add(
-                    displayEntry(
-                        id = "${prefix}hdr",
-                        section = section,
-                        key = context.getString(R.string.text_hdr_support),
-                        value = if (hdrTypes.isEmpty()) context.getString(R.string.text_no) else hdrTypes.joinToString(", "),
-                        description = context.getString(R.string.desc_hdr_support),
-                        apiRef = "Display.getHdrCapabilities()",
-                        visualKind = if (hdrTypes.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
-                        chipValues = hdrTypes,
-                        related = listOf("${prefix}wide_color_gamut"),
-                    ),
-                )
-            }
+        val hdrTypes = getSupportedHdrNames(display)
+        if (hdrTypes != null) {
+            entries.add(
+                displayEntry(
+                    id = "${prefix}hdr",
+                    section = section,
+                    key = context.getString(R.string.text_hdr_support),
+                    value = if (hdrTypes.isEmpty()) context.getString(R.string.text_no) else hdrTypes.joinToString(", "),
+                    description = context.getString(R.string.desc_hdr_support),
+                    apiRef = "Display.getHdrCapabilities()",
+                    visualKind = if (hdrTypes.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
+                    chipValues = hdrTypes,
+                    related = listOf("${prefix}wide_color_gamut"),
+                ),
+            )
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -786,43 +823,126 @@ object InfoUtil {
 
     private fun getMemoryInfo(context: Context): List<SpecEntry> {
         val section = context.getString(R.string.text_device_memory)
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        val isLowRam = activityManager?.isLowRamDevice == true
-        val memoryClassMb = (getMemoryClassBytes(activityManager) / BYTES_PER_MB).toString()
-        val maxMemoryMb = (getAllowedMemoryBytes() / BYTES_PER_MB).toString()
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val isLowRam = am?.isLowRamDevice == true
+        val memInfo = am?.let { mgr -> ActivityManager.MemoryInfo().also { mgr.getMemoryInfo(it) } }
+        val totalRamBytes = memInfo?.let { info ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && info.advertisedMem > 0L) info.advertisedMem else info.totalMem
+        } ?: 0L
+        val relatedMem = listOf("hw_total_ram", "hw_memory_class", "hw_max_memory", "hw_low_ram")
 
-        return listOf(
+        val ramEntry = if (memInfo != null && totalRamBytes > 0L) {
+            val totalText = formatByteSize(context, totalRamBytes)
+            val availText = formatByteSize(context, memInfo.availMem)
+            hardwareEntry(
+                id = "hw_total_ram",
+                section = section,
+                key = context.getString(R.string.text_total_ram),
+                value = context.getString(R.string.text_ram_total_avail, totalText, availText),
+                description = context.getString(R.string.desc_total_ram),
+                apiRef = "ActivityManager.getMemoryInfo() · advertisedMem / totalMem / availMem",
+                totalRamBytes = totalRamBytes,
+                related = relatedMem - "hw_total_ram",
+            )
+        } else {
+            null
+        }
+        return listOfNotNull(
+            ramEntry,
             hardwareEntry(
                 id = "hw_memory_class",
                 section = section,
                 key = context.getString(R.string.text_device_memory_class_mb),
-                value = context.getString(R.string.text_x_mb, memoryClassMb),
+                value = context.getString(R.string.text_x_mb, (getMemoryClassBytes(am) / BYTES_PER_MB).toString()),
                 description = context.getString(R.string.desc_memory_class),
                 apiRef = "ActivityManager.getMemoryClass()",
-                related = listOf("hw_max_memory", "hw_low_ram"),
+                related = relatedMem - "hw_memory_class",
             ),
             hardwareEntry(
                 id = "hw_max_memory",
                 section = section,
                 key = context.getString(R.string.text_device_max_memory_mb),
-                value = context.getString(R.string.text_x_mb, maxMemoryMb),
+                value = context.getString(R.string.text_x_mb, (getAllowedMemoryBytes() / BYTES_PER_MB).toString()),
                 description = context.getString(R.string.desc_max_memory),
                 apiRef = "Runtime.getRuntime().maxMemory()",
-                related = listOf("hw_memory_class", "hw_low_ram"),
+                related = relatedMem - "hw_max_memory",
             ),
             hardwareEntry(
                 id = "hw_low_ram",
                 section = section,
                 key = context.getString(R.string.text_low_ram_device),
-                value = context.getString(
-                    if (isLowRam) R.string.text_low_ram_device_yes else R.string.text_low_ram_device_no,
-                ),
+                value = context.getString(if (isLowRam) R.string.text_low_ram_device_yes else R.string.text_low_ram_device_no),
                 description = context.getString(R.string.desc_low_ram),
                 apiRef = "ActivityManager.isLowRamDevice()",
-                developerTip = context.getString(
-                    if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false,
+                developerTip = context.getString(if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false),
+                related = relatedMem - "hw_low_ram",
+            ),
+        )
+    }
+
+    private fun getProcessorInfo(context: Context): List<SpecEntry> {
+        val section = context.getString(R.string.text_processor)
+        val entries = ArrayList<SpecEntry>()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manufacturer = Build.SOC_MANUFACTURER.trim().takeUnless { it.isBlank() || it.equals("unknown", ignoreCase = true) }
+            val model = Build.SOC_MODEL.trim().takeUnless { it.isBlank() || it.equals("unknown", ignoreCase = true) }
+            val socLabel = when {
+                manufacturer != null && model != null && model.startsWith(manufacturer, ignoreCase = true) -> model
+                manufacturer != null && model != null -> "$manufacturer $model"
+                else -> model ?: manufacturer
+            }
+            if (!socLabel.isNullOrBlank()) {
+                entries.add(
+                    hardwareEntry(
+                        id = "hw_soc_model",
+                        section = section,
+                        key = context.getString(R.string.text_soc_model),
+                        value = socLabel,
+                        description = context.getString(R.string.desc_soc_model),
+                        apiRef = "Build.SOC_MANUFACTURER · Build.SOC_MODEL",
+                        related = listOf("hw_cpu_cores", "hw_supported_abis", "device_hardware"),
+                    ),
+                )
+            }
+        }
+
+        val cores = Runtime.getRuntime().availableProcessors()
+        entries.add(
+            hardwareEntry(
+                id = "hw_cpu_cores",
+                section = section,
+                key = context.getString(R.string.text_cpu_cores),
+                value = context.getString(R.string.text_x_cores, cores),
+                description = context.getString(R.string.desc_cpu_cores),
+                apiRef = "Runtime.getRuntime().availableProcessors()",
+                related = listOf("hw_soc_model", "hw_supported_abis"),
+            ),
+        )
+        return entries
+    }
+
+    private fun getStorageInfo(context: Context): List<SpecEntry> {
+        val stats = runCatching {
+            val statFs = StatFs(Environment.getDataDirectory().path)
+            statFs.totalBytes to statFs.availableBytes
+        }.getOrNull() ?: return emptyList()
+        val (totalBytes, availableBytes) = stats
+        if (totalBytes <= 0L) return emptyList()
+
+        return listOf(
+            hardwareEntry(
+                id = "hw_internal_storage",
+                section = context.getString(R.string.text_storage),
+                key = context.getString(R.string.text_internal_storage),
+                value = context.getString(
+                    R.string.text_storage_total_avail,
+                    formatByteSize(context, totalBytes),
+                    formatByteSize(context, availableBytes),
                 ),
-                related = listOf("hw_memory_class", "hw_max_memory"),
+                description = context.getString(R.string.desc_internal_storage),
+                apiRef = "StatFs(Environment.getDataDirectory()).totalBytes / availableBytes",
+                related = listOf("hw_total_ram"),
             ),
         )
     }
@@ -839,25 +959,55 @@ object InfoUtil {
                 apiRef = "android.os.Build.SUPPORTED_ABIS",
                 visualKind = if (abis.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
                 chipValues = abis,
-                related = listOf("device_hardware"),
+                related = listOf("device_hardware", "hw_soc_model"),
             ),
         )
     }
 
     private fun getGraphicsInfo(context: Context): List<SpecEntry> {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return emptyList()
-        val info = am.deviceConfigurationInfo
-        return listOf(
+        val section = context.getString(R.string.text_graphics)
+        val entries = ArrayList<SpecEntry>()
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (am != null) {
+            val info = am.deviceConfigurationInfo
+            entries.add(
+                hardwareEntry(
+                    id = "hw_opengl_version",
+                    section = section,
+                    key = context.getString(R.string.text_openg_gl_version),
+                    value = context.getString(R.string.text_opengl_es, info.glEsVersion),
+                    description = context.getString(R.string.desc_opengl_version),
+                    apiRef = "ActivityManager.deviceConfigurationInfo.glEsVersion",
+                    related = listOf("hw_vulkan_version", "display_0_hdr", "display_0_wide_color_gamut"),
+                ),
+            )
+        }
+
+        val features = runCatching { context.packageManager.systemAvailableFeatures }.getOrNull().orEmpty()
+        val vulkanVersionFeature = features.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }
+        val vulkanLevelFeature = features.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL }
+        val vulkanValue = if (vulkanVersionFeature != null && vulkanVersionFeature.version > 0) {
+            val versionStr = formatVulkanVersion(vulkanVersionFeature.version)
+            if (vulkanLevelFeature != null && vulkanLevelFeature.version >= 0) {
+                context.getString(R.string.text_vulkan_version_level, versionStr, vulkanLevelFeature.version)
+            } else {
+                context.getString(R.string.text_vulkan_version_only, versionStr)
+            }
+        } else {
+            context.getString(R.string.text_not_supported)
+        }
+        entries.add(
             hardwareEntry(
-                id = "hw_opengl_version",
-                section = context.getString(R.string.text_graphics),
-                key = context.getString(R.string.text_openg_gl_version),
-                value = context.getString(R.string.text_opengl_es, info.glEsVersion),
-                description = context.getString(R.string.desc_opengl_version),
-                apiRef = "ActivityManager.deviceConfigurationInfo.glEsVersion",
-                related = listOf("display_0_hdr", "display_0_wide_color_gamut"),
+                id = "hw_vulkan_version",
+                section = section,
+                key = context.getString(R.string.text_vulkan_version),
+                value = vulkanValue,
+                description = context.getString(R.string.desc_vulkan_version),
+                apiRef = "PackageManager.FEATURE_VULKAN_HARDWARE_VERSION / LEVEL",
+                related = listOf("hw_opengl_version", "xr_platform_apis"),
             ),
         )
+        return entries
     }
 
     private fun getDisplayContextMetrics(context: Context, display: Display): DisplayMetrics =
@@ -901,9 +1051,6 @@ object InfoUtil {
     }
 
     private fun getSupportedHdrNames(display: Display): List<String>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            return null
-        }
         val hdr = display.hdrCapabilities ?: return null
         @Suppress("DEPRECATION")
         val supportedTypes = hdr.supportedHdrTypes
@@ -1065,6 +1212,7 @@ object InfoUtil {
         apiRef: String? = null,
         developerTip: String? = null,
         visualKind: SpecVisualKind = SpecVisualKind.NONE,
+        totalRamBytes: Long? = null,
         chipValues: List<String> = emptyList(),
         related: List<String> = emptyList(),
     ) = SpecEntry(
@@ -1077,6 +1225,7 @@ object InfoUtil {
         apiReference = apiRef,
         developerTip = developerTip,
         visualKind = visualKind,
+        totalRamBytes = totalRamBytes,
         chipValues = chipValues,
         relatedIds = related,
     )

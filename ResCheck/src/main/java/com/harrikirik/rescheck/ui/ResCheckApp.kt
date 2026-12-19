@@ -10,13 +10,20 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,20 +45,26 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
@@ -62,6 +75,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.model.ExportFormat
+import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
@@ -78,6 +92,11 @@ import com.harrikirik.rescheck.ui.components.SpecListPane
 import com.harrikirik.rescheck.ui.components.horizontalResizePointerIcon
 import com.harrikirik.rescheck.ui.components.resCheckShortcuts
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.xr.XrEnvironmentObserver
+import com.harrikirik.rescheck.ui.xr.XrFullSpaceLayout
+import com.harrikirik.rescheck.ui.xr.XrSpaceControls
+import com.harrikirik.rescheck.ui.xr.isXrSpatialSupported
+import com.harrikirik.rescheck.ui.xr.rememberXrSpaceControls
 import com.harrikirik.rescheck.util.Util
 
 @Immutable
@@ -126,6 +145,7 @@ fun ResCheckApp(
         onOpenNewWindow = hostActions.onOpenNewWindow,
         onToggleFullscreen = hostActions.onToggleFullscreen,
         onRefresh = { viewModel.refreshInfo(context) },
+        onXrSnapshotChanged = { xrSnapshot -> viewModel.updateXrSnapshot(xrSnapshot, context) },
         connectActions = connectActions,
         modifier = modifier,
     )
@@ -153,12 +173,25 @@ fun ResCheckContent(
     onToggleFullscreen: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
+    val context = LocalContext.current
+    val isInspection = LocalInspectionMode.current
+    val hasXrSpatialFeature = remember(context, isInspection) {
+        !isInspection && isXrSpatialSupported(context)
+    }
+    var hasNonZeroBounds by remember { mutableStateOf(false) }
+    val xrSpaceControls = rememberDeferredXrSpaceControls(
+        hasXrSpatialFeature = hasXrSpatialFeature,
+        hasNonZeroBounds = hasNonZeroBounds,
+        onXrSnapshotChanged = onXrSnapshotChanged,
+    )
+
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val navSuiteType = resolveNavigationSuiteType(adaptiveInfo)
     val directive = remember(adaptiveInfo) { calculatePaneScaffoldDirective(adaptiveInfo) }
-    val isSinglePane = directive.maxHorizontalPartitions <= 1
+    val isSinglePane = directive.maxHorizontalPartitions <= 1 && !xrSpaceControls.isSpatialUiEnabled
     val isCompactWidth = !adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
@@ -188,6 +221,7 @@ fun ResCheckContent(
         onOpenNewWindow,
         onToggleFullscreen,
         onRefresh,
+        xrSpaceControls.onRequestFullSpace,
         isSinglePane,
     ) {
         SpecListCallbacks(
@@ -214,6 +248,7 @@ fun ResCheckContent(
             onOpenNewWindow = onOpenNewWindow,
             onToggleFullscreen = onToggleFullscreen,
             onRefresh = onRefresh,
+            onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
         )
     }
 
@@ -256,54 +291,121 @@ fun ResCheckContent(
         )
     }
 
-    NavigationSuiteScaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .resCheckShortcuts(shortcutHandlers),
-        navigationSuiteType = navSuiteType,
-        navigationItems = {
-            SpecCategoryType.entries.forEach { category ->
-                val label = stringResource(category.labelRes)
-                NavigationSuiteItem(
-                    selected = uiState.selectedCategory == category,
-                    onClick = {
-                        onCategorySelected(category)
-                        if (isSinglePane) {
-                            popToSpecList(backStack)
-                        }
-                    },
-                    icon = { Icon(imageVector = iconForCategory(category), contentDescription = label) },
-                    label = { Text(label) },
-                    navigationSuiteType = navSuiteType,
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                )
-            }
-        },
-    ) {
-        val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
-        val isOverviewActive = selectedSpecId == null
-        val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
-            uiState.allEntries.firstOrNull { it.id == selectedSpecId }
-        }
+    val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
+    val isOverviewActive = selectedSpecId == null
+    val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
+        uiState.allEntries.firstOrNull { it.id == selectedSpecId }
+    }
 
-        if (adaptiveInfo.windowPosture.isTabletop) {
-            TabletopPostureLayout(
+    if (xrSpaceControls.isSpatialUiEnabled) {
+        XrFullSpaceLayout(
+            uiState = uiState,
+            selectedSpec = selectedSpec,
+            isOverviewActive = isOverviewActive,
+            isSearchActive = isSearchActive,
+            searchFocusTrigger = searchFocusTrigger,
+            searchFocusRequester = searchFocusRequester,
+            listCallbacks = listCallbacks,
+            shortcutHandlers = shortcutHandlers,
+            connectActions = connectActions,
+            onCategorySelected = onCategorySelected,
+            onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
+            onBack = { popBackStackSafely(backStack) },
+            onRequestHomeSpace = xrSpaceControls.onRequestHomeSpace,
+        )
+        return
+    }
+
+    AdaptiveNavigationScaffoldHost(
+        uiState = uiState,
+        adaptiveInfo = adaptiveInfo,
+        navSuiteType = navSuiteType,
+        directive = directive,
+        backStack = backStack,
+        selectedSpec = selectedSpec,
+        selectedSpecId = selectedSpecId,
+        isOverviewActive = isOverviewActive,
+        isSinglePane = isSinglePane,
+        isCompactWidth = isCompactWidth,
+        showPersistentSearch = showPersistentSearch,
+        isSearchActive = isSearchActive,
+        searchFocusTrigger = searchFocusTrigger,
+        searchFocusRequester = searchFocusRequester,
+        listCallbacks = listCallbacks,
+        shortcutHandlers = shortcutHandlers,
+        connectActions = connectActions,
+        hasNonZeroBounds = hasNonZeroBounds,
+        onNonZeroBoundsObserved = { hasNonZeroBounds = true },
+        onCategorySelected = onCategorySelected,
+        modifier = modifier,
+    )
+}
+
+@Suppress("LongParameterList")
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun AdaptiveNavigationScaffoldHost(
+    uiState: SpecUiState,
+    adaptiveInfo: WindowAdaptiveInfo,
+    navSuiteType: NavigationSuiteType,
+    directive: PaneScaffoldDirective,
+    backStack: NavBackStack<NavKey>,
+    selectedSpec: SpecEntry?,
+    selectedSpecId: String?,
+    isOverviewActive: Boolean,
+    isSinglePane: Boolean,
+    isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
+    isSearchActive: Boolean,
+    searchFocusTrigger: Int,
+    searchFocusRequester: FocusRequester,
+    listCallbacks: SpecListCallbacks,
+    shortcutHandlers: KeyboardShortcutHandlers,
+    connectActions: OverviewConnectActions,
+    hasNonZeroBounds: Boolean,
+    onNonZeroBoundsObserved: () -> Unit,
+    onCategorySelected: (SpecCategoryType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().resCheckShortcuts(shortcutHandlers)) {
+        if (maxWidth <= 0.dp || maxHeight <= 0.dp) return@BoxWithConstraints
+        if (!hasNonZeroBounds) {
+            SideEffect { onNonZeroBoundsObserved() }
+        }
+        val barInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
+        val layoutDirection = LocalLayoutDirection.current
+        val usableWidth = maxWidth - barInsets.calculateStartPadding(layoutDirection) - barInsets.calculateEndPadding(layoutDirection)
+        val usableHeight = maxHeight - barInsets.calculateTopPadding() - barInsets.calculateBottomPadding()
+        val safeNavSuiteType = resolveSafeNavigationSuiteType(navSuiteType, usableWidth, usableHeight)
+
+        NavigationSuiteScaffold(
+            modifier = Modifier.fillMaxSize(),
+            navigationSuiteType = safeNavSuiteType,
+            navigationItems = {
+                SpecCategoryType.entries.forEach { category ->
+                    val label = stringResource(category.labelRes)
+                    NavigationSuiteItem(
+                        selected = uiState.selectedCategory == category,
+                        onClick = {
+                            onCategorySelected(category)
+                            if (isSinglePane) {
+                                popToSpecList(backStack)
+                            }
+                        },
+                        icon = { Icon(imageVector = iconForCategory(category), contentDescription = label) },
+                        label = { Text(label) },
+                        navigationSuiteType = safeNavSuiteType,
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                    )
+                }
+            },
+        ) {
+            AdaptiveNavPaneContent(
                 uiState = uiState,
-                selectedSpec = selectedSpec,
-                isOverviewActive = isOverviewActive,
-                isCompactWidth = isCompactWidth,
-                isSearchActive = isSearchActive,
-                searchFocusTrigger = searchFocusTrigger,
-                searchFocusRequester = searchFocusRequester,
-                listCallbacks = listCallbacks,
-                connectActions = connectActions,
-                onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
-                onBack = { popBackStackSafely(backStack) },
-            )
-        } else {
-            AdaptiveListDetailNavHost(
-                uiState = uiState,
+                isTabletop = adaptiveInfo.windowPosture.isTabletop,
+                directive = directive,
                 backStack = backStack,
+                selectedSpec = selectedSpec,
                 selectedSpecId = selectedSpecId,
                 isOverviewActive = isOverviewActive,
                 isSinglePane = isSinglePane,
@@ -312,11 +414,84 @@ fun ResCheckContent(
                 isSearchActive = isSearchActive,
                 searchFocusTrigger = searchFocusTrigger,
                 searchFocusRequester = searchFocusRequester,
-                directive = directive,
                 listCallbacks = listCallbacks,
                 connectActions = connectActions,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberDeferredXrSpaceControls(
+    hasXrSpatialFeature: Boolean,
+    hasNonZeroBounds: Boolean,
+    onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)?,
+): XrSpaceControls {
+    var isXrSessionReady by remember { mutableStateOf(false) }
+    LaunchedEffect(hasXrSpatialFeature, hasNonZeroBounds) {
+        if (hasXrSpatialFeature && hasNonZeroBounds && !isXrSessionReady) {
+            withFrameNanos { }
+            isXrSessionReady = true
+        }
+    }
+    if (hasXrSpatialFeature && isXrSessionReady && onXrSnapshotChanged != null) {
+        XrEnvironmentObserver(onXrSnapshotChanged = onXrSnapshotChanged)
+    }
+    return rememberXrSpaceControls(
+        hasXrSpatialFeature = hasXrSpatialFeature,
+        isSessionReady = isXrSessionReady,
+    )
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun AdaptiveNavPaneContent(
+    uiState: SpecUiState,
+    isTabletop: Boolean,
+    directive: PaneScaffoldDirective,
+    backStack: NavBackStack<NavKey>,
+    selectedSpec: SpecEntry?,
+    selectedSpecId: String?,
+    isOverviewActive: Boolean,
+    isSinglePane: Boolean,
+    isCompactWidth: Boolean,
+    showPersistentSearch: Boolean,
+    isSearchActive: Boolean,
+    searchFocusTrigger: Int,
+    searchFocusRequester: FocusRequester,
+    listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
+) {
+    if (isTabletop) {
+        TabletopPostureLayout(
+            uiState = uiState,
+            selectedSpec = selectedSpec,
+            isOverviewActive = isOverviewActive,
+            isCompactWidth = isCompactWidth,
+            isSearchActive = isSearchActive,
+            searchFocusTrigger = searchFocusTrigger,
+            searchFocusRequester = searchFocusRequester,
+            listCallbacks = listCallbacks,
+            connectActions = connectActions,
+            onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
+            onBack = { popBackStackSafely(backStack) },
+        )
+    } else {
+        AdaptiveListDetailNavHost(
+            uiState = uiState,
+            backStack = backStack,
+            selectedSpecId = selectedSpecId,
+            isOverviewActive = isOverviewActive,
+            isSinglePane = isSinglePane,
+            isCompactWidth = isCompactWidth,
+            showPersistentSearch = showPersistentSearch,
+            isSearchActive = isSearchActive,
+            searchFocusTrigger = searchFocusTrigger,
+            searchFocusRequester = searchFocusRequester,
+            directive = directive,
+            listCallbacks = listCallbacks,
+            connectActions = connectActions,
+        )
     }
 }
 
@@ -649,7 +824,25 @@ private fun resolveNavigationSuiteType(adaptiveInfo: WindowAdaptiveInfo): Naviga
     }
 }
 
-private fun iconForCategory(category: SpecCategoryType): ImageVector = when (category) {
+internal fun resolveSafeNavigationSuiteType(
+    preferred: NavigationSuiteType,
+    usableWidth: Dp,
+    usableHeight: Dp,
+): NavigationSuiteType {
+    val isWideRail = preferred == NavigationSuiteType.WideNavigationRailExpanded ||
+        preferred == NavigationSuiteType.WideNavigationRailCollapsed
+    val isShortBar = preferred == NavigationSuiteType.ShortNavigationBarCompact ||
+        preferred == NavigationSuiteType.ShortNavigationBarMedium ||
+        preferred == NavigationSuiteType.NavigationBar
+    return when {
+        usableWidth <= 0.dp || usableHeight <= 0.dp -> NavigationSuiteType.None
+        isWideRail && (usableWidth < MIN_WIDE_RAIL_WIDTH || usableHeight < MIN_WIDE_RAIL_HEIGHT) -> NavigationSuiteType.None
+        isShortBar && usableHeight < MIN_NAV_BAR_HEIGHT -> NavigationSuiteType.None
+        else -> preferred
+    }
+}
+
+internal fun iconForCategory(category: SpecCategoryType): ImageVector = when (category) {
     SpecCategoryType.ALL -> ResCheckIcons.Apps
     SpecCategoryType.DEVICE -> ResCheckIcons.Smartphone
     SpecCategoryType.DISPLAY -> ResCheckIcons.Monitor
@@ -658,6 +851,9 @@ private fun iconForCategory(category: SpecCategoryType): ImageVector = when (cat
 }
 
 private val MIN_DRAG_TOUCH_DP = 48.dp
+private val MIN_WIDE_RAIL_WIDTH = 96.dp
+private val MIN_WIDE_RAIL_HEIGHT = 140.dp
+private val MIN_NAV_BAR_HEIGHT = 120.dp
 private const val ENTER_FADE_MS = 180
 private const val ENTER_SLIDE_MS = 200
 private const val EXIT_FADE_MS = 120

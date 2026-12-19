@@ -15,6 +15,18 @@
         android:name="android.hardware.type.pc"
         android:required="false" />
 
+    <uses-feature
+        android:name="android.software.xr.api.spatial"
+        android:required="false" />
+
+    <!-- Strip unused permissions merged transitively from ExoPlayer via Jetpack XR SceneCore -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WAKE_LOCK"
+        tools:node="remove" />
+
     <application
         android:name="com.harrikirik.rescheck.App"
         android:allowBackup="true"
@@ -34,8 +46,11 @@
             android:name="com.harrikirik.rescheck.activity.MainActivity"
             android:exported="true"
             android:resizeableActivity="true"
-            android:windowSoftInputMode="stateHidden|adjustResize"
-            tools:targetApi="n">
+            android:windowSoftInputMode="stateHidden|adjustResize">
+            <property
+                android:name="android.window.PROPERTY_XR_ACTIVITY_START_MODE"
+                android:value="XR_ACTIVITY_START_MODE_HOME_SPACE" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -46,8 +61,7 @@
         <activity
             android:name="com.harrikirik.rescheck.activity.TvActivity"
             android:exported="true"
-            android:resizeableActivity="true"
-            tools:targetApi="n">
+            android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

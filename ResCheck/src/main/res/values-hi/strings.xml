@@ -341,4 +341,63 @@
     <string name="fun_fact_rog_phone_8">165 Hz AMOLED डिस्प्ले, AirTrigger शोल्डर कंट्रोल और डुअल USB-C पोर्ट के साथ शीर्ष फ़्रेम रेट के लिए निर्मित!</string>
     <string name="fun_fact_honor_flagship">उच्च-घनत्व सिलिकॉन-कार्बन बैटरी तकनीक और बेहद टिकाऊ एंटी-ड्रॉप ग्लास के लिए प्रसिद्ध!</string>
     <string name="fun_fact_emulator">Android एमुलेटर पर चल रहा है — अनुकूली लेआउट और डिवाइस विवरण जांचने का शानदार काम!</string>
+
+    <string name="text_processor">प्रोसेसर</string>
+    <string name="text_storage">स्टोरेज</string>
+    <string name="text_xr_spatial">XR और स्पैशियल</string>
+    <string name="text_total_ram">सिस्टम RAM</string>
+    <string name="text_ram_total_avail">%1$s कुल (%2$s उपलब्ध)</string>
+    <string name="text_soc_model">सिस्टम ऑन चिप (SoC)</string>
+    <string name="text_cpu_cores">CPU कोर</string>
+    <string name="text_x_cores">%1$d कोर</string>
+    <string name="text_internal_storage">इंटरनल स्टोरेज</string>
+    <string name="text_storage_total_avail">%1$s कुल (%2$s खाली)</string>
+    <string name="text_vulkan_version">Vulkan API</string>
+    <string name="text_vulkan_version_level">Vulkan %1$s (स्तर %2$d)</string>
+    <string name="text_vulkan_version_only">Vulkan %1$s</string>
+    <string name="text_not_supported">समर्थित नहीं है</string>
+
+    <string name="text_xr_space_mode">XR स्पेस मोड</string>
+    <string name="xr_space_full">फ़ुल स्पेस (Full Space)</string>
+    <string name="xr_space_home">होम स्पेस (Home Space)</string>
+    <string name="text_xr_spatial_capabilities">स्पैशियल क्षमताएँ</string>
+    <string name="text_xr_display_blend_mode">डिस्प्ले ब्लेंड मोड</string>
+    <string name="xr_blend_alpha">अल्फ़ा ब्लेंड (वीडियो पासथ्रू)</string>
+    <string name="xr_blend_additive">एडिटिव (ऑप्टिकल सी-थ्रू)</string>
+    <string name="xr_blend_none">कोई ब्लेंडिंग नहीं</string>
+    <string name="text_xr_platform_apis">XR प्लेटफ़ॉर्म API</string>
+    <string name="text_xr_input_capabilities">XR इनपुट हार्डवेयर</string>
+    <string name="xr_input_hand_tracking">हैंड ट्रैकिंग</string>
+    <string name="xr_input_eye_tracking">आई ट्रैकिंग</string>
+    <string name="xr_input_controllers">6DoF कंट्रोलर</string>
+    <string name="action_enter_full_space">फ़ुल स्पेस में जाएँ</string>
+    <string name="action_enter_home_space">होम स्पेस पर लौटें</string>
+
+    <string name="desc_total_ram">डिवाइस में इंस्टॉल कुल भौतिक RAM और OS तथा ऐप्स के लिए वर्तमान में उपलब्ध मेमोरी।</string>
+    <string name="desc_soc_model">CPU, GPU और AI कार्यभार चलाने वाला सिस्टम-ऑन-चिप निर्माता और सिलिकॉन मॉडल।</string>
+    <string name="desc_cpu_cores">प्रोसेसर पर थ्रेड शेड्यूल करने के लिए उपलब्ध लॉजिकल CPU कोर की संख्या।</string>
+    <string name="desc_internal_storage">ऐप्स और मीडिया के लिए कुल उपयोग योग्य इंटरनल फ़्लैश स्टोरेज क्षमता और शेष खाली स्थान।</string>
+    <string name="desc_vulkan_version">GPU द्वारा समर्थित उच्चतम Vulkan लो-ओवरहेड 3D ग्राफ़िक्स API संस्करण और हार्डवेयर स्तर।</string>
+    <string name="desc_xr_space_mode">वर्तमान Android XR मल्टीटास्किंग मोड: होम स्पेस अन्य ऐप्स के साथ चलता है, जबकि फ़ुल स्पेस 3D स्पैशियल पैनल और ऑर्बिटर अनलॉक करता है।</string>
+    <string name="desc_xr_spatial_capabilities">इस ऐप के लिए वर्तमान में अनुमत लाइव स्पैशियल सुविधाएँ, जिनमें स्पैशियल UI, 3D सामग्री, पासथ्रू नियंत्रण, परिवेश और स्पैशियल ऑडियो शामिल हैं।</string>
+    <string name="desc_xr_display_blend_mode">वर्चुअल ग्राफ़िक्स वास्तविक दुनिया के साथ कैसे मिलते हैं: वीडियो-पासथ्रू हेडसेट के लिए अल्फ़ा ब्लेंड, या पारदर्शी ऑप्टिकल XR चश्मे के लिए एडिटिव।</string>
+    <string name="desc_xr_platform_apis">PackageManager द्वारा रिपोर्ट किए गए Android XR सिस्टम रनटाइम, जैसे Spatial API (Jetpack XR) और OpenXR।</string>
+    <string name="desc_xr_input_capabilities">डिवाइस द्वारा घोषित विशेष XR ट्रैकिंग और इनपुट हार्डवेयर, जैसे हैंड ट्रैकिंग, आई ट्रैकिंग और 6DoF मोशन कंट्रोलर।</string>
+
+    <string name="highlight_xr_spatial_title">स्पैशियल कंप्यूटिंग के लिए तैयार</string>
+    <string name="highlight_xr_spatial_sub">इमर्सिव फ़्लोटिंग पैनल और मल्टीमॉडल इनपुट के साथ Android XR %1$s का समर्थन करता है।</string>
+    <string name="highlight_xr_passthrough_title">मिक्स्ड-रियलिटी वीडियो पासथ्रू</string>
+    <string name="highlight_xr_passthrough_sub">अल्फ़ा-ब्लेंडेड ऑप्टिक्स स्पष्ट वर्चुअल पैनल को आपके परिवेश के साथ सहजता से मिलाते हैं।</string>
+    <string name="highlight_xr_additive_title">ऑप्टिकल सी-थ्रू XR डिस्प्ले</string>
+    <string name="highlight_xr_additive_sub">एडिटिव डिस्प्ले ऑप्टिक्स चमकदार विज़ुअल को सीधे वास्तविक दुनिया पर दिखाते हैं।</string>
+    <string name="highlight_system_ram_title">%1$s सिस्टम RAM पावरहाउस</string>
+    <string name="highlight_system_ram_sub">प्रचुर भौतिक मेमोरी भारी मल्टीटास्किंग और स्पैशियल ऐप्स को बेहद तेज़ रखती है।</string>
+    <string name="fun_fact_galaxy_xr">Samsung और Google का पहला Android XR हेडसेट — डुअल 4K माइक्रो-OLED डिस्प्ले, Snapdragon XR2+ Gen 2 और मल्टीमॉडल हैंड व आई ट्रैकिंग!</string>
+    <string name="fun_fact_xr_emulator">Android XR एमुलेटर पर चल रहा है — स्पैशियल पैनल, ऑर्बिटर और XR क्षमताओं का परीक्षण करने का शानदार काम!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">स्पैशियल UI</string>
+    <string name="xr_cap_content_3d">3D सामग्री</string>
+    <string name="xr_cap_app_environment">ऐप परिवेश</string>
+    <string name="xr_cap_passthrough_control">पासथ्रू नियंत्रण</string>
+    <string name="xr_cap_spatial_audio">स्पैशियल ऑडियो</string>
 </resources>

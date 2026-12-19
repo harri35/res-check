@@ -38,6 +38,7 @@ object DeviceHighlightsAnalyzer {
     private const val BIG_SCREEN_INCHES = 7.5f
     private const val COMPACT_MAX_INCHES = 6.3f
     private const val MODERN_ANDROID_SDK = 34
+    private const val HIGH_SYSTEM_RAM_BYTES = 7L * 1024L * 1024L * 1024L
     private const val GENEROUS_MEMORY_MB = 512f
     private const val GENEROUS_MEMORY_CLASS_MB = 256f
     private const val MULTI_MODE_MIN_COUNT = 2
@@ -73,6 +74,7 @@ object DeviceHighlightsAnalyzer {
             identity = identity,
             yesLabel = context.getString(R.string.text_yes),
             noTouchLabel = context.getString(R.string.touchscreen_no_touch),
+            formatRamLabel = { bytes -> InfoUtil.formatByteSize(context, bytes) },
         )
         val funFact = resolved.funFactRes?.let { context.getString(it) }
         val highlights = resolved.specs.map { spec ->
@@ -89,24 +91,33 @@ object DeviceHighlightsAnalyzer {
         )
     }
 
+    @Suppress("LongParameterList")
     fun resolveHighlights(
         entries: List<SpecEntry>,
         snapshot: LiveEnvironmentSnapshot,
         identity: DeviceIdentity,
         yesLabel: String = "Yes",
         noTouchLabel: String = "No touch",
+        formatRamLabel: (Long) -> String = InfoUtil::formatBytesGb,
     ): ResolvedHighlights {
         val byId = entries.associateBy { it.id }
         val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
+        val isXrDevice = snapshot.xrSnapshot.isXrSessionActive ||
+            byId["xr_platform_apis"] != null ||
+            byId["xr_space_mode"] != null
         val funFactRes = DeviceFunFactCatalog.findFactRes(
             device = identity.deviceCodename,
             model = modelName,
             manufacturer = identity.manufacturer,
+            isXrDevice = isXrDevice,
         )
         val candidates = ArrayList<HighlightSpec>()
+        if (isXrDevice) {
+            collectXrHighlights(byId, snapshot, candidates)
+        }
         collectDisplayHighlights(byId, yesLabel, candidates)
         collectFormFactorAndPlatformHighlights(byId, snapshot, identity.sdkInt, candidates)
-        collectHardwareAndFallbackHighlights(byId, yesLabel, noTouchLabel, candidates)
+        collectHardwareAndFallbackHighlights(byId, yesLabel, noTouchLabel, isXrDevice, formatRamLabel, candidates)
         return ResolvedHighlights(
             modelName = modelName,
             funFactRes = funFactRes,
@@ -289,35 +300,86 @@ object DeviceHighlightsAnalyzer {
         }
     }
 
+    private fun collectXrHighlights(
+        byId: Map<String, SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val apisLabel = byId["xr_platform_apis"]?.value?.ifBlank { null }
+            ?: byId["xr_space_mode"]?.value?.ifBlank { null }
+            ?: "Spatial UI"
+        out.add(
+            HighlightSpec(
+                category = HighlightCategory.XR_SPATIAL,
+                titleRes = R.string.highlight_xr_spatial_title,
+                subtitleRes = R.string.highlight_xr_spatial_sub,
+                subtitleArgs = listOf(apisLabel),
+            ),
+        )
+
+        when (snapshot.xrSnapshot.displayBlendMode) {
+            XrSpecCollector.BLEND_ALPHA -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.XR_SPATIAL,
+                    titleRes = R.string.highlight_xr_passthrough_title,
+                    subtitleRes = R.string.highlight_xr_passthrough_sub,
+                ),
+            )
+            XrSpecCollector.BLEND_ADDITIVE -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.XR_SPATIAL,
+                    titleRes = R.string.highlight_xr_additive_title,
+                    subtitleRes = R.string.highlight_xr_additive_sub,
+                ),
+            )
+        }
+    }
+
+    @Suppress("LongParameterList")
     private fun collectHardwareAndFallbackHighlights(
         byId: Map<String, SpecEntry>,
         yesLabel: String,
         noTouchLabel: String,
+        isXrDevice: Boolean,
+        formatRamLabel: (Long) -> String,
         out: MutableList<HighlightSpec>,
     ) {
-        addMemoryAndArchitectureHighlights(byId, out)
-        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, out)
+        addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
+        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, out)
     }
 
     private fun addMemoryAndArchitectureHighlights(
         byId: Map<String, SpecEntry>,
+        formatRamLabel: (Long) -> String,
         out: MutableList<HighlightSpec>,
     ) {
-        val maxMemEntry = byId["hw_max_memory"]
-        val memClassEntry = byId["hw_memory_class"]
-        val maxMemMb = parseFirstFloat(maxMemEntry?.value) ?: 0f
-        val memClassMb = parseFirstFloat(memClassEntry?.value) ?: 0f
-        if (maxMemMb >= GENEROUS_MEMORY_MB || memClassMb >= GENEROUS_MEMORY_CLASS_MB) {
-            val label = maxMemEntry?.value?.ifBlank { memClassEntry?.value.orEmpty() }.orEmpty()
-            if (label.isNotEmpty()) {
-                out.add(
-                    HighlightSpec(
-                        category = HighlightCategory.MEMORY_HEADROOM,
-                        titleRes = R.string.highlight_memory_title,
-                        titleArgs = listOf(label),
-                        subtitleRes = R.string.highlight_memory_sub,
-                    ),
-                )
+        val totalRamBytes = byId["hw_total_ram"]?.totalRamBytes ?: 0L
+        if (totalRamBytes >= HIGH_SYSTEM_RAM_BYTES) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.SYSTEM_RAM,
+                    titleRes = R.string.highlight_system_ram_title,
+                    titleArgs = listOf(formatRamLabel(totalRamBytes)),
+                    subtitleRes = R.string.highlight_system_ram_sub,
+                ),
+            )
+        } else {
+            val maxMemEntry = byId["hw_max_memory"]
+            val memClassEntry = byId["hw_memory_class"]
+            val maxMemMb = parseFirstFloat(maxMemEntry?.value) ?: 0f
+            val memClassMb = parseFirstFloat(memClassEntry?.value) ?: 0f
+            if (maxMemMb >= GENEROUS_MEMORY_MB || memClassMb >= GENEROUS_MEMORY_CLASS_MB) {
+                val label = maxMemEntry?.value?.ifBlank { memClassEntry?.value.orEmpty() }.orEmpty()
+                if (label.isNotEmpty()) {
+                    out.add(
+                        HighlightSpec(
+                            category = HighlightCategory.MEMORY_HEADROOM,
+                            titleRes = R.string.highlight_memory_title,
+                            titleArgs = listOf(label),
+                            subtitleRes = R.string.highlight_memory_sub,
+                        ),
+                    )
+                }
             }
         }
 
@@ -342,6 +404,7 @@ object DeviceHighlightsAnalyzer {
         byId: Map<String, SpecEntry>,
         yesLabel: String,
         noTouchLabel: String,
+        isXrDevice: Boolean,
         out: MutableList<HighlightSpec>,
     ) {
         val modesCount = byId["display_0_supported_modes"]?.chipValues?.size ?: 0
@@ -360,7 +423,7 @@ object DeviceHighlightsAnalyzer {
         val physicalInches = parseFirstFloat(physicalEntry?.value)
         val isNoTouch = isNoTouchDevice(byId["screen_touch_type"]?.value, noTouchLabel)
         val isCompactPhoneSize = physicalInches != null && physicalInches > 0f && physicalInches <= COMPACT_MAX_INCHES
-        if (!isNoTouch && isCompactPhoneSize) {
+        if (!isNoTouch && !isXrDevice && isCompactPhoneSize) {
             out.add(
                 HighlightSpec(
                     category = HighlightCategory.COMPACT_ERGONOMICS,

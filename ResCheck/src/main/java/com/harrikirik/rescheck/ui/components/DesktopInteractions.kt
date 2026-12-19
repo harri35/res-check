@@ -4,7 +4,6 @@ package com.harrikirik.rescheck.ui.components
 
 import android.content.ClipData
 import android.content.ClipDescription
-import android.os.Build
 import android.view.View
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -175,14 +174,9 @@ fun Modifier.specDragSource(
             if (text.isBlank()) {
                 null
             } else {
-                val dragFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    View.DRAG_FLAG_GLOBAL
-                } else {
-                    0
-                }
                 DragAndDropTransferData(
                     clipData = ClipData.newPlainText(label, text),
-                    flags = dragFlags,
+                    flags = View.DRAG_FLAG_GLOBAL,
                 )
             }
         },
@@ -216,11 +210,7 @@ fun Modifier.plainTextDropTarget(target: DragAndDropTarget): Modifier = this.dra
 )
 
 fun horizontalResizePointerIcon(): PointerIcon =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
-    } else {
-        PointerIcon.Hand
-    }
+    PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
 
 @Immutable
 data class CardInteractionFlags(val isHovered: Boolean = false, val isFocused: Boolean = false)
