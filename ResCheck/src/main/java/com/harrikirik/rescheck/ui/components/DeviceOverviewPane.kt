@@ -654,11 +654,13 @@ private fun OverviewBadge(text: String) {
 }
 
 private fun iconForHighlight(category: HighlightCategory): ImageVector = when (category) {
+    HighlightCategory.XR_SPATIAL -> ResCheckIcons.ViewInAr
     HighlightCategory.REFRESH_RATE -> ResCheckIcons.Bolt
     HighlightCategory.HDR_COLOR -> ResCheckIcons.AutoAwesome
     HighlightCategory.DISPLAY_CLARITY -> ResCheckIcons.Monitor
     HighlightCategory.FORM_FACTOR -> ResCheckIcons.AspectRatio
     HighlightCategory.ANDROID_VERSION -> ResCheckIcons.Verified
+    HighlightCategory.SYSTEM_RAM -> ResCheckIcons.Memory
     HighlightCategory.MEMORY_HEADROOM -> ResCheckIcons.Memory
     HighlightCategory.MODERN_ARCHITECTURE -> ResCheckIcons.Bolt
     HighlightCategory.ADAPTIVE_MODES -> ResCheckIcons.Monitor

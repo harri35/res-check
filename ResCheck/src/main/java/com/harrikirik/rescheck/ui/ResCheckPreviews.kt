@@ -67,6 +67,15 @@ private fun previewDeviceEntries(): List<SpecEntry> = listOf(
         relatedIds = listOf("device_model"),
     ),
     SpecEntry(
+        id = "hw_total_ram",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = "Device memory",
+        key = "System RAM",
+        value = "16.0 GB total (9.4 GB available)",
+        description = "Total physical RAM installed in the device and the memory currently available.",
+        apiReference = "ActivityManager.getMemoryInfo() · totalMem / availMem",
+    ),
+    SpecEntry(
         id = "hw_supported_abis",
         categoryType = SpecCategoryType.HARDWARE,
         sectionTitle = "Device ABI",
@@ -76,6 +85,15 @@ private fun previewDeviceEntries(): List<SpecEntry> = listOf(
         apiReference = "android.os.Build.SUPPORTED_ABIS",
         visualKind = SpecVisualKind.CHIP_LIST,
         chipValues = listOf("arm64-v8a"),
+    ),
+    SpecEntry(
+        id = "hw_vulkan_version",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = "Graphics",
+        key = "Vulkan API",
+        value = "Vulkan 1.3.0 (Level 1)",
+        description = "Highest Vulkan low-overhead 3D graphics API version and hardware feature level.",
+        apiReference = "PackageManager.FEATURE_VULKAN_HARDWARE_VERSION / LEVEL",
     ),
 )
 

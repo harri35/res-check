@@ -341,4 +341,57 @@
     <string name="fun_fact_rog_phone_8">Loodud maksimaalse kaadrisageduse jaoks 165 Hz AMOLED ekraani, AirTrigger õlanuppude ja kahe USB-C pordiga!</string>
     <string name="fun_fact_honor_flagship">Tunnustatud suure energiatihedusega räni-süsinikakude ja ülitugeva kukkumiskindla klaasi teerajajana!</string>
     <string name="fun_fact_emulator">Töötab Androidi emulaatoris — suurepärane töö kohanduvate paigutuste ja seadmeandmete testimisel!</string>
+
+    <string name="text_processor">Protsessor</string>
+    <string name="text_storage">Salvestusruum</string>
+    <string name="text_xr_spatial">XR ja ruumiline UI</string>
+    <string name="text_total_ram">Süsteemi RAM</string>
+    <string name="text_ram_total_avail">%1$s kokku (%2$s saadaval)</string>
+    <string name="text_soc_model">Kiibistik (SoC)</string>
+    <string name="text_cpu_cores">CPU tuumad</string>
+    <string name="text_x_cores">%1$d tuuma</string>
+    <string name="text_internal_storage">Sisemälu</string>
+    <string name="text_storage_total_avail">%1$s kokku (%2$s vaba)</string>
+    <string name="text_vulkan_version">Vulkan API</string>
+    <string name="text_vulkan_version_level">Vulkan %1$s (tase %2$d)</string>
+    <string name="text_vulkan_version_only">Vulkan %1$s</string>
+    <string name="text_not_supported">Ei ole toetatud</string>
+
+    <string name="text_xr_space_mode">XR ruumirežiim</string>
+    <string name="xr_space_full">Full Space</string>
+    <string name="xr_space_home">Home Space</string>
+    <string name="text_xr_spatial_capabilities">Ruumilised võimalused</string>
+    <string name="text_xr_display_blend_mode">Ekraani segamisrežiim</string>
+    <string name="xr_blend_alpha">Alpha Blend (videoläbipaistvus)</string>
+    <string name="xr_blend_additive">Aditiivne (läbipaistev optika)</string>
+    <string name="xr_blend_none">Segamine puudub</string>
+    <string name="text_xr_platform_apis">XR platvormi API-d</string>
+    <string name="text_xr_input_capabilities">XR sisendriistvara</string>
+    <string name="xr_input_hand_tracking">Käte jälgimine</string>
+    <string name="xr_input_eye_tracking">Silmade jälgimine</string>
+    <string name="xr_input_controllers">6DoF kontrollerid</string>
+    <string name="action_enter_full_space">Ava Full Space</string>
+    <string name="action_enter_home_space">Tagasi Home Space\'i</string>
+
+    <string name="desc_total_ram">Seadmesse paigaldatud füüsiline RAM kokku ning süsteemile ja rakendustele hetkel vaba mälu.</string>
+    <string name="desc_soc_model">Kiibistiku tootja ja mudel, mis juhib CPU, GPU ja tehisintellekti tööd.</string>
+    <string name="desc_cpu_cores">Loogiliste CPU tuumade arv, mida protsessor saab lõimede töötlemiseks kasutada.</string>
+    <string name="desc_internal_storage">Sisemise välkmälu kasutatav kogumaht ja vaba ruum rakendustele ning meediale.</string>
+    <string name="desc_vulkan_version">Kõrgeim GPU toetatud Vulkan 3D-graafika API versioon ja riistvaratase.</string>
+    <string name="desc_xr_space_mode">Aktiivne Android XR režiim: Home Space töötab teiste rakenduste kõrval, Full Space avab 3D ruumipaneelid ja orbiterid.</string>
+    <string name="desc_xr_spatial_capabilities">Sellele rakendusele hetkel lubatud ruumilised võimed: Spatial UI, 3D-sisu, passthrough, keskkonnad ja ruumiline heli.</string>
+    <string name="desc_xr_display_blend_mode">Kuidas virtuaalne pilt pärismaailmaga sulandub: Alpha Blend peakomplektides või Aditiivne läbipaistvates XR-prillides.</string>
+    <string name="desc_xr_platform_apis">PackageManageri raporteeritud Android XR käituskeskkonnad nagu Spatial API (Jetpack XR) ja OpenXR.</string>
+    <string name="desc_xr_input_capabilities">Seadme deklareeritud XR-jälgimis- ja sisendriistvara nagu käte jälgimine, silmade jälgimine ja 6DoF kontrollerid.</string>
+
+    <string name="highlight_xr_spatial_title">Valmis ruumiliseks arvutuseks</string>
+    <string name="highlight_xr_spatial_sub">Toetab Android XR %1$s ujuvate 3D-paneelide ja mitmekülgse sisendiga.</string>
+    <string name="highlight_xr_passthrough_title">Segareaalsuse videoläbipaistvus</string>
+    <string name="highlight_xr_passthrough_sub">Alpha Blend optika ühendab teravad virtuaalpaneelid sujuvalt sinu ümbrusega.</string>
+    <string name="highlight_xr_additive_title">Läbipaistev optiline XR-ekraan</string>
+    <string name="highlight_xr_additive_sub">Aditiivne optika kihitab erksad visuaalid otse pärismaailma kohale.</string>
+    <string name="highlight_system_ram_title">%1$s süsteemi RAM-i jõujaam</string>
+    <string name="highlight_system_ram_sub">Rohke füüsiline mälu hoiab nõudliku multitegumtöö ja ruumilised rakendused sujuvana.</string>
+    <string name="fun_fact_galaxy_xr">Samsungi ja Google\'i esimene Android XR peakomplekt — kaks 4K Micro-OLED ekraani, Snapdragon XR2+ Gen 2 ning käte ja silmade jälgimine!</string>
+    <string name="fun_fact_xr_emulator">Töötab Android XR emulaatoris — suurepärane töö ruumipaneelide, orbiterite ja XR-võimete testimisel!</string>
 </resources>

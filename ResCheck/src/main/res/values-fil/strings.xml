@@ -341,4 +341,57 @@
     <string name="fun_fact_rog_phone_8">Ginawa para sa pinakamataas na frame rate na may 165 Hz AMOLED display, AirTrigger controls, at dalawang USB-C port!</string>
     <string name="fun_fact_honor_flagship">Kilala sa makabagong high-density silicon-carbon battery tech at napakatibay na anti-drop glass!</string>
     <string name="fun_fact_emulator">Tumatakbo sa Android Emulator — mahusay sa pagsubok ng adaptive layouts at device specs!</string>
+
+    <string name="text_processor">Processor</string>
+    <string name="text_storage">Storage</string>
+    <string name="text_xr_spatial">XR at Spatial</string>
+    <string name="text_total_ram">System RAM</string>
+    <string name="text_ram_total_avail">%1$s kabuuan (%2$s available)</string>
+    <string name="text_soc_model">System on Chip (SoC)</string>
+    <string name="text_cpu_cores">CPU cores</string>
+    <string name="text_x_cores">%1$d core</string>
+    <string name="text_internal_storage">Internal storage</string>
+    <string name="text_storage_total_avail">%1$s kabuuan (%2$s libre)</string>
+    <string name="text_vulkan_version">Vulkan API</string>
+    <string name="text_vulkan_version_level">Vulkan %1$s (Antas %2$d)</string>
+    <string name="text_vulkan_version_only">Vulkan %1$s</string>
+    <string name="text_not_supported">Hindi suportado</string>
+
+    <string name="text_xr_space_mode">XR space mode</string>
+    <string name="xr_space_full">Full Space</string>
+    <string name="xr_space_home">Home Space</string>
+    <string name="text_xr_spatial_capabilities">Mga kakayahang spatial</string>
+    <string name="text_xr_display_blend_mode">Display blend mode</string>
+    <string name="xr_blend_alpha">Alpha Blend (Video passthrough)</string>
+    <string name="xr_blend_additive">Additive (Optical see-through)</string>
+    <string name="xr_blend_none">Walang blending</string>
+    <string name="text_xr_platform_apis">XR platform APIs</string>
+    <string name="text_xr_input_capabilities">XR input hardware</string>
+    <string name="xr_input_hand_tracking">Hand tracking</string>
+    <string name="xr_input_eye_tracking">Eye tracking</string>
+    <string name="xr_input_controllers">6DoF controllers</string>
+    <string name="action_enter_full_space">Pumasok sa Full Space</string>
+    <string name="action_enter_home_space">Bumalik sa Home Space</string>
+
+    <string name="desc_total_ram">Kabuuang pisikal na RAM ng device at ang memoryang kasalukuyang magagamit ng OS at mga app.</string>
+    <string name="desc_soc_model">Manufacturer at modelo ng System-on-Chip na nagpapatakbo sa CPU, GPU, at AI workloads.</string>
+    <string name="desc_cpu_cores">Bilang ng mga logical CPU core na magagamit para sa mga thread ng processor.</string>
+    <string name="desc_internal_storage">Kabuuang nagagamit na internal storage at natitirang libreng espasyo para sa mga app at media.</string>
+    <string name="desc_vulkan_version">Pinakamataas na bersyon ng Vulkan 3D graphics API at hardware feature level na suportado ng GPU.</string>
+    <string name="desc_xr_space_mode">Kasalukuyang Android XR mode: tumatakbo ang Home Space kasabay ng ibang app, habang binubuksan ng Full Space ang mga 3D spatial panel at orbiter.</string>
+    <string name="desc_xr_spatial_capabilities">Mga live na spatial feature na pinapayagan sa app, kabilang ang Spatial UI, 3D content, passthrough, environments, at spatial audio.</string>
+    <string name="desc_xr_display_blend_mode">Paano humahalo ang virtual graphics sa totoong mundo: Alpha Blend para sa passthrough headsets o Additive para sa transparent XR glasses.</string>
+    <string name="desc_xr_platform_apis">Mga Android XR runtime na iniuulat ng PackageManager, tulad ng Spatial API (Jetpack XR) at OpenXR.</string>
+    <string name="desc_xr_input_capabilities">Mga XR tracking at input hardware na deklarado ng device gaya ng hand tracking, eye tracking, at 6DoF controllers.</string>
+
+    <string name="highlight_xr_spatial_title">Handa para sa spatial computing</string>
+    <string name="highlight_xr_spatial_sub">Sinusuportahan ang Android XR %1$s na may lumulutang na 3D panels at multimodal input.</string>
+    <string name="highlight_xr_passthrough_title">Mixed-reality video passthrough</string>
+    <string name="highlight_xr_passthrough_sub">Pinagsasama ng Alpha-blended optics ang malilinaw na virtual panel sa iyong paligid.</string>
+    <string name="highlight_xr_additive_title">Optical see-through XR display</string>
+    <string name="highlight_xr_additive_sub">Inilalapat ng additive optics ang malilinaw na biswal nang direkta sa totoong mundo.</string>
+    <string name="highlight_system_ram_title">Malakas na %1$s system RAM</string>
+    <string name="highlight_system_ram_sub">Maraming pisikal na memorya upang manatiling mabilis ang multitasking at spatial apps.</string>
+    <string name="fun_fact_galaxy_xr">Ang unang Android XR headset ng Samsung at Google — dual 4K Micro-OLED displays, Snapdragon XR2+ Gen 2, at hand &amp; eye tracking!</string>
+    <string name="fun_fact_xr_emulator">Tumatakbo sa Android XR Emulator — mahusay sa pagsubok ng spatial panels, orbiters, at XR capabilities!</string>
 </resources>

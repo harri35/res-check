@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.harrikirik.rescheck.R
 import com.harrikirik.rescheck.model.ExportFormat
+import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
@@ -78,6 +80,10 @@ import com.harrikirik.rescheck.ui.components.SpecListPane
 import com.harrikirik.rescheck.ui.components.horizontalResizePointerIcon
 import com.harrikirik.rescheck.ui.components.resCheckShortcuts
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.xr.XrEnvironmentObserver
+import com.harrikirik.rescheck.ui.xr.XrFullSpaceLayout
+import com.harrikirik.rescheck.ui.xr.isXrSpatialSupported
+import com.harrikirik.rescheck.ui.xr.rememberXrSpaceControls
 import com.harrikirik.rescheck.util.Util
 
 @Immutable
@@ -126,6 +132,7 @@ fun ResCheckApp(
         onOpenNewWindow = hostActions.onOpenNewWindow,
         onToggleFullscreen = hostActions.onToggleFullscreen,
         onRefresh = { viewModel.refreshInfo(context) },
+        onXrSnapshotChanged = { xrSnapshot -> viewModel.updateXrSnapshot(xrSnapshot, context) },
         connectActions = connectActions,
         modifier = modifier,
     )
@@ -153,12 +160,23 @@ fun ResCheckContent(
     onToggleFullscreen: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
+    val context = LocalContext.current
+    val isInspection = LocalInspectionMode.current
+    val hasXrSpatialFeature = remember(context, isInspection) {
+        !isInspection && isXrSpatialSupported(context)
+    }
+    if (hasXrSpatialFeature && onXrSnapshotChanged != null) {
+        XrEnvironmentObserver(onXrSnapshotChanged = onXrSnapshotChanged)
+    }
+    val xrSpaceControls = rememberXrSpaceControls(hasXrSpatialFeature)
+
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val navSuiteType = resolveNavigationSuiteType(adaptiveInfo)
     val directive = remember(adaptiveInfo) { calculatePaneScaffoldDirective(adaptiveInfo) }
-    val isSinglePane = directive.maxHorizontalPartitions <= 1
+    val isSinglePane = directive.maxHorizontalPartitions <= 1 && !xrSpaceControls.isSpatialUiEnabled
     val isCompactWidth = !adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
@@ -188,6 +206,7 @@ fun ResCheckContent(
         onOpenNewWindow,
         onToggleFullscreen,
         onRefresh,
+        xrSpaceControls.onRequestFullSpace,
         isSinglePane,
     ) {
         SpecListCallbacks(
@@ -214,6 +233,7 @@ fun ResCheckContent(
             onOpenNewWindow = onOpenNewWindow,
             onToggleFullscreen = onToggleFullscreen,
             onRefresh = onRefresh,
+            onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
         )
     }
 
@@ -256,6 +276,31 @@ fun ResCheckContent(
         )
     }
 
+    val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
+    val isOverviewActive = selectedSpecId == null
+    val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
+        uiState.allEntries.firstOrNull { it.id == selectedSpecId }
+    }
+
+    if (xrSpaceControls.isSpatialUiEnabled) {
+        XrFullSpaceLayout(
+            uiState = uiState,
+            selectedSpec = selectedSpec,
+            isOverviewActive = isOverviewActive,
+            isSearchActive = isSearchActive,
+            searchFocusTrigger = searchFocusTrigger,
+            searchFocusRequester = searchFocusRequester,
+            listCallbacks = listCallbacks,
+            shortcutHandlers = shortcutHandlers,
+            connectActions = connectActions,
+            onCategorySelected = onCategorySelected,
+            onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
+            onBack = { popBackStackSafely(backStack) },
+            onRequestHomeSpace = xrSpaceControls.onRequestHomeSpace,
+        )
+        return
+    }
+
     NavigationSuiteScaffold(
         modifier = modifier
             .fillMaxSize()
@@ -280,12 +325,6 @@ fun ResCheckContent(
             }
         },
     ) {
-        val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
-        val isOverviewActive = selectedSpecId == null
-        val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
-            uiState.allEntries.firstOrNull { it.id == selectedSpecId }
-        }
-
         if (adaptiveInfo.windowPosture.isTabletop) {
             TabletopPostureLayout(
                 uiState = uiState,
@@ -649,7 +688,7 @@ private fun resolveNavigationSuiteType(adaptiveInfo: WindowAdaptiveInfo): Naviga
     }
 }
 
-private fun iconForCategory(category: SpecCategoryType): ImageVector = when (category) {
+internal fun iconForCategory(category: SpecCategoryType): ImageVector = when (category) {
     SpecCategoryType.ALL -> ResCheckIcons.Apps
     SpecCategoryType.DEVICE -> ResCheckIcons.Smartphone
     SpecCategoryType.DISPLAY -> ResCheckIcons.Monitor

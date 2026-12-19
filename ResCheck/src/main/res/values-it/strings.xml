@@ -341,4 +341,57 @@
     <string name="fun_fact_rog_phone_8">Creato per il massimo frame rate con display AMOLED 165 Hz, tasti dorsali AirTrigger e doppia porta USB-C!</string>
     <string name="fun_fact_honor_flagship">Apprezzato come pioniere delle batterie silicio-carbonio ad alta densità e del vetro ultra-resistente alle cadute!</string>
     <string name="fun_fact_emulator">In esecuzione su un emulatore Android — ottimo lavoro nel testare layout adattivi e specifiche!</string>
+
+    <string name="text_processor">Processore</string>
+    <string name="text_storage">Archiviazione</string>
+    <string name="text_xr_spatial">XR &amp; Spaziale</string>
+    <string name="text_total_ram">RAM di sistema</string>
+    <string name="text_ram_total_avail">%1$s totali (%2$s disponibili)</string>
+    <string name="text_soc_model">System on Chip (SoC)</string>
+    <string name="text_cpu_cores">Core CPU</string>
+    <string name="text_x_cores">%1$d core</string>
+    <string name="text_internal_storage">Archiviazione interna</string>
+    <string name="text_storage_total_avail">%1$s totali (%2$s liberi)</string>
+    <string name="text_vulkan_version">API Vulkan</string>
+    <string name="text_vulkan_version_level">Vulkan %1$s (Livello %2$d)</string>
+    <string name="text_vulkan_version_only">Vulkan %1$s</string>
+    <string name="text_not_supported">Non supportato</string>
+
+    <string name="text_xr_space_mode">Modalità spazio XR</string>
+    <string name="xr_space_full">Full Space</string>
+    <string name="xr_space_home">Home Space</string>
+    <string name="text_xr_spatial_capabilities">Capacità spaziali</string>
+    <string name="text_xr_display_blend_mode">Modalità fusione display</string>
+    <string name="xr_blend_alpha">Alpha Blend (Video passthrough)</string>
+    <string name="xr_blend_additive">Additiva (Trasparenza ottica)</string>
+    <string name="xr_blend_none">Nessuna fusione</string>
+    <string name="text_xr_platform_apis">API piattaforma XR</string>
+    <string name="text_xr_input_capabilities">Hardware di input XR</string>
+    <string name="xr_input_hand_tracking">Tracciamento mani</string>
+    <string name="xr_input_eye_tracking">Tracciamento oculare</string>
+    <string name="xr_input_controllers">Controller 6DoF</string>
+    <string name="action_enter_full_space">Entra in Full Space</string>
+    <string name="action_enter_home_space">Torna a Home Space</string>
+
+    <string name="desc_total_ram">RAM fisica totale installata sul dispositivo e memoria attualmente disponibile per il sistema operativo e le app.</string>
+    <string name="desc_soc_model">Produttore e modello del System-on-Chip che alimenta carichi di lavoro CPU, GPU e IA.</string>
+    <string name="desc_cpu_cores">Numero di core CPU logici disponibili per pianificare i thread sul processore.</string>
+    <string name="desc_internal_storage">Capacità totale utilizzabile della memoria flash interna e spazio libero rimanente per app e file multimediali.</string>
+    <string name="desc_vulkan_version">Versione più recente dell\'API grafica 3D Vulkan a basso overhead e livello hardware supportato dalla GPU.</string>
+    <string name="desc_xr_space_mode">Modalità multitasking Android XR corrente: Home Space viene eseguito accanto ad altre app, mentre Full Space sblocca pannelli spaziali 3D e orbiter.</string>
+    <string name="desc_xr_spatial_capabilities">Funzionalità spaziali in tempo reale attualmente consentite per questa app, tra cui UI spaziale, contenuti 3D, controllo passthrough, ambienti e audio spaziale.</string>
+    <string name="desc_xr_display_blend_mode">Come la grafica virtuale si fonde con il mondo reale: Alpha Blend per visori video passthrough o Additiva per occhiali XR ottici trasparenti.</string>
+    <string name="desc_xr_platform_apis">Runtime di sistema Android XR segnalati da PackageManager, come Spatial API (Jetpack XR) e OpenXR.</string>
+    <string name="desc_xr_input_capabilities">Hardware di tracciamento e input XR dedicato dichiarato dal dispositivo, come tracciamento di mani, occhi e controller di movimento 6DoF.</string>
+
+    <string name="highlight_xr_spatial_title">Pronto per il spatial computing</string>
+    <string name="highlight_xr_spatial_sub">Supporta Android XR %1$s con pannelli fluttuanti immersivi e input multimodale.</string>
+    <string name="highlight_xr_passthrough_title">Video passthrough in realtà mista</string>
+    <string name="highlight_xr_passthrough_sub">L\'ottica Alpha Blend combina in modo naturale pannelli virtuali nitidi con l\'ambiente circostante.</string>
+    <string name="highlight_xr_additive_title">Display XR ottico trasparente</string>
+    <string name="highlight_xr_additive_sub">L\'ottica additiva sovrappone elementi visivi luminosi direttamente al mondo reale.</string>
+    <string name="highlight_system_ram_title">Potenza di %1$s di RAM di sistema</string>
+    <string name="highlight_system_ram_sub">L\'abbondante memoria fisica mantiene reattivi il multitasking intenso e le app spaziali.</string>
+    <string name="fun_fact_galaxy_xr">Il visore Android XR di debutto firmato Samsung e Google — doppio display Micro-OLED 4K, Snapdragon XR2+ Gen 2 e tracciamento multimodale di mani e occhi!</string>
+    <string name="fun_fact_xr_emulator">In esecuzione sull\'emulatore Android XR — ottimo lavoro nel testare pannelli spaziali, orbiter e capacità XR!</string>
 </resources>

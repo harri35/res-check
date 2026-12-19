@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
         deviceId: Int,
     ) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || data == null) {
+        if (data == null) {
             return
         }
         val navigationGroup = KeyboardShortcutGroup(
@@ -294,10 +294,11 @@ class MainActivity : ComponentActivity() {
 
     private fun openNewWindow() {
         val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
-            }
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT,
+            )
         }
         startActivity(intent)
     }

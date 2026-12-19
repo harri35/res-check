@@ -45,6 +45,14 @@ enum class FoldablePosture(@param:StringRes val labelRes: Int) {
 }
 
 @Immutable
+data class LiveXrSnapshot(
+    val isXrSessionActive: Boolean = false,
+    val isFullSpace: Boolean = false,
+    val spatialCapabilities: List<String> = emptyList(),
+    val displayBlendMode: String? = null,
+)
+
+@Immutable
 data class LiveEnvironmentSnapshot(
     val windowWidthDp: Int = 0,
     val windowHeightDp: Int = 0,
@@ -54,6 +62,7 @@ data class LiveEnvironmentSnapshot(
     val heightSizeClass: String = "",
     val foldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE,
     val displayCount: Int = 1,
+    val xrSnapshot: LiveXrSnapshot = LiveXrSnapshot(),
 )
 
 @Immutable
@@ -91,10 +100,12 @@ data class SpecUiState(
 )
 
 enum class HighlightCategory {
+    XR_SPATIAL,
     REFRESH_RATE,
     HDR_COLOR,
     DISPLAY_CLARITY,
     FORM_FACTOR,
+    SYSTEM_RAM,
     ANDROID_VERSION,
     MEMORY_HEADROOM,
     MODERN_ARCHITECTURE,

@@ -44,4 +44,21 @@ class InfoUtilTest {
         assertEquals(3, InfoUtil.widthSizeClassIndex(1200))
         assertEquals(4, InfoUtil.widthSizeClassIndex(1600))
     }
+
+    @Test
+    fun formatBytesGb_formatsGigabytesMegabytesAndZero() {
+        assertEquals("0 MB", InfoUtil.formatBytesGb(0L))
+        assertEquals("0 MB", InfoUtil.formatBytesGb(-1024L))
+        assertEquals("512 MB", InfoUtil.formatBytesGb(512L * 1024L * 1024L))
+        assertEquals("1.0 GB", InfoUtil.formatBytesGb(1024L * 1024L * 1024L))
+        assertEquals("16.0 GB", InfoUtil.formatBytesGb(16L * 1024L * 1024L * 1024L))
+    }
+
+    @Test
+    fun formatVulkanVersion_unpacksMajorMinorPatchBits() {
+        assertEquals("1.1.0", InfoUtil.formatVulkanVersion((1 shl 22) or (1 shl 12)))
+        assertEquals("1.3.0", InfoUtil.formatVulkanVersion(0x403000))
+        assertEquals("1.3.275", InfoUtil.formatVulkanVersion((1 shl 22) or (3 shl 12) or 275))
+        assertEquals("1.4.2", InfoUtil.formatVulkanVersion((1 shl 22) or (4 shl 12) or 2))
+    }
 }

@@ -3,10 +3,12 @@ package com.harrikirik.rescheck
 import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.DeviceIdentity
+import com.harrikirik.rescheck.util.XrSpecCollector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -142,6 +144,76 @@ class DeviceHighlightsAnalyzerTest {
 
         assertEquals(R.string.fun_fact_mibox_s, result.funFactRes)
         assertTrue(result.specs.none { it.category == HighlightCategory.COMPACT_ERGONOMICS })
+    }
+
+    @Test
+    fun resolveHighlights_xrHeadsetPrioritizesSpatialAndPassthroughAndSuppressesCompact() {
+        val entries = listOf(
+            entry("device_model", "SM-I610"),
+            entry("xr_platform_apis", "Spatial API, OpenXR", chips = listOf("Spatial API", "OpenXR")),
+            entry("xr_space_mode", "Full Space"),
+            entry("display_0_physical_size", "5.5\""),
+            entry("hw_total_ram", "16.0 GB total (9.4 GB available)"),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(
+                windowWidthDp = 1280,
+                windowHeightDp = 760,
+                xrSnapshot = LiveXrSnapshot(
+                    isXrSessionActive = true,
+                    isFullSpace = true,
+                    spatialCapabilities = listOf("Spatial UI", "3D Content"),
+                    displayBlendMode = XrSpecCollector.BLEND_ALPHA,
+                ),
+            ),
+            identity = DeviceIdentity(
+                deviceCodename = "moohan",
+                model = "SM-I610",
+                manufacturer = "samsung",
+                sdkInt = 34,
+            ),
+        )
+
+        assertEquals(R.string.fun_fact_galaxy_xr, result.funFactRes)
+        assertEquals(HighlightCategory.XR_SPATIAL, result.specs[0].category)
+        assertEquals(R.string.highlight_xr_spatial_title, result.specs[0].titleRes)
+        assertEquals(HighlightCategory.XR_SPATIAL, result.specs[1].category)
+        assertEquals(R.string.highlight_xr_passthrough_title, result.specs[1].titleRes)
+        assertTrue(result.specs.none { it.category == HighlightCategory.COMPACT_ERGONOMICS })
+    }
+
+    @Test
+    fun resolveHighlights_xrAdditiveGlassesAndHighRamSurfaceExpectedHighlights() {
+        val entries = listOf(
+            entry("device_model", "sdk_gxr64_x86_64"),
+            entry("xr_platform_apis", "Spatial API"),
+            entry("hw_total_ram", "12.0 GB total (7.1 GB available)"),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(
+                windowWidthDp = 1024,
+                windowHeightDp = 640,
+                xrSnapshot = LiveXrSnapshot(
+                    isXrSessionActive = true,
+                    isFullSpace = false,
+                    displayBlendMode = XrSpecCollector.BLEND_ADDITIVE,
+                ),
+            ),
+            identity = DeviceIdentity(
+                deviceCodename = "emu64x",
+                model = "sdk_gxr64_x86_64",
+                manufacturer = "Google",
+                sdkInt = 33,
+            ),
+        )
+
+        assertEquals(R.string.fun_fact_xr_emulator, result.funFactRes)
+        assertEquals(R.string.highlight_xr_spatial_title, result.specs[0].titleRes)
+        assertEquals(R.string.highlight_xr_additive_title, result.specs[1].titleRes)
+        assertEquals(HighlightCategory.SYSTEM_RAM, result.specs[2].category)
+        assertEquals(listOf("12.0 GB"), result.specs[2].titleArgs)
     }
 
     @Test
