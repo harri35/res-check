@@ -173,6 +173,7 @@ fun ResCheckContent(
     onToggleFullscreen: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    initialSpecId: String? = null,
     onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
@@ -200,7 +201,11 @@ fun ResCheckContent(
     )
     val showPersistentSearch = !isCompactWidth && !isCompactHeight && !adaptiveInfo.windowPosture.isTabletop
 
-    val backStack = rememberNavBackStack(SpecListRoute)
+    val backStack = if (initialSpecId != null) {
+        rememberNavBackStack(SpecListRoute, SpecDetailRoute(initialSpecId))
+    } else {
+        rememberNavBackStack(SpecListRoute)
+    }
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
