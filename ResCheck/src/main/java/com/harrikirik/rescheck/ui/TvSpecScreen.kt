@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,6 +45,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -148,33 +152,34 @@ fun TvSpecContent(
     uiState: SpecUiState,
     onCategorySelected: (SpecCategoryType) -> Unit,
     modifier: Modifier = Modifier,
+    initialFocusedSpecId: String? = null,
 ) {
     ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
         MaterialTheme(colorScheme = TvColorScheme) {
-            val context = LocalContext.current
-            val spotlightText = remember(uiState.allEntries, uiState.environmentSnapshot) {
-                val analyzed = DeviceHighlightsAnalyzer.analyze(
-                    context = context,
-                    entries = uiState.allEntries,
-                    snapshot = uiState.environmentSnapshot,
-                )
-                analyzed.funFact ?: analyzed.highlights.firstOrNull()?.title
-            }
+            val spotlightText = rememberTvSpotlightText(uiState)
             val drawerState = rememberDrawerState(DrawerValue.Closed)
-            var focusedSpecId by remember(uiState.selectedCategory) {
-                mutableStateOf(uiState.filteredEntries.firstOrNull()?.id)
+            var focusedSpecId by remember(uiState.selectedCategory, initialFocusedSpecId) {
+                mutableStateOf(initialFocusedSpecId ?: uiState.filteredEntries.firstOrNull()?.id)
             }
-            val firstItemFocusRequester = remember { FocusRequester() }
+            val isInspectionMode = LocalInspectionMode.current
+            val initialItemFocusRequester = remember { FocusRequester() }
             val rows = remember(uiState.filteredEntries) { buildTvRows(uiState.filteredEntries) }
-            val firstItemIndex = remember(rows) { rows.indexOfFirst { it is TvRow.Item } }
+            val initialItemIndex = remember(rows, initialFocusedSpecId) {
+                resolveInitialTvItemIndex(rows = rows, initialFocusedSpecId = initialFocusedSpecId)
+            }
+            val listState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (initialItemIndex - 1).coerceAtLeast(0),
+            )
             val focusedEntry = remember(uiState.filteredEntries, focusedSpecId) {
                 uiState.filteredEntries.firstOrNull { it.id == focusedSpecId }
                     ?: uiState.filteredEntries.firstOrNull()
             }
 
-            LaunchedEffect(firstItemIndex) {
-                if (firstItemIndex >= 0) {
-                    runCatching { firstItemFocusRequester.requestFocus() }
+            LaunchedEffect(initialItemIndex, isInspectionMode) {
+                if (!isInspectionMode && initialItemIndex >= 0) {
+                    listState.scrollToItem((initialItemIndex - 1).coerceAtLeast(0))
+                    withFrameNanos { }
+                    runCatching { initialItemFocusRequester.requestFocus() }
                 }
             }
 
@@ -195,8 +200,9 @@ fun TvSpecContent(
                 ) {
                     TvTwoPaneBody(
                         rows = rows,
-                        firstItemIndex = firstItemIndex,
-                        firstItemFocusRequester = firstItemFocusRequester,
+                        listState = listState,
+                        initialItemIndex = initialItemIndex,
+                        initialItemFocusRequester = initialItemFocusRequester,
                         focusedEntry = focusedEntry,
                         spotlightText = spotlightText,
                         snapshot = uiState.environmentSnapshot,
@@ -241,8 +247,9 @@ private fun NavigationDrawerScope.TvCategoryDrawerContent(
 @Composable
 private fun TvTwoPaneBody(
     rows: List<TvRow>,
-    firstItemIndex: Int,
-    firstItemFocusRequester: FocusRequester,
+    listState: LazyListState,
+    initialItemIndex: Int,
+    initialItemFocusRequester: FocusRequester,
     focusedEntry: SpecEntry?,
     spotlightText: String?,
     snapshot: LiveEnvironmentSnapshot,
@@ -268,6 +275,7 @@ private fun TvTwoPaneBody(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(TV_LIST_WEIGHT)
                 .fillMaxHeight(),
@@ -285,8 +293,8 @@ private fun TvTwoPaneBody(
             ) { index, row ->
                 TvRowSlot(
                     row = row,
-                    isFirstItem = index == firstItemIndex,
-                    firstItemFocusRequester = firstItemFocusRequester,
+                    isInitialItem = index == initialItemIndex,
+                    initialItemFocusRequester = initialItemFocusRequester,
                     focusedSpecId = focusedEntry?.id,
                     onSpecFocused = onSpecFocused,
                 )
@@ -309,8 +317,8 @@ private fun TvTwoPaneBody(
 @Composable
 private fun TvRowSlot(
     row: TvRow,
-    isFirstItem: Boolean,
-    firstItemFocusRequester: FocusRequester,
+    isInitialItem: Boolean,
+    initialItemFocusRequester: FocusRequester,
     focusedSpecId: String?,
     onSpecFocused: (String) -> Unit,
 ) {
@@ -320,7 +328,7 @@ private fun TvRowSlot(
             entry = row.entry,
             isActive = row.entry.id == focusedSpecId,
             onFocused = { onSpecFocused(row.entry.id) },
-            modifier = if (isFirstItem) Modifier.focusRequester(firstItemFocusRequester) else Modifier,
+            modifier = if (isInitialItem) Modifier.focusRequester(initialItemFocusRequester) else Modifier,
         )
     }
 }
@@ -653,6 +661,32 @@ private fun TvDetailApiBox(apiReference: String) {
             )
         }
     }
+}
+
+@Composable
+private fun rememberTvSpotlightText(uiState: SpecUiState): String? {
+    val context = LocalContext.current
+    return remember(uiState.allEntries, uiState.environmentSnapshot) {
+        val analyzed = DeviceHighlightsAnalyzer.analyze(
+            context = context,
+            entries = uiState.allEntries,
+            snapshot = uiState.environmentSnapshot,
+        )
+        analyzed.funFact ?: analyzed.highlights.firstOrNull()?.title
+    }
+}
+
+private fun resolveInitialTvItemIndex(
+    rows: List<TvRow>,
+    initialFocusedSpecId: String?,
+): Int {
+    if (initialFocusedSpecId != null) {
+        val matchIndex = rows.indexOfFirst { it is TvRow.Item && it.entry.id == initialFocusedSpecId }
+        if (matchIndex >= 0) {
+            return matchIndex
+        }
+    }
+    return rows.indexOfFirst { it is TvRow.Item }
 }
 
 private fun buildTvRows(entries: List<SpecEntry>): List<TvRow> {

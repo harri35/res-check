@@ -102,13 +102,17 @@ object DeviceHighlightsAnalyzer {
     ): ResolvedHighlights {
         val byId = entries.associateBy { it.id }
         val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
+        val deviceCodename = byId["device_device"]?.value?.ifBlank { identity.deviceCodename }
+            ?: identity.deviceCodename
+        val manufacturer = byId["device_manufacturer"]?.value?.ifBlank { identity.manufacturer }
+            ?: identity.manufacturer
         val isXrDevice = snapshot.xrSnapshot.isXrSessionActive ||
             byId["xr_platform_apis"] != null ||
             byId["xr_space_mode"] != null
         val funFactRes = DeviceFunFactCatalog.findFactRes(
-            device = identity.deviceCodename,
+            device = deviceCodename,
             model = modelName,
-            manufacturer = identity.manufacturer,
+            manufacturer = manufacturer,
             isXrDevice = isXrDevice,
         )
         val candidates = ArrayList<HighlightSpec>()
