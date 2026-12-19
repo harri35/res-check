@@ -173,7 +173,13 @@ dependencies {
     implementation libs.navigation3.ui
     implementation libs.androidx.tv.material
     implementation libs.androidx.xr.runtime
-    implementation libs.androidx.xr.compose
+    implementation(libs.androidx.xr.compose) {
+        // ResCheck only uses Android XR spatial APIs, not mobile Google Play Services for AR.
+        // Excluding arcore-play-services prevents com.google.ar:core from merging
+        // com.google.ar.core.min_apk_version (which Play Console rejects without an ARCore
+        // manifest declaration) and drops unused ARCore native libraries.
+        exclude group: 'androidx.xr.arcore', module: 'arcore-play-services'
+    }
     compileOnly libs.android.extensions.xr
     implementation libs.androidx.viewmodel.compose
     implementation libs.androidx.lifecycle.runtime.compose
