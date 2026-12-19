@@ -12,9 +12,11 @@ param(
     [string]$OutputPath,
 
     [Parameter(Mandatory = $true)]
+    [ValidateRange(1, 16384)]
     [int]$Width,
 
     [Parameter(Mandatory = $true)]
+    [ValidateRange(1, 16384)]
     [int]$Height,
 
     [double]$VerticalAlignment = 0.5
@@ -29,12 +31,18 @@ if (-not (Test-Path -LiteralPath $InputPath)) {
 
 Add-Type -AssemblyName System.Drawing
 
-$outDir = Split-Path -Parent $OutputPath
+$resolvedInput = (Resolve-Path -LiteralPath $InputPath).Path
+$resolvedOutput = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+
+$outDir = Split-Path -Parent $resolvedOutput
 if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
     New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 }
 
-$src = [System.Drawing.Image]::FromFile((Resolve-Path -LiteralPath $InputPath).Path)
+# Read bytes into memory so the source file is never locked (enables safe in-place overwrites)
+$inputBytes = [System.IO.File]::ReadAllBytes($resolvedInput)
+$ms = New-Object System.IO.MemoryStream(, $inputBytes)
+$src = [System.Drawing.Image]::FromStream($ms)
 try {
     $srcRatio = $src.Width / [double]$src.Height
     $dstRatio = $Width / [double]$Height
@@ -73,23 +81,24 @@ try {
         } finally {
             $gfx.Dispose()
         }
-        $dst.Save($OutputPath, [System.Drawing.Imaging.ImageFormat]::Png)
+        $dst.Save($resolvedOutput, [System.Drawing.Imaging.ImageFormat]::Png)
     } finally {
         $dst.Dispose()
     }
 } finally {
     $src.Dispose()
+    $ms.Dispose()
 }
 
-$outInfo = Get-Item -LiteralPath $OutputPath
+$outInfo = Get-Item -LiteralPath $resolvedOutput
 $verify = [System.Drawing.Image]::FromFile($outInfo.FullName)
 try {
     $sizeKb = [Math]::Round($outInfo.Length / 1024.0, 1)
     if ($verify.Width -ne $Width -or $verify.Height -ne $Height -or $verify.PixelFormat -ne [System.Drawing.Imaging.PixelFormat]::Format24bppRgb) {
-        throw "Verification failed for $OutputPath ($($verify.Width)x$($verify.Height), $($verify.PixelFormat))"
+        throw "Verification failed for $resolvedOutput ($($verify.Width)x$($verify.Height), $($verify.PixelFormat))"
     }
     if ($outInfo.Length -gt 8MB) {
-        throw "File exceeds Play Store 8 MB limit: $OutputPath ($sizeKb KB)"
+        throw "File exceeds Play Store 8 MB limit: $resolvedOutput ($sizeKb KB)"
     }
     Write-Output "OK: $($outInfo.Name) -> $($verify.Width)x$($verify.Height) $($verify.PixelFormat) ($sizeKb KB)"
 } finally {

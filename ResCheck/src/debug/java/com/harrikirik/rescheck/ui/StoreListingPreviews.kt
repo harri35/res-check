@@ -17,11 +17,10 @@ import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 
 private const val PHONE_SPEC = "spec:width=1080px,height=1920px,dpi=420"
-private const val TABLET_7_SPEC = "spec:width=1920px,height=1080px,dpi=320"
+private const val TABLET_7_SPEC = "spec:width=1920px,height=1080px,dpi=280"
 private const val TABLET_10_SPEC = "spec:width=2560px,height=1440px,dpi=320"
 private const val DESKTOP_SPEC = "spec:width=1920px,height=1080px,dpi=160"
 private const val TV_SPEC = "spec:width=1920px,height=1080px,dpi=320"
-private const val RAM_16_GB_BYTES = 16L * 1024L * 1024L * 1024L
 private const val RAM_12_GB_BYTES = 12L * 1024L * 1024L * 1024L
 private const val RAM_3_GB_BYTES = 3L * 1024L * 1024L * 1024L
 
@@ -281,11 +280,11 @@ private fun phoneStoreState(
     themeMode: ThemeMode,
     category: SpecCategoryType = SpecCategoryType.ALL,
 ): SpecUiState = buildStoreState(
-    entries = deviceEntries(model = "Pixel 9 Pro", api = "36 (ANDROID 16)", manufacturer = "Google", codename = "caiman") +
+    entries = deviceEntries(model = "Pixel 9", api = "36 (ANDROID 16)", manufacturer = "Google", codename = "tokay") +
         displayEntries(
-            resolution = "1280x2856 px",
+            resolution = "1080x1920 px",
             refreshRate = "120.00 Hz",
-            modes = listOf("1280x2856 @ 120.00Hz", "1280x2856 @ 60.00Hz"),
+            modes = listOf("1080x1920 @ 120.00Hz", "1080x1920 @ 60.00Hz"),
             hdr = listOf("HDR10", "HDR10+", "HLG"),
             physicalSize = "6.3\"",
         ) +
@@ -293,14 +292,14 @@ private fun phoneStoreState(
             windowDp = "411x731 dp",
             windowTip = "Current width fits Compact (<600dp): ideal for single-pane navigation.",
             smallestWidthDp = "411 dp",
-            dpi = 480,
-            bucket = "XXHDPI",
-            scaleFactor = "3.00",
+            dpi = 420,
+            bucket = "420DPI",
+            scaleFactor = "2.63",
             fontScale = 1.15f,
         ) +
         hardwareEntries(
-            ramLabel = "16.0 GB total (9.8 GB available)",
-            ramBytes = RAM_16_GB_BYTES,
+            ramLabel = "12.0 GB total (7.4 GB available)",
+            ramBytes = RAM_12_GB_BYTES,
             soc = "Google Tensor G4",
             cores = "8 cores",
             storage = "256.0 GB total (184.2 GB free)",
@@ -324,39 +323,44 @@ private fun tablet7StoreState(
     themeMode: ThemeMode,
     category: SpecCategoryType = SpecCategoryType.ALL,
 ): SpecUiState = buildStoreState(
-    entries = deviceEntries(model = "Pixel 9 Pro Fold", api = "36 (ANDROID 16)", manufacturer = "Google", codename = "comet") +
+    entries = deviceEntries(
+        model = "Lenovo Legion Tab",
+        api = "36 (ANDROID 16)",
+        manufacturer = "Lenovo",
+        codename = "TB320FC",
+    ) +
         displayEntries(
-            resolution = "2076x2152 px",
+            resolution = "1920x1080 px",
             refreshRate = "120.00 Hz",
-            modes = listOf("2076x2152 @ 120.00Hz", "2076x2152 @ 60.00Hz"),
-            hdr = listOf("HDR10", "HDR10+", "HLG"),
-            physicalSize = "8.0\"",
+            modes = listOf("1920x1080 @ 120.00Hz", "1920x1080 @ 60.00Hz"),
+            hdr = listOf("HDR10", "HLG"),
+            physicalSize = "8.8\"",
         ) +
         screenEntries(
-            windowDp = "960x540 dp",
+            windowDp = "1097x617 dp",
             windowTip = "Current width fits Expanded (840-1199dp): ideal for side-by-side list-detail panes.",
-            smallestWidthDp = "701 dp",
-            dpi = 320,
-            bucket = "XHDPI",
-            scaleFactor = "2.00",
+            smallestWidthDp = "617 dp",
+            dpi = 280,
+            bucket = "280DPI",
+            scaleFactor = "1.75",
             fontScale = 1.0f,
         ) +
         hardwareEntries(
-            ramLabel = "16.0 GB total (10.4 GB available)",
-            ramBytes = RAM_16_GB_BYTES,
-            soc = "Google Tensor G4",
+            ramLabel = "12.0 GB total (7.6 GB available)",
+            ramBytes = RAM_12_GB_BYTES,
+            soc = "Qualcomm Snapdragon 8+ Gen 1",
             cores = "8 cores",
-            storage = "512.0 GB total (398.5 GB free)",
+            storage = "256.0 GB total (196.4 GB free)",
             vulkan = "Vulkan 1.3.0 (Level 1)",
         ),
     snapshot = LiveEnvironmentSnapshot(
-        windowWidthDp = 960,
-        windowHeightDp = 540,
+        windowWidthDp = 1097,
+        windowHeightDp = 617,
         windowWidthPx = 1920,
         windowHeightPx = 1080,
         widthSizeClass = "Expanded",
         heightSizeClass = "Medium",
-        foldablePosture = FoldablePosture.FLAT,
+        foldablePosture = FoldablePosture.NOT_FOLDABLE,
         displayCount = 1,
     ),
     themeMode = themeMode,
@@ -367,12 +371,12 @@ private fun tablet10StoreState(
     themeMode: ThemeMode,
     category: SpecCategoryType = SpecCategoryType.ALL,
 ): SpecUiState = buildStoreState(
-    entries = deviceEntries(model = "OnePlus Open", api = "36 (ANDROID 16)", manufacturer = "OnePlus", codename = "OP5913L1") +
+    entries = deviceEntries(model = "Galaxy Tab S9", api = "36 (ANDROID 16)", manufacturer = "Samsung", codename = "gts9") +
         displayEntries(
-            resolution = "2560x1600 px",
+            resolution = "2560x1440 px",
             refreshRate = "120.00 Hz",
-            modes = listOf("2560x1600 @ 120.00Hz", "2560x1600 @ 90.00Hz", "2560x1600 @ 60.00Hz"),
-            hdr = listOf("Dolby Vision", "HDR10", "HLG"),
+            modes = listOf("2560x1440 @ 120.00Hz", "2560x1440 @ 60.00Hz"),
+            hdr = listOf("HDR10", "HDR10+", "HLG"),
             physicalSize = "11.0\"",
         ) +
         screenEntries(
@@ -385,12 +389,12 @@ private fun tablet10StoreState(
             fontScale = 1.25f,
         ) +
         hardwareEntries(
-            ramLabel = "16.0 GB total (11.2 GB available)",
-            ramBytes = RAM_16_GB_BYTES,
-            soc = "Qualcomm Snapdragon 8 Gen 3",
+            ramLabel = "12.0 GB total (8.1 GB available)",
+            ramBytes = RAM_12_GB_BYTES,
+            soc = "Qualcomm Snapdragon 8 Gen 2",
             cores = "8 cores",
-            storage = "512.0 GB total (412.0 GB free)",
-            vulkan = "Vulkan 1.3.275 (Level 1)",
+            storage = "256.0 GB total (192.0 GB free)",
+            vulkan = "Vulkan 1.3.0 (Level 1)",
         ),
     snapshot = LiveEnvironmentSnapshot(
         windowWidthDp = 1280,
@@ -399,7 +403,7 @@ private fun tablet10StoreState(
         windowHeightPx = 1440,
         widthSizeClass = "Large",
         heightSizeClass = "Medium",
-        foldablePosture = FoldablePosture.FLAT,
+        foldablePosture = FoldablePosture.NOT_FOLDABLE,
         displayCount = 1,
     ),
     themeMode = themeMode,
@@ -640,7 +644,7 @@ private fun screenEntries(
         id = "screen_smallest_width_dp",
         categoryType = SpecCategoryType.SCREEN,
         sectionTitle = "Device screen",
-        key = "Smallest width (swdp)",
+        key = "Smallest width",
         value = smallestWidthDp,
         description = "The shortest screen dimension in dp, matched by Android res/values-sw<N>dp qualifiers.",
         apiReference = "Configuration.smallestScreenWidthDp",

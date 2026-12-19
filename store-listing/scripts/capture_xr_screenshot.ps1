@@ -5,15 +5,17 @@ and formats it as a Google Play Console-compliant 8:5 (1920x1200 or 3840x2400) 2
 
 .EXAMPLE
 .\store-listing\scripts\capture_xr_screenshot.ps1 -Name 01_xr_home_space_overview
-.\store-listing\scripts\capture_xr_screenshot.ps1 -Name 02_xr_full_space_overview -Width 3840 -Height 2400
+.\store-listing\scripts\capture_xr_screenshot.ps1 -Name 02_xr_full_space_overview -VerticalAlignment 0.34
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string]$Name,
 
+    [ValidateRange(1, 16384)]
     [int]$Width = 1920,
 
+    [ValidateRange(1, 16384)]
     [int]$Height = 1200,
 
     [string]$Serial = '',
@@ -40,7 +42,11 @@ $tempRaw = Join-Path ([System.IO.Path]::GetTempPath()) "rescheck_xr_raw_$([Guid]
 
 # Auto-detect active emulator/device if Serial not explicitly provided
 if ([string]::IsNullOrWhiteSpace($Serial)) {
-    $deviceLines = & $adbPath devices | Select-Object -Skip 1 | Where-Object { $_ -match '\sdevice$' }
+    $adbDevicesOut = & $adbPath devices
+    if ($LASTEXITCODE -ne 0) {
+        throw "adb devices failed with exit code $LASTEXITCODE"
+    }
+    $deviceLines = $adbDevicesOut | Select-Object -Skip 1 | Where-Object { $_ -match '\sdevice$' }
     $devices = @($deviceLines | ForEach-Object { ($_ -split '\s+')[0] })
     if ($devices.Count -eq 0) {
         throw 'No connected Android device or emulator found. Start the Android XR Headset Emulator first.'
@@ -54,11 +60,20 @@ try {
         # On Android XR Emulators, SurfaceFlinger screencap can hang; `adb emu screenrecord screenshot`
         # captures the live 3D XR compositor viewport (spatial panels, orbiters, passthrough/skybox) instantly.
         & $adbPath -s $Serial emu screenrecord screenshot $tempRaw | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "adb emu screenrecord screenshot failed on $Serial with exit code $LASTEXITCODE"
+        }
     } else {
         $remoteTmp = "/data/local/tmp/rescheck_xr_raw_$([Guid]::NewGuid().ToString('N')).png"
         try {
             & $adbPath -s $Serial shell screencap -p $remoteTmp
+            if ($LASTEXITCODE -ne 0) {
+                throw "adb shell screencap failed on $Serial with exit code $LASTEXITCODE"
+            }
             & $adbPath -s $Serial pull $remoteTmp $tempRaw | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "adb pull failed on $Serial with exit code $LASTEXITCODE"
+            }
         } finally {
             & $adbPath -s $Serial shell rm -f $remoteTmp 2>$null | Out-Null
         }
