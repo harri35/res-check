@@ -17,10 +17,14 @@ import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 
 private const val PHONE_SPEC = "spec:width=1080px,height=1920px,dpi=420"
+private const val FOLDABLE_SQUARE_SPEC = "spec:width=1800px,height=1800px,dpi=320"
+private const val FOLDABLE_4_3_SPEC = "spec:width=1920px,height=1440px,dpi=320"
+private const val FOLDABLE_COVER_SPEC = "spec:width=1200px,height=1920px,dpi=480"
 private const val TABLET_7_SPEC = "spec:width=1920px,height=1080px,dpi=280"
 private const val TABLET_10_SPEC = "spec:width=2560px,height=1440px,dpi=320"
 private const val DESKTOP_SPEC = "spec:width=1920px,height=1080px,dpi=160"
 private const val TV_SPEC = "spec:width=1920px,height=1080px,dpi=320"
+private const val RAM_16_GB_BYTES = 16L * 1024L * 1024L * 1024L
 private const val RAM_12_GB_BYTES = 12L * 1024L * 1024L * 1024L
 private const val RAM_3_GB_BYTES = 3L * 1024L * 1024L * 1024L
 
@@ -76,6 +80,47 @@ fun StorePhone03DetailDensityDark() {
 @Composable
 fun StorePhone04HardwareLight() {
     StoreAppPreviewHost(state = phoneStoreState(ThemeMode.LIGHT, category = SpecCategoryType.HARDWARE))
+}
+
+// =============================================================================
+// Foldable (1:1 Unfolded, 4:3 Unfolded, 10:16 Folded Cover — Pixel 9 Pro Fold)
+// =============================================================================
+
+@Preview(name = "01 Foldable Unfolded 1:1 Overview Dark", device = FOLDABLE_SQUARE_SPEC, showBackground = true)
+@Composable
+fun StoreFoldable01UnfoldedSquareDark() {
+    StoreAppPreviewHost(state = foldableUnfoldedSquareStoreState(ThemeMode.DARK))
+}
+
+@Preview(name = "02 Foldable Unfolded 4:3 Window Dark", device = FOLDABLE_4_3_SPEC, showBackground = true)
+@Composable
+fun StoreFoldable02Unfolded4by3DetailDark() {
+    StoreAppPreviewHost(
+        state = foldableUnfolded4by3StoreState(
+            themeMode = ThemeMode.DARK,
+            posture = FoldablePosture.BOOK,
+        ),
+        initialSpecId = "screen_window_size_dp",
+    )
+}
+
+@Preview(name = "03 Foldable Folded 10:16 Cover Dark", device = FOLDABLE_COVER_SPEC, showBackground = true)
+@Composable
+fun StoreFoldable03FoldedCoverDark() {
+    StoreAppPreviewHost(state = foldableCoverStoreState(ThemeMode.DARK))
+}
+
+@Preview(name = "04 Foldable Unfolded 4:3 Hardware Light", device = FOLDABLE_4_3_SPEC, showBackground = true)
+@Composable
+fun StoreFoldable04Unfolded4by3HardwareLight() {
+    StoreAppPreviewHost(
+        state = foldableUnfolded4by3StoreState(
+            themeMode = ThemeMode.LIGHT,
+            category = SpecCategoryType.HARDWARE,
+            posture = FoldablePosture.FLAT,
+        ),
+        initialSpecId = "hw_vulkan_version",
+    )
 }
 
 // =============================================================================
@@ -317,6 +362,131 @@ private fun phoneStoreState(
     ),
     themeMode = themeMode,
     category = category,
+)
+
+private fun foldableUnfoldedSquareStoreState(
+    themeMode: ThemeMode,
+    category: SpecCategoryType = SpecCategoryType.ALL,
+): SpecUiState = buildStoreState(
+    entries = foldableBaseDeviceEntries() +
+        displayEntries(
+            resolution = "1800x1800 px",
+            refreshRate = "120.00 Hz",
+            modes = listOf("1800x1800 @ 120.00Hz", "1800x1800 @ 60.00Hz"),
+            hdr = listOf("HDR10", "HDR10+", "HLG"),
+            physicalSize = "8.0\"",
+        ) +
+        screenEntries(
+            windowDp = "900x900 dp",
+            windowTip = "Current width fits Expanded (840-1199dp): ideal for side-by-side foldable multitasking.",
+            smallestWidthDp = "900 dp",
+            dpi = 320,
+            bucket = "XHDPI",
+            scaleFactor = "2.00",
+            fontScale = 1.0f,
+        ) +
+        foldableBaseHardwareEntries(),
+    snapshot = LiveEnvironmentSnapshot(
+        windowWidthDp = 900,
+        windowHeightDp = 900,
+        windowWidthPx = 1800,
+        windowHeightPx = 1800,
+        widthSizeClass = "Expanded",
+        heightSizeClass = "Expanded",
+        foldablePosture = FoldablePosture.FLAT,
+        displayCount = 1,
+    ),
+    themeMode = themeMode,
+    category = category,
+)
+
+private fun foldableUnfolded4by3StoreState(
+    themeMode: ThemeMode,
+    category: SpecCategoryType = SpecCategoryType.ALL,
+    posture: FoldablePosture = FoldablePosture.FLAT,
+): SpecUiState = buildStoreState(
+    entries = foldableBaseDeviceEntries() +
+        displayEntries(
+            resolution = "1920x1440 px",
+            refreshRate = "120.00 Hz",
+            modes = listOf("1920x1440 @ 120.00Hz", "1920x1440 @ 60.00Hz"),
+            hdr = listOf("HDR10", "HDR10+", "HLG"),
+            physicalSize = "8.0\"",
+        ) +
+        screenEntries(
+            windowDp = "960x720 dp",
+            windowTip = "Current width fits Expanded (840-1199dp): ideal for side-by-side list-detail panes.",
+            smallestWidthDp = "720 dp",
+            dpi = 320,
+            bucket = "XHDPI",
+            scaleFactor = "2.00",
+            fontScale = 1.0f,
+        ) +
+        foldableBaseHardwareEntries(),
+    snapshot = LiveEnvironmentSnapshot(
+        windowWidthDp = 960,
+        windowHeightDp = 720,
+        windowWidthPx = 1920,
+        windowHeightPx = 1440,
+        widthSizeClass = "Expanded",
+        heightSizeClass = "Medium",
+        foldablePosture = posture,
+        displayCount = 1,
+    ),
+    themeMode = themeMode,
+    category = category,
+)
+
+private fun foldableCoverStoreState(
+    themeMode: ThemeMode,
+    category: SpecCategoryType = SpecCategoryType.ALL,
+): SpecUiState = buildStoreState(
+    entries = foldableBaseDeviceEntries() +
+        displayEntries(
+            resolution = "1200x1920 px",
+            refreshRate = "120.00 Hz",
+            modes = listOf("1200x1920 @ 120.00Hz", "1200x1920 @ 60.00Hz"),
+            hdr = listOf("HDR10", "HDR10+", "HLG"),
+            physicalSize = "6.3\"",
+        ) +
+        screenEntries(
+            windowDp = "400x640 dp",
+            windowTip = "Current width fits Compact (<600dp): ideal for one-handed outer cover navigation.",
+            smallestWidthDp = "400 dp",
+            dpi = 480,
+            bucket = "XXHDPI",
+            scaleFactor = "3.00",
+            fontScale = 1.0f,
+        ) +
+        foldableBaseHardwareEntries(),
+    snapshot = LiveEnvironmentSnapshot(
+        windowWidthDp = 400,
+        windowHeightDp = 640,
+        windowWidthPx = 1200,
+        windowHeightPx = 1920,
+        widthSizeClass = "Compact",
+        heightSizeClass = "Medium",
+        foldablePosture = FoldablePosture.NOT_FOLDABLE,
+        displayCount = 1,
+    ),
+    themeMode = themeMode,
+    category = category,
+)
+
+private fun foldableBaseDeviceEntries(): List<SpecEntry> = deviceEntries(
+    model = "Pixel 9 Pro Fold",
+    api = "36 (ANDROID 16)",
+    manufacturer = "Google",
+    codename = "comet",
+)
+
+private fun foldableBaseHardwareEntries(): List<SpecEntry> = hardwareEntries(
+    ramLabel = "16.0 GB total (10.4 GB available)",
+    ramBytes = RAM_16_GB_BYTES,
+    soc = "Google Tensor G4",
+    cores = "8 cores",
+    storage = "512.0 GB total (398.5 GB free)",
+    vulkan = "Vulkan 1.3.0 (Level 1)",
 )
 
 private fun tablet7StoreState(
