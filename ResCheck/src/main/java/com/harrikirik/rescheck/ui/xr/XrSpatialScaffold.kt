@@ -90,10 +90,17 @@ fun isXrSpatialSupported(context: Context): Boolean =
     runCatching { SpatialConfiguration.hasXrSpatialFeature(context) }.getOrDefault(false)
 
 @Composable
-fun rememberXrSpaceControls(hasXrSpatialFeature: Boolean): XrSpaceControls {
+fun rememberXrSpaceControls(
+    hasXrSpatialFeature: Boolean,
+    isSessionReady: Boolean,
+): XrSpaceControls {
     if (!hasXrSpatialFeature) return XrSpaceControls()
 
-    val isSpatialUiEnabled = LocalSpatialCapabilities.current.isSpatialUiEnabled
+    val isSpatialUiEnabled = if (isSessionReady) {
+        LocalSpatialCapabilities.current.isSpatialUiEnabled
+    } else {
+        false
+    }
     val context = LocalContext.current
     val activity = remember(context) { context.findComponentActivity() }
     val coroutineScope = rememberCoroutineScope()
