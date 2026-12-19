@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Une mémoire physique généreuse garde le multitâche intensif et les applis spatiales parfaitement fluides.</string>
     <string name="fun_fact_galaxy_xr">Le tout premier casque Android XR de Samsung et Google — double écran Micro-OLED 4K, Snapdragon XR2+ Gen 2 et suivi multimodal des mains et des yeux !</string>
     <string name="fun_fact_xr_emulator">Exécuté sur l\'émulateur Android XR — bravo pour les tests de panneaux spatiaux, d\'orbiters et de capacités XR !</string>
+    <string name="text_x_gb">%1$s Go</string>
+    <string name="xr_cap_spatial_ui">Interface spatiale</string>
+    <string name="xr_cap_content_3d">Contenu 3D</string>
+    <string name="xr_cap_app_environment">Environnement d\'appli</string>
+    <string name="xr_cap_passthrough_control">Contrôle passthrough</string>
+    <string name="xr_cap_spatial_audio">Audio spatial</string>
 </resources>

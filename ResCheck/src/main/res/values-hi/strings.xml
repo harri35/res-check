@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">प्रचुर भौतिक मेमोरी भारी मल्टीटास्किंग और स्पैशियल ऐप्स को बेहद तेज़ रखती है।</string>
     <string name="fun_fact_galaxy_xr">Samsung और Google का पहला Android XR हेडसेट — डुअल 4K माइक्रो-OLED डिस्प्ले, Snapdragon XR2+ Gen 2 और मल्टीमॉडल हैंड व आई ट्रैकिंग!</string>
     <string name="fun_fact_xr_emulator">Android XR एमुलेटर पर चल रहा है — स्पैशियल पैनल, ऑर्बिटर और XR क्षमताओं का परीक्षण करने का शानदार काम!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">स्पैशियल UI</string>
+    <string name="xr_cap_content_3d">3D सामग्री</string>
+    <string name="xr_cap_app_environment">ऐप परिवेश</string>
+    <string name="xr_cap_passthrough_control">पासथ्रू नियंत्रण</string>
+    <string name="xr_cap_spatial_audio">स्पैशियल ऑडियो</string>
 </resources>

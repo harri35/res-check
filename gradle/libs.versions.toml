@@ -16,8 +16,7 @@ navigation3 = "1.1.0"
 window = "1.5.1"
 kotlinx-serialization = "1.13.0"
 tv-material = "1.1.0"
-xr-runtime = "1.0.0"
-xr-scenecore = "1.0.1"
+xr-runtime = "1.1.0-alpha04"
 xr-compose = "1.1.0-alpha01"
 extensions-xr = "1.5.0"
 timber = "5.0.1"
@@ -56,7 +55,6 @@ navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref =
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv-material" }
 androidx-xr-runtime = { module = "androidx.xr.runtime:runtime", version.ref = "xr-runtime" }
-androidx-xr-scenecore = { module = "androidx.xr.scenecore:scenecore", version.ref = "xr-scenecore" }
 androidx-xr-compose = { module = "androidx.xr.compose:compose", version.ref = "xr-compose" }
 android-extensions-xr = { module = "com.android.extensions.xr:extensions-xr", version.ref = "extensions-xr" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }

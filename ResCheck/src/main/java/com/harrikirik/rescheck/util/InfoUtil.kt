@@ -133,6 +133,15 @@ object InfoUtil {
         }
     }
 
+    fun formatByteSize(context: Context, bytes: Long): String {
+        if (bytes <= 0L) return context.getString(R.string.text_x_mb, "0")
+        return if (bytes >= BYTES_PER_GB) {
+            context.getString(R.string.text_x_gb, String.format(Locale.getDefault(), "%.1f", bytes / BYTES_PER_GB_DOUBLE))
+        } else {
+            context.getString(R.string.text_x_mb, (bytes / BYTES_PER_MB).roundToInt().toString())
+        }
+    }
+
     fun formatVulkanVersion(packedVersion: Int): String {
         val major = (packedVersion ushr VULKAN_MAJOR_SHIFT) and VULKAN_MAJOR_MASK
         val minor = (packedVersion ushr VULKAN_MINOR_SHIFT) and VULKAN_MINOR_MASK
@@ -816,60 +825,59 @@ object InfoUtil {
         val section = context.getString(R.string.text_device_memory)
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val isLowRam = am?.isLowRamDevice == true
-        val memoryClassMb = (getMemoryClassBytes(am) / BYTES_PER_MB).toString()
-        val maxMemoryMb = (getAllowedMemoryBytes() / BYTES_PER_MB).toString()
         val memInfo = am?.let { mgr -> ActivityManager.MemoryInfo().also { mgr.getMemoryInfo(it) } }
+        val totalRamBytes = memInfo?.let { info ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && info.advertisedMem > 0L) info.advertisedMem else info.totalMem
+        } ?: 0L
+        val relatedMem = listOf("hw_total_ram", "hw_memory_class", "hw_max_memory", "hw_low_ram")
 
-        return buildList {
-            if (memInfo != null && memInfo.totalMem > 0L) {
-                val ramValue = context.getString(R.string.text_ram_total_avail, formatBytesGb(memInfo.totalMem), formatBytesGb(memInfo.availMem))
-                add(
-                    hardwareEntry(
-                        id = "hw_total_ram",
-                        section = section,
-                        key = context.getString(R.string.text_total_ram),
-                        value = ramValue,
-                        description = context.getString(R.string.desc_total_ram),
-                        apiRef = "ActivityManager.getMemoryInfo() · totalMem / availMem",
-                        related = listOf("hw_memory_class", "hw_max_memory", "hw_low_ram"),
-                    ),
-                )
-            }
-            add(
-                hardwareEntry(
-                    id = "hw_memory_class",
-                    section = section,
-                    key = context.getString(R.string.text_device_memory_class_mb),
-                    value = context.getString(R.string.text_x_mb, memoryClassMb),
-                    description = context.getString(R.string.desc_memory_class),
-                    apiRef = "ActivityManager.getMemoryClass()",
-                    related = listOf("hw_total_ram", "hw_max_memory", "hw_low_ram"),
-                ),
+        val ramEntry = if (memInfo != null && totalRamBytes > 0L) {
+            val totalText = formatByteSize(context, totalRamBytes)
+            val availText = formatByteSize(context, memInfo.availMem)
+            hardwareEntry(
+                id = "hw_total_ram",
+                section = section,
+                key = context.getString(R.string.text_total_ram),
+                value = context.getString(R.string.text_ram_total_avail, totalText, availText),
+                description = context.getString(R.string.desc_total_ram),
+                apiRef = "ActivityManager.getMemoryInfo() · advertisedMem / totalMem / availMem",
+                totalRamBytes = totalRamBytes,
+                related = relatedMem - "hw_total_ram",
             )
-            add(
-                hardwareEntry(
-                    id = "hw_max_memory",
-                    section = section,
-                    key = context.getString(R.string.text_device_max_memory_mb),
-                    value = context.getString(R.string.text_x_mb, maxMemoryMb),
-                    description = context.getString(R.string.desc_max_memory),
-                    apiRef = "Runtime.getRuntime().maxMemory()",
-                    related = listOf("hw_total_ram", "hw_memory_class", "hw_low_ram"),
-                ),
-            )
-            add(
-                hardwareEntry(
-                    id = "hw_low_ram",
-                    section = section,
-                    key = context.getString(R.string.text_low_ram_device),
-                    value = context.getString(if (isLowRam) R.string.text_low_ram_device_yes else R.string.text_low_ram_device_no),
-                    description = context.getString(R.string.desc_low_ram),
-                    apiRef = "ActivityManager.isLowRamDevice()",
-                    developerTip = context.getString(if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false),
-                    related = listOf("hw_total_ram", "hw_memory_class", "hw_max_memory"),
-                ),
-            )
+        } else {
+            null
         }
+        return listOfNotNull(
+            ramEntry,
+            hardwareEntry(
+                id = "hw_memory_class",
+                section = section,
+                key = context.getString(R.string.text_device_memory_class_mb),
+                value = context.getString(R.string.text_x_mb, (getMemoryClassBytes(am) / BYTES_PER_MB).toString()),
+                description = context.getString(R.string.desc_memory_class),
+                apiRef = "ActivityManager.getMemoryClass()",
+                related = relatedMem - "hw_memory_class",
+            ),
+            hardwareEntry(
+                id = "hw_max_memory",
+                section = section,
+                key = context.getString(R.string.text_device_max_memory_mb),
+                value = context.getString(R.string.text_x_mb, (getAllowedMemoryBytes() / BYTES_PER_MB).toString()),
+                description = context.getString(R.string.desc_max_memory),
+                apiRef = "Runtime.getRuntime().maxMemory()",
+                related = relatedMem - "hw_max_memory",
+            ),
+            hardwareEntry(
+                id = "hw_low_ram",
+                section = section,
+                key = context.getString(R.string.text_low_ram_device),
+                value = context.getString(if (isLowRam) R.string.text_low_ram_device_yes else R.string.text_low_ram_device_no),
+                description = context.getString(R.string.desc_low_ram),
+                apiRef = "ActivityManager.isLowRamDevice()",
+                developerTip = context.getString(if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false),
+                related = relatedMem - "hw_low_ram",
+            ),
+        )
     }
 
     private fun getProcessorInfo(context: Context): List<SpecEntry> {
@@ -929,8 +937,8 @@ object InfoUtil {
                 key = context.getString(R.string.text_internal_storage),
                 value = context.getString(
                     R.string.text_storage_total_avail,
-                    formatBytesGb(totalBytes),
-                    formatBytesGb(availableBytes),
+                    formatByteSize(context, totalBytes),
+                    formatByteSize(context, availableBytes),
                 ),
                 description = context.getString(R.string.desc_internal_storage),
                 apiRef = "StatFs(Environment.getDataDirectory()).totalBytes / availableBytes",
@@ -1204,6 +1212,7 @@ object InfoUtil {
         apiRef: String? = null,
         developerTip: String? = null,
         visualKind: SpecVisualKind = SpecVisualKind.NONE,
+        totalRamBytes: Long? = null,
         chipValues: List<String> = emptyList(),
         related: List<String> = emptyList(),
     ) = SpecEntry(
@@ -1216,6 +1225,7 @@ object InfoUtil {
         apiReference = apiRef,
         developerTip = developerTip,
         visualKind = visualKind,
+        totalRamBytes = totalRamBytes,
         chipValues = chipValues,
         relatedIds = related,
     )

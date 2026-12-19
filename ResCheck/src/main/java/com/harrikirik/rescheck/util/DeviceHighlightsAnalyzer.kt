@@ -38,7 +38,7 @@ object DeviceHighlightsAnalyzer {
     private const val BIG_SCREEN_INCHES = 7.5f
     private const val COMPACT_MAX_INCHES = 6.3f
     private const val MODERN_ANDROID_SDK = 34
-    private const val HIGH_SYSTEM_RAM_GB = 8.0f
+    private const val HIGH_SYSTEM_RAM_BYTES = 7L * 1024L * 1024L * 1024L
     private const val GENEROUS_MEMORY_MB = 512f
     private const val GENEROUS_MEMORY_CLASS_MB = 256f
     private const val MULTI_MODE_MIN_COUNT = 2
@@ -74,6 +74,7 @@ object DeviceHighlightsAnalyzer {
             identity = identity,
             yesLabel = context.getString(R.string.text_yes),
             noTouchLabel = context.getString(R.string.touchscreen_no_touch),
+            formatRamLabel = { bytes -> InfoUtil.formatByteSize(context, bytes) },
         )
         val funFact = resolved.funFactRes?.let { context.getString(it) }
         val highlights = resolved.specs.map { spec ->
@@ -90,12 +91,14 @@ object DeviceHighlightsAnalyzer {
         )
     }
 
+    @Suppress("LongParameterList")
     fun resolveHighlights(
         entries: List<SpecEntry>,
         snapshot: LiveEnvironmentSnapshot,
         identity: DeviceIdentity,
         yesLabel: String = "Yes",
         noTouchLabel: String = "No touch",
+        formatRamLabel: (Long) -> String = InfoUtil::formatBytesGb,
     ): ResolvedHighlights {
         val byId = entries.associateBy { it.id }
         val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
@@ -114,7 +117,7 @@ object DeviceHighlightsAnalyzer {
         }
         collectDisplayHighlights(byId, yesLabel, candidates)
         collectFormFactorAndPlatformHighlights(byId, snapshot, identity.sdkInt, candidates)
-        collectHardwareAndFallbackHighlights(byId, yesLabel, noTouchLabel, isXrDevice, candidates)
+        collectHardwareAndFallbackHighlights(byId, yesLabel, noTouchLabel, isXrDevice, formatRamLabel, candidates)
         return ResolvedHighlights(
             modelName = modelName,
             funFactRes = funFactRes,
@@ -314,17 +317,15 @@ object DeviceHighlightsAnalyzer {
             ),
         )
 
-        val blendKey = snapshot.xrSnapshot.displayBlendMode
-        val blendValue = byId["xr_display_blend_mode"]?.value.orEmpty()
-        when {
-            blendKey == XrSpecCollector.BLEND_ALPHA || blendValue.contains("alpha", ignoreCase = true) -> out.add(
+        when (snapshot.xrSnapshot.displayBlendMode) {
+            XrSpecCollector.BLEND_ALPHA -> out.add(
                 HighlightSpec(
                     category = HighlightCategory.XR_SPATIAL,
                     titleRes = R.string.highlight_xr_passthrough_title,
                     subtitleRes = R.string.highlight_xr_passthrough_sub,
                 ),
             )
-            blendKey == XrSpecCollector.BLEND_ADDITIVE || blendValue.contains("additive", ignoreCase = true) -> out.add(
+            XrSpecCollector.BLEND_ADDITIVE -> out.add(
                 HighlightSpec(
                     category = HighlightCategory.XR_SPATIAL,
                     titleRes = R.string.highlight_xr_additive_title,
@@ -334,31 +335,31 @@ object DeviceHighlightsAnalyzer {
         }
     }
 
+    @Suppress("LongParameterList")
     private fun collectHardwareAndFallbackHighlights(
         byId: Map<String, SpecEntry>,
         yesLabel: String,
         noTouchLabel: String,
         isXrDevice: Boolean,
+        formatRamLabel: (Long) -> String,
         out: MutableList<HighlightSpec>,
     ) {
-        addMemoryAndArchitectureHighlights(byId, out)
+        addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
         addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, out)
     }
 
     private fun addMemoryAndArchitectureHighlights(
         byId: Map<String, SpecEntry>,
+        formatRamLabel: (Long) -> String,
         out: MutableList<HighlightSpec>,
     ) {
-        val totalRamValue = byId["hw_total_ram"]?.value.orEmpty()
-        val totalRamToken = FIRST_NUMBER_REGEX.find(totalRamValue)?.value
-        val totalRamGb = totalRamToken?.toFloatOrNull() ?: 0f
-        val hasHighSystemRam = totalRamValue.contains("GB", ignoreCase = true) && totalRamGb >= HIGH_SYSTEM_RAM_GB
-        if (hasHighSystemRam && totalRamToken != null) {
+        val totalRamBytes = byId["hw_total_ram"]?.totalRamBytes ?: 0L
+        if (totalRamBytes >= HIGH_SYSTEM_RAM_BYTES) {
             out.add(
                 HighlightSpec(
                     category = HighlightCategory.SYSTEM_RAM,
                     titleRes = R.string.highlight_system_ram_title,
-                    titleArgs = listOf("$totalRamToken GB"),
+                    titleArgs = listOf(formatRamLabel(totalRamBytes)),
                     subtitleRes = R.string.highlight_system_ram_sub,
                 ),
             )

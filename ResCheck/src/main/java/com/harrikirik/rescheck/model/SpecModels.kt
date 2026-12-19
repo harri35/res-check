@@ -44,11 +44,19 @@ enum class FoldablePosture(@param:StringRes val labelRes: Int) {
     TABLETOP(R.string.posture_tabletop),
 }
 
+enum class XrSpatialCapability(@param:StringRes val labelRes: Int) {
+    SPATIAL_UI(R.string.xr_cap_spatial_ui),
+    CONTENT_3D(R.string.xr_cap_content_3d),
+    APP_ENVIRONMENT(R.string.xr_cap_app_environment),
+    PASSTHROUGH_CONTROL(R.string.xr_cap_passthrough_control),
+    SPATIAL_AUDIO(R.string.xr_cap_spatial_audio),
+}
+
 @Immutable
 data class LiveXrSnapshot(
     val isXrSessionActive: Boolean = false,
     val isFullSpace: Boolean = false,
-    val spatialCapabilities: List<String> = emptyList(),
+    val spatialCapabilities: List<XrSpatialCapability> = emptyList(),
     val displayBlendMode: String? = null,
 )
 
@@ -79,6 +87,7 @@ data class SpecEntry(
     val densityDpi: Int? = null,
     val densityBucket: String? = null,
     val fontScale: Float? = null,
+    val totalRamBytes: Long? = null,
     val chipValues: List<String> = emptyList(),
     val relatedIds: List<String> = emptyList(),
 ) {

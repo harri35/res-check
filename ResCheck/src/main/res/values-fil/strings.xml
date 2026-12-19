@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Maraming pisikal na memorya upang manatiling mabilis ang multitasking at spatial apps.</string>
     <string name="fun_fact_galaxy_xr">Ang unang Android XR headset ng Samsung at Google — dual 4K Micro-OLED displays, Snapdragon XR2+ Gen 2, at hand &amp; eye tracking!</string>
     <string name="fun_fact_xr_emulator">Tumatakbo sa Android XR Emulator — mahusay sa pagsubok ng spatial panels, orbiters, at XR capabilities!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">Spatial UI</string>
+    <string name="xr_cap_content_3d">3D na Nilalaman</string>
+    <string name="xr_cap_app_environment">Kapaligiran ng App</string>
+    <string name="xr_cap_passthrough_control">Kontrol ng Passthrough</string>
+    <string name="xr_cap_spatial_audio">Spatial Audio</string>
 </resources>

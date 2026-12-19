@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Abundant physical memory keeps heavy multitasking and spatial apps responsive.</string>
     <string name="fun_fact_galaxy_xr">Samsung and Google\'s debut Android XR headset — dual 4K Micro-OLED displays, Snapdragon XR2+ Gen 2, and multimodal hand &amp; eye tracking!</string>
     <string name="fun_fact_xr_emulator">Running in the Android XR Emulator — awesome job testing spatial panels, orbiters, and XR capabilities!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">Spatial UI</string>
+    <string name="xr_cap_content_3d">3D Content</string>
+    <string name="xr_cap_app_environment">App Environment</string>
+    <string name="xr_cap_passthrough_control">Passthrough Control</string>
+    <string name="xr_cap_spatial_audio">Spatial Audio</string>
 </resources>

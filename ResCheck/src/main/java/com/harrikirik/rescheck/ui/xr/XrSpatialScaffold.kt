@@ -59,6 +59,7 @@ import androidx.xr.compose.subspace.layout.movable
 import androidx.xr.compose.subspace.layout.resizable
 import androidx.xr.compose.subspace.layout.width
 import androidx.xr.compose.unit.DpVolumeOffset
+import androidx.xr.compose.unit.DpVolumeSize
 import androidx.xr.runtime.DisplayBlendMode
 import androidx.xr.runtime.XrDevice
 import com.harrikirik.rescheck.R
@@ -67,6 +68,7 @@ import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
+import com.harrikirik.rescheck.model.XrSpatialCapability
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.KeyboardShortcutHandlers
 import com.harrikirik.rescheck.ui.components.OverviewConnectActions
@@ -141,13 +143,13 @@ fun XrEnvironmentObserver(onXrSnapshotChanged: (LiveXrSnapshot) -> Unit) {
     val isPassthrough = capabilities.isPassthroughControlEnabled
     val isSpatialAudio = capabilities.isSpatialAudioEnabled
 
-    val capabilityLabels = remember(isSpatialUi, isContent3d, isAppEnv, isPassthrough, isSpatialAudio) {
+    val capabilityList = remember(isSpatialUi, isContent3d, isAppEnv, isPassthrough, isSpatialAudio) {
         buildList {
-            if (isSpatialUi) add("Spatial UI")
-            if (isContent3d) add("3D Content")
-            if (isAppEnv) add("App Environment")
-            if (isPassthrough) add("Passthrough Control")
-            if (isSpatialAudio) add("Spatial Audio")
+            if (isSpatialUi) add(XrSpatialCapability.SPATIAL_UI)
+            if (isContent3d) add(XrSpatialCapability.CONTENT_3D)
+            if (isAppEnv) add(XrSpatialCapability.APP_ENVIRONMENT)
+            if (isPassthrough) add(XrSpatialCapability.PASSTHROUGH_CONTROL)
+            if (isSpatialAudio) add(XrSpatialCapability.SPATIAL_AUDIO)
         }
     }
 
@@ -161,11 +163,11 @@ fun XrEnvironmentObserver(onXrSnapshotChanged: (LiveXrSnapshot) -> Unit) {
         }
     }
 
-    val snapshot = remember(isSessionActive, isSpatialUi, capabilityLabels, blendMode) {
+    val snapshot = remember(isSessionActive, isSpatialUi, capabilityList, blendMode) {
         LiveXrSnapshot(
             isXrSessionActive = isSessionActive,
             isFullSpace = isSpatialUi,
-            spatialCapabilities = capabilityLabels,
+            spatialCapabilities = capabilityList,
             displayBlendMode = blendMode,
         )
     }
@@ -244,7 +246,7 @@ private fun XrListSpatialPanel(
             .width(XR_LIST_PANEL_WIDTH)
             .height(XR_PANEL_HEIGHT)
             .movable()
-            .resizable(),
+            .resizable(minimumSize = DpVolumeSize(XR_LIST_MIN_WIDTH, XR_PANEL_MIN_HEIGHT, 0.dp)),
     ) {
         Orbiter(
             position = OrbiterPosition.CenterStart(
@@ -296,7 +298,7 @@ private fun XrDetailSpatialPanel(
             .width(XR_DETAIL_PANEL_WIDTH)
             .height(XR_PANEL_HEIGHT)
             .movable()
-            .resizable(),
+            .resizable(minimumSize = DpVolumeSize(XR_DETAIL_MIN_WIDTH, XR_PANEL_MIN_HEIGHT, 0.dp)),
     ) {
         Orbiter(
             position = OrbiterPosition.TopCenter(
@@ -396,6 +398,7 @@ private fun XrCategoryRailOrbiter(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Surface(
+                    selected = selected,
                     onClick = { onCategorySelected(category) },
                     shape = RoundedCornerShape(XR_ORBITER_BUTTON_CORNER),
                     color = containerColor,
@@ -411,7 +414,7 @@ private fun XrCategoryRailOrbiter(
                     ) {
                         Icon(
                             imageVector = iconForCategory(category),
-                            contentDescription = label,
+                            contentDescription = null,
                             modifier = Modifier.size(XR_ICON_SIZE),
                         )
                         Text(
@@ -523,6 +526,9 @@ private val XR_CURVE_RADIUS = 825.dp
 private val XR_LIST_PANEL_WIDTH = 460.dp
 private val XR_DETAIL_PANEL_WIDTH = 680.dp
 private val XR_PANEL_HEIGHT = 760.dp
+private val XR_LIST_MIN_WIDTH = 360.dp
+private val XR_DETAIL_MIN_WIDTH = 440.dp
+private val XR_PANEL_MIN_HEIGHT = 420.dp
 private val XR_PANEL_SPACING = 24.dp
 private val XR_SIDE_ORBITER_OFFSET = 24.dp
 private val XR_TOP_ORBITER_OFFSET = 16.dp

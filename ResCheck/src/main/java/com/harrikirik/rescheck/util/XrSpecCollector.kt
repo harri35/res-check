@@ -56,16 +56,17 @@ object XrSpecCollector {
         )
 
         if (xrSnapshot.spatialCapabilities.isNotEmpty()) {
+            val localizedCapabilities = xrSnapshot.spatialCapabilities.map { context.getString(it.labelRes) }
             entries.add(
                 xrEntry(
                     id = "xr_spatial_capabilities",
                     section = section,
                     key = context.getString(R.string.text_xr_spatial_capabilities),
-                    value = xrSnapshot.spatialCapabilities.joinToString(", "),
+                    value = localizedCapabilities.joinToString(", "),
                     description = context.getString(R.string.desc_xr_spatial_capabilities),
                     apiRef = "LocalSpatialCapabilities.current",
                     visualKind = SpecVisualKind.CHIP_LIST,
-                    chipValues = xrSnapshot.spatialCapabilities,
+                    chipValues = localizedCapabilities,
                     related = listOf("xr_space_mode", "xr_platform_apis"),
                 ),
             )

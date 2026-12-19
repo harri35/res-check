@@ -173,7 +173,6 @@ dependencies {
     implementation libs.navigation3.ui
     implementation libs.androidx.tv.material
     implementation libs.androidx.xr.runtime
-    implementation libs.androidx.xr.scenecore
     implementation libs.androidx.xr.compose
     compileOnly libs.android.extensions.xr
     implementation libs.androidx.viewmodel.compose

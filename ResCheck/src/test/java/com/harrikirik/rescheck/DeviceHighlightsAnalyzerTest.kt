@@ -6,6 +6,7 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.XrSpatialCapability
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.DeviceIdentity
 import com.harrikirik.rescheck.util.XrSpecCollector
@@ -153,7 +154,7 @@ class DeviceHighlightsAnalyzerTest {
             entry("xr_platform_apis", "Spatial API, OpenXR", chips = listOf("Spatial API", "OpenXR")),
             entry("xr_space_mode", "Full Space"),
             entry("display_0_physical_size", "5.5\""),
-            entry("hw_total_ram", "16.0 GB total (9.4 GB available)"),
+            entry("hw_total_ram", "16.0 GB total (9.4 GB available)", ramBytes = 16L * 1024L * 1024L * 1024L),
         )
         val result = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = entries,
@@ -163,7 +164,7 @@ class DeviceHighlightsAnalyzerTest {
                 xrSnapshot = LiveXrSnapshot(
                     isXrSessionActive = true,
                     isFullSpace = true,
-                    spatialCapabilities = listOf("Spatial UI", "3D Content"),
+                    spatialCapabilities = listOf(XrSpatialCapability.SPATIAL_UI, XrSpatialCapability.CONTENT_3D),
                     displayBlendMode = XrSpecCollector.BLEND_ALPHA,
                 ),
             ),
@@ -188,7 +189,7 @@ class DeviceHighlightsAnalyzerTest {
         val entries = listOf(
             entry("device_model", "sdk_gxr64_x86_64"),
             entry("xr_platform_apis", "Spatial API"),
-            entry("hw_total_ram", "12.0 GB total (7.1 GB available)"),
+            entry("hw_total_ram", "12,0 Go au total (7,1 Go disponibles)", ramBytes = 12L * 1024L * 1024L * 1024L),
         )
         val result = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = entries,
@@ -207,13 +208,40 @@ class DeviceHighlightsAnalyzerTest {
                 manufacturer = "Google",
                 sdkInt = 33,
             ),
+            formatRamLabel = { "12,0 Go" },
         )
 
         assertEquals(R.string.fun_fact_xr_emulator, result.funFactRes)
         assertEquals(R.string.highlight_xr_spatial_title, result.specs[0].titleRes)
         assertEquals(R.string.highlight_xr_additive_title, result.specs[1].titleRes)
         assertEquals(HighlightCategory.SYSTEM_RAM, result.specs[2].category)
-        assertEquals(listOf("12.0 GB"), result.specs[2].titleArgs)
+        assertEquals(listOf("12,0 Go"), result.specs[2].titleArgs)
+    }
+
+    @Test
+    fun resolveHighlights_real8GbPhoneWithCarveoutsGetsSystemRamHighlightWhile6GbDoesNot() {
+        val eightGbTotalMemBytes = (7.4 * 1024.0 * 1024.0 * 1024.0).toLong()
+        val sixGbTotalMemBytes = (5.6 * 1024.0 * 1024.0 * 1024.0).toLong()
+
+        val eightGbResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Pixel 8"),
+                entry("hw_total_ram", "7.4 GB total (3.1 GB available)", ramBytes = eightGbTotalMemBytes),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 412, windowHeightDp = 915),
+            identity = DeviceIdentity(deviceCodename = "shiba", model = "Pixel 8", manufacturer = "Google", sdkInt = 33),
+        )
+        val sixGbResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Midrange Phone"),
+                entry("hw_total_ram", "5.6 GB total (2.0 GB available)", ramBytes = sixGbTotalMemBytes),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 412, windowHeightDp = 915),
+            identity = DeviceIdentity(deviceCodename = "mid", model = "Midrange Phone", manufacturer = "OEM", sdkInt = 33),
+        )
+
+        assertTrue(eightGbResult.specs.any { it.category == HighlightCategory.SYSTEM_RAM })
+        assertTrue(sixGbResult.specs.none { it.category == HighlightCategory.SYSTEM_RAM })
     }
 
     @Test
@@ -228,11 +256,13 @@ class DeviceHighlightsAnalyzerTest {
         assertTrue(blueskyUrl.contains("%40harrikirik"))
     }
 
+    @Suppress("LongParameterList")
     private fun entry(
         id: String,
         value: String,
         dpi: Int? = null,
         bucket: String? = null,
+        ramBytes: Long? = null,
         chips: List<String> = emptyList(),
     ): SpecEntry = SpecEntry(
         id = id,
@@ -243,6 +273,7 @@ class DeviceHighlightsAnalyzerTest {
         description = "Test entry",
         densityDpi = dpi,
         densityBucket = bucket,
+        totalRamBytes = ramBytes,
         chipValues = chips,
     )
 }

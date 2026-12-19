@@ -367,23 +367,15 @@ private fun AdaptiveNavigationScaffoldHost(
     onCategorySelected: (SpecCategoryType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .resCheckShortcuts(shortcutHandlers),
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().resCheckShortcuts(shortcutHandlers)) {
         if (maxWidth <= 0.dp || maxHeight <= 0.dp) return@BoxWithConstraints
         if (!hasNonZeroBounds) {
             SideEffect { onNonZeroBoundsObserved() }
         }
         val barInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
         val layoutDirection = LocalLayoutDirection.current
-        val usableWidth = maxWidth -
-            barInsets.calculateStartPadding(layoutDirection) -
-            barInsets.calculateEndPadding(layoutDirection)
-        val usableHeight = maxHeight -
-            barInsets.calculateTopPadding() -
-            barInsets.calculateBottomPadding()
+        val usableWidth = maxWidth - barInsets.calculateStartPadding(layoutDirection) - barInsets.calculateEndPadding(layoutDirection)
+        val usableHeight = maxHeight - barInsets.calculateTopPadding() - barInsets.calculateBottomPadding()
         val safeNavSuiteType = resolveSafeNavigationSuiteType(navSuiteType, usableWidth, usableHeight)
 
         NavigationSuiteScaffold(

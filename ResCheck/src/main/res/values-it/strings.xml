@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">L\'abbondante memoria fisica mantiene reattivi il multitasking intenso e le app spaziali.</string>
     <string name="fun_fact_galaxy_xr">Il visore Android XR di debutto firmato Samsung e Google — doppio display Micro-OLED 4K, Snapdragon XR2+ Gen 2 e tracciamento multimodale di mani e occhi!</string>
     <string name="fun_fact_xr_emulator">In esecuzione sull\'emulatore Android XR — ottimo lavoro nel testare pannelli spaziali, orbiter e capacità XR!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">UI spaziale</string>
+    <string name="xr_cap_content_3d">Contenuti 3D</string>
+    <string name="xr_cap_app_environment">Ambiente app</string>
+    <string name="xr_cap_passthrough_control">Controllo passthrough</string>
+    <string name="xr_cap_spatial_audio">Audio spaziale</string>
 </resources>

@@ -45,6 +45,7 @@ internal fun samplePreviewState(themeMode: ThemeMode = ThemeMode.DARK): SpecUiSt
     )
 }
 
+@Suppress("MagicNumber")
 private fun previewDeviceEntries(): List<SpecEntry> = listOf(
     SpecEntry(
         id = "device_model",
@@ -73,7 +74,8 @@ private fun previewDeviceEntries(): List<SpecEntry> = listOf(
         key = "System RAM",
         value = "16.0 GB total (9.4 GB available)",
         description = "Total physical RAM installed in the device and the memory currently available.",
-        apiReference = "ActivityManager.getMemoryInfo() · totalMem / availMem",
+        apiReference = "ActivityManager.getMemoryInfo() · advertisedMem / totalMem / availMem",
+        totalRamBytes = 16L * 1024L * 1024L * 1024L,
     ),
     SpecEntry(
         id = "hw_supported_abis",

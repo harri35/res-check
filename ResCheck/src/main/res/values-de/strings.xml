@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Reichlich physischer Arbeitsspeicher hält anspruchsvolles Multitasking und Spatial-Apps flüssig.</string>
     <string name="fun_fact_galaxy_xr">Das erste Android-XR-Headset von Samsung und Google — zwei 4K-Micro-OLED-Displays, Snapdragon XR2+ Gen 2 sowie Hand- &amp; Eye-Tracking!</string>
     <string name="fun_fact_xr_emulator">Läuft im Android-XR-Emulator — starke Arbeit beim Testen von Spatial Panels, Orbitern und XR-Funktionen!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">Spatial-UI</string>
+    <string name="xr_cap_content_3d">3D-Inhalte</string>
+    <string name="xr_cap_app_environment">App-Umgebung</string>
+    <string name="xr_cap_passthrough_control">Passthrough-Steuerung</string>
+    <string name="xr_cap_spatial_audio">Raumklang</string>
 </resources>

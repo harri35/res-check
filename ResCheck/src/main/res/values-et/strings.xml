@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Rohke füüsiline mälu hoiab nõudliku multitegumtöö ja ruumilised rakendused sujuvana.</string>
     <string name="fun_fact_galaxy_xr">Samsungi ja Google\'i esimene Android XR peakomplekt — kaks 4K Micro-OLED ekraani, Snapdragon XR2+ Gen 2 ning käte ja silmade jälgimine!</string>
     <string name="fun_fact_xr_emulator">Töötab Android XR emulaatoris — suurepärane töö ruumipaneelide, orbiterite ja XR-võimete testimisel!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">Ruumiline UI</string>
+    <string name="xr_cap_content_3d">3D-sisu</string>
+    <string name="xr_cap_app_environment">Rakenduse keskkond</string>
+    <string name="xr_cap_passthrough_control">Läbivaate juhtimine</string>
+    <string name="xr_cap_spatial_audio">Ruumiline heli</string>
 </resources>

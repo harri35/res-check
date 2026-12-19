@@ -394,4 +394,10 @@
     <string name="highlight_system_ram_sub">Memori fisik melimpah menjaga multitasking berat dan aplikasi spasial tetap responsif.</string>
     <string name="fun_fact_galaxy_xr">Headset Android XR perdana dari Samsung dan Google — layar ganda Micro-OLED 4K, Snapdragon XR2+ Gen 2, serta pelacakan tangan &amp; mata multimodal!</string>
     <string name="fun_fact_xr_emulator">Berjalan di Android XR Emulator — kerja bagus menguji panel spasial, orbiter, dan kemampuan XR!</string>
+    <string name="text_x_gb">%1$s GB</string>
+    <string name="xr_cap_spatial_ui">UI Spasial</string>
+    <string name="xr_cap_content_3d">Konten 3D</string>
+    <string name="xr_cap_app_environment">Lingkungan Aplikasi</string>
+    <string name="xr_cap_passthrough_control">Kontrol Passthrough</string>
+    <string name="xr_cap_spatial_audio">Audio Spasial</string>
 </resources>
