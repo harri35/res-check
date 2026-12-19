@@ -22,14 +22,15 @@ store-listing/
 │   └── resolucao-pt-BR.md  # Custom store listing for Play Console 'resolução' keyword searches
 ├── screenshots/
 │   ├── phone/          # 4 × 1080×1920 px (9:16), 24-bit RGB PNG
+│   ├── foldable/       # 4 × 1:1 (1800×1800), 4:3 (1920×1440), 10:16 (1200×1920), 24-bit RGB PNG
 │   ├── tablet-7/       # 4 × 1920×1080 px (16:9), 24-bit RGB PNG
 │   ├── tablet-10/      # 4 × 2560×1440 px (16:9), 24-bit RGB PNG
 │   ├── desktop/        # 4 × 1920×1080 px (16:9), 24-bit RGB PNG
 │   ├── tv/             # 4 × 1920×1080 px (16:9), 24-bit RGB PNG
-│   └── xr/             # 4 × 1920×1200 px (8:5), 24-bit RGB PNG (captured from XR Emulator)
+│   └── xr/             # 4 × Android XR screenshots (future captures default to 1920×1080, 16:9)
 └── scripts/
     ├── format_play_screenshot.ps1   # Strips alpha → 24-bit RGB PNG & verifies Play Console specs
-    └── capture_xr_screenshot.ps1    # 1-command adb capture → 1920×1200 (8:5) 24-bit RGB PNG
+    └── capture_xr_screenshot.ps1    # 1-command adb capture → 1920×1080 (16:9) 24-bit RGB PNG
 ```
 
 ## Google Play Console Limits & Specs
@@ -45,21 +46,22 @@ store-listing/
 - **Tags (up to 5 allowed):** Currently only `Tools` is selected. In Play Console (**Grow users → Store settings → Manage tags**), consider adding relevant curated tags available under Tools, such as `Utilities` and `Productivity` / `Developer tools` (only tags from Google's curated picker can be selected).
 
 ### Screenshot Requirements Matrix
-All files must be **JPEG or 24-bit PNG (no alpha channel)** and **≤ 8 MB**.
+All files must be **JPEG or 24-bit PNG (no alpha channel)** and **≤ 8 MB** (**≤ 15 MB** for Android XR).
 
-| Play Console Bucket | Aspect Ratio | Target Resolution | Min Count for Featured | Source |
+| Play Console Bucket | Aspect Ratio | Target Resolution | Min Count / Limits | Source |
 | --- | --- | --- | --- | --- |
-| **Phone** | 9:16 (max 2:1) | `1080 × 1920 px` | 4 (2 required) | `StoreListingPreviews.kt` |
-| **7-inch tablet** | 16:9 | `1920 × 1080 px` | 4 (≥ 1080 px min side) | `StoreListingPreviews.kt` |
-| **10-inch tablet** | 16:9 | `2560 × 1440 px` | 4 (≥ 1080 px min side) | `StoreListingPreviews.kt` |
-| **Chromebook / Desktop** | 16:9 | `1920 × 1080 px` | 4 (≥ 1080 px min side) | `StoreListingPreviews.kt` |
-| **Android TV** | 16:9 | `1920 × 1080 px` | 1–8 (+ `1280×720` TV banner) | `StoreListingPreviews.kt` |
-| **Android XR** | 8:5 | `1920 × 1200 px` (or `3840 × 2400`) | 4–8 | Android XR Headset Emulator |
+| **Phone** | 9:16 (max 2:1) | `1080 × 1920 px` | 4 (2 required), ≤ 8 MB | `StoreListingPreviews.kt` |
+| **Foldable** | `1:1` + `4:3` unfolded, `10:16` folded portrait | `1800 × 1800`, `1920 × 1440`, `1200 × 1920 px` | 3–8 shots, `960–3,840 px` per side, ≤ 8 MB | `StoreListingPreviews.kt` |
+| **7-inch tablet** | 16:9 | `1920 × 1080 px` | 4 (≥ 1080 px min side), ≤ 8 MB | `StoreListingPreviews.kt` |
+| **10-inch tablet** | 16:9 | `2560 × 1440 px` | 4 (≥ 1080 px min side), ≤ 8 MB | `StoreListingPreviews.kt` |
+| **Chromebook / Desktop** | 16:9 | `1920 × 1080 px` | 4 (≥ 1080 px min side), ≤ 8 MB | `StoreListingPreviews.kt` |
+| **Android TV** | 16:9 | `1920 × 1080 px` | 1–8 (+ `1280×720` TV banner), ≤ 8 MB | `StoreListingPreviews.kt` |
+| **Android XR** | 16:9 or 9:16 | `1920 × 1080 px` (or `3840 × 2160`) | 4–8 shots, `720–7,680 px` per side, ≤ 15 MB | Android XR Headset Emulator |
 
 ## Regenerating Screenshots Later
 
-### 1. Phone, Tablets, Desktop & Android TV (Compose Previews)
-All 20 non-XR screenshots are defined in `ResCheck/src/debug/java/com/harrikirik/rescheck/ui/StoreListingPreviews.kt` (debug-only so zero preview code ships in release builds).
+### 1. Phone, Foldable, Tablets, Desktop & Android TV (Compose Previews)
+All 24 non-XR screenshots are defined in `ResCheck/src/debug/java/com/harrikirik/rescheck/ui/StoreListingPreviews.kt` (debug-only so zero preview code ships in release builds).
 
 1. Open `StoreListingPreviews.kt` in Android Studio and open the **Split / Design** preview pane (or render via Android Studio's preview renderer).
 2. Right-click any preview → **Copy Image** / save PNG, then run `format_play_screenshot.ps1` to strip the alpha channel to **24-bit RGB** and verify exact dimensions:
@@ -88,4 +90,4 @@ Jetpack Compose Previews cannot render 3D `Subspace` / `SpatialPanel` / `Orbiter
    # 4. Full Space (Screen tab → Screen Density visualizer on right SpatialPanel)
    .\store-listing\scripts\capture_xr_screenshot.ps1 -Name 04_xr_full_space_density_visualizer -VerticalAlignment 0.34
    ```
-   On Android XR emulators, the script uses `adb emu screenrecord screenshot` to capture the full 3D XR compositor scene (spatial panels, orbiters, passthrough/skybox), strips alpha, and crops/scales cleanly to **exact `1920 × 1200 px` (8:5)** 24-bit RGB PNG with zero borders. Pass `-Width 3840 -Height 2400` for 4K-class XR captures, `-VerticalAlignment 0.34` to preserve top-orbiter headroom in Full Space, or `-Serial <adb-serial>` if multiple devices are attached.
+   On Android XR emulators, the script uses `adb emu screenrecord screenshot` to capture the full 3D XR compositor scene (spatial panels, orbiters, passthrough/skybox), strips alpha, and crops/scales cleanly to **exact `1920 × 1080 px` (16:9)** 24-bit RGB PNG (up to `15 MB`, `720–7,680 px` per side) with zero borders. Pass `-Width 3840 -Height 2160` for 4K-class XR captures, `-VerticalAlignment 0.34` to preserve top-orbiter headroom in Full Space, or `-Serial <adb-serial>` if multiple devices are attached. *(Existing committed PNGs under `screenshots/xr/` were left untouched after being manually cropped on Play Console; future captures will match 16:9 directly.)*

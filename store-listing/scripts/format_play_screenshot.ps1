@@ -19,7 +19,10 @@ param(
     [ValidateRange(1, 16384)]
     [int]$Height,
 
-    [double]$VerticalAlignment = 0.5
+    [double]$VerticalAlignment = 0.5,
+
+    [ValidateRange(1, 64)]
+    [int]$MaxSizeMB = 8
 )
 
 Set-StrictMode -Version Latest
@@ -97,8 +100,8 @@ try {
     if ($verify.Width -ne $Width -or $verify.Height -ne $Height -or $verify.PixelFormat -ne [System.Drawing.Imaging.PixelFormat]::Format24bppRgb) {
         throw "Verification failed for $resolvedOutput ($($verify.Width)x$($verify.Height), $($verify.PixelFormat))"
     }
-    if ($outInfo.Length -gt 8MB) {
-        throw "File exceeds Play Store 8 MB limit: $resolvedOutput ($sizeKb KB)"
+    if ($outInfo.Length -gt ($MaxSizeMB * 1MB)) {
+        throw "File exceeds Play Store $MaxSizeMB MB limit: $resolvedOutput ($sizeKb KB)"
     }
     Write-Output "OK: $($outInfo.Name) -> $($verify.Width)x$($verify.Height) $($verify.PixelFormat) ($sizeKb KB)"
 } finally {

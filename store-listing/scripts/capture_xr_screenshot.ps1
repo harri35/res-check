@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Captures a screenshot from a running Android XR Headset Emulator (or physical XR headset) via adb
-and formats it as a Google Play Console-compliant 8:5 (1920x1200 or 3840x2400) 24-bit RGB PNG with zero borders.
+and formats it as a Google Play Console-compliant 16:9 (1920x1080 or 3840x2160) 24-bit RGB PNG with zero borders.
 
 .EXAMPLE
 .\store-listing\scripts\capture_xr_screenshot.ps1 -Name 01_xr_home_space_overview
@@ -12,11 +12,11 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Name,
 
-    [ValidateRange(1, 16384)]
+    [ValidateRange(720, 7680)]
     [int]$Width = 1920,
 
-    [ValidateRange(1, 16384)]
-    [int]$Height = 1200,
+    [ValidateRange(720, 7680)]
+    [int]$Height = 1080,
 
     [string]$Serial = '',
 
@@ -88,7 +88,8 @@ try {
         -OutputPath $outputPath `
         -Width $Width `
         -Height $Height `
-        -VerticalAlignment $VerticalAlignment
+        -VerticalAlignment $VerticalAlignment `
+        -MaxSizeMB 15
 } finally {
     if (Test-Path -LiteralPath $tempRaw) {
         Remove-Item -LiteralPath $tempRaw -Force -ErrorAction SilentlyContinue
