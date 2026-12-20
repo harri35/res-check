@@ -23,7 +23,7 @@ ext {
      */
     versionMajor = 5
     versionMinor = 0
-    versionPatch = 0
+    versionPatch = 1
     versionBuild = 0 // Use this when builds with the same version are needed. Change to 0 once done
     initVersioning()
 }
