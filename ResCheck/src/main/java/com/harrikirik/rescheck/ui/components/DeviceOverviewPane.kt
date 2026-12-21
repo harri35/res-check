@@ -229,6 +229,8 @@ private fun DeviceOverviewBody(
                     onOpenNewWindow = onOpenNewWindow,
                 )
 
+                AboutResCheckCard(onOpenUrl = connectActions.onOpenUrl)
+
                 DeveloperConnectCard(
                     highlights = highlights,
                     apiLabel = apiLabel,
@@ -499,6 +501,35 @@ private fun QuickActionsCard(
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))
+        }
+    }
+}
+
+@Composable
+private fun AboutResCheckCard(onOpenUrl: (String) -> Unit) {
+    ElevatedCard(
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.overview_about_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.overview_about_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            QuickActionButton(
+                icon = ResCheckIcons.Public,
+                label = stringResource(R.string.action_about_story_website),
+                onClick = { onOpenUrl(DeviceHighlightsAnalyzer.PROJECT_WEBSITE_URL) },
+                primary = true,
+            )
         }
     }
 }
