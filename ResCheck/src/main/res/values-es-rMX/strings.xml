@@ -268,6 +268,9 @@
     <string name="overview_follow_profiles">O síguelo directamente:</string>
     <string name="social_profile_threads">Threads @harrikirik</string>
     <string name="social_profile_bluesky">Bluesky @harri35</string>
+    <string name="overview_about_title">Acerca de ResCheck</string>
+    <string name="overview_about_subtitle">Gratis, sin anuncios y de código abierto desde 2015. Creada por un desarrollador independiente de Android en Estonia.</string>
+    <string name="action_about_story_website">Leer la historia y sitio web</string>
     <string name="email_developer_subject">ResCheck en %1$s — ¡Por qué es genial!</string>
     <string name="email_developer_body_intro">¡Hola Harri!\n\nUsé ResCheck en mi %1$s (%2$s).</string>
     <string name="email_developer_body_highlights_header">Por qué este dispositivo es genial:</string>

@@ -25,6 +25,7 @@ object DeviceHighlightsAnalyzer {
     const val BLUESKY_HANDLE = "@harri35.bsky.social"
     const val THREADS_PROFILE_URL = "https://www.threads.com/@harrikirik"
     const val BLUESKY_PROFILE_URL = "https://bsky.app/profile/harri35.bsky.social"
+    const val PROJECT_WEBSITE_URL = "https://harrikirik.net/rescheck"
 
     private const val THREADS_INTENT_BASE = "https://www.threads.com/intent/post?text="
     private const val BLUESKY_INTENT_BASE = "https://bsky.app/intent/compose?text="

@@ -268,6 +268,9 @@
     <string name="overview_follow_profiles">O i-follow nang direkta:</string>
     <string name="social_profile_threads">Threads @harrikirik</string>
     <string name="social_profile_bluesky">Bluesky @harri35</string>
+    <string name="overview_about_title">Tungkol sa ResCheck</string>
+    <string name="overview_about_subtitle">Libre, walang ad, at open source mula pa noong 2015. Gawa ng isang independent Android engineer sa Estonia.</string>
+    <string name="action_about_story_website">Basahin ang kuwento at website</string>
     <string name="email_developer_subject">ResCheck sa %1$s — Bakit ito astig!</string>
     <string name="email_developer_body_intro">Hi Harri!\n\nGinamit ko ang ResCheck sa aking %1$s (%2$s).</string>
     <string name="email_developer_body_highlights_header">Bakit astig ang device na ito:</string>
