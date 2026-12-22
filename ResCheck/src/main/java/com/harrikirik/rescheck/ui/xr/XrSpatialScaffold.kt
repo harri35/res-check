@@ -62,7 +62,7 @@ import androidx.xr.compose.unit.DpVolumeOffset
 import androidx.xr.compose.unit.DpVolumeSize
 import androidx.xr.runtime.DisplayBlendMode
 import androidx.xr.runtime.XrDevice
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ExportFormat
 import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType

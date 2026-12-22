@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.harrikirik.rescheck.activity.MainActivity
+import com.harrikirik.rescheck.core.R
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

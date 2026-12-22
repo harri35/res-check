@@ -54,7 +54,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.HighlightCategory
@@ -292,8 +292,9 @@ private fun OverviewHeaderAndHighlightsCard(
                 }
             }
 
-            if (!highlights.funFact.isNullOrBlank()) {
-                FunFactSpotlightBanner(funFact = highlights.funFact)
+            val funFact = highlights.funFact
+            if (!funFact.isNullOrBlank()) {
+                FunFactSpotlightBanner(funFact = funFact)
             }
 
             if (highlights.highlights.isNotEmpty()) {
@@ -684,21 +685,27 @@ private fun OverviewBadge(text: String) {
     }
 }
 
-private fun iconForHighlight(category: HighlightCategory): ImageVector = when (category) {
-    HighlightCategory.XR_SPATIAL -> ResCheckIcons.ViewInAr
-    HighlightCategory.REFRESH_RATE -> ResCheckIcons.Bolt
-    HighlightCategory.HDR_COLOR -> ResCheckIcons.AutoAwesome
-    HighlightCategory.DISPLAY_CLARITY -> ResCheckIcons.Monitor
-    HighlightCategory.FORM_FACTOR -> ResCheckIcons.AspectRatio
-    HighlightCategory.ANDROID_VERSION -> ResCheckIcons.Verified
-    HighlightCategory.SYSTEM_RAM -> ResCheckIcons.Memory
-    HighlightCategory.MEMORY_HEADROOM -> ResCheckIcons.Memory
-    HighlightCategory.MODERN_ARCHITECTURE -> ResCheckIcons.Bolt
-    HighlightCategory.ADAPTIVE_MODES -> ResCheckIcons.Monitor
-    HighlightCategory.COMPACT_ERGONOMICS -> ResCheckIcons.Smartphone
-    HighlightCategory.LOW_RAM_EFFICIENCY -> ResCheckIcons.CheckCircle
-    HighlightCategory.RELIABLE_COMPANION -> ResCheckIcons.Verified
+private val HIGHLIGHT_ICONS: Map<HighlightCategory, ImageVector> by lazy {
+    mapOf(
+        HighlightCategory.XR_SPATIAL to ResCheckIcons.ViewInAr,
+        HighlightCategory.WEAR_DEVICE to ResCheckIcons.Watch,
+        HighlightCategory.REFRESH_RATE to ResCheckIcons.Bolt,
+        HighlightCategory.HDR_COLOR to ResCheckIcons.AutoAwesome,
+        HighlightCategory.DISPLAY_CLARITY to ResCheckIcons.Monitor,
+        HighlightCategory.FORM_FACTOR to ResCheckIcons.AspectRatio,
+        HighlightCategory.ANDROID_VERSION to ResCheckIcons.Verified,
+        HighlightCategory.SYSTEM_RAM to ResCheckIcons.Memory,
+        HighlightCategory.MEMORY_HEADROOM to ResCheckIcons.Memory,
+        HighlightCategory.MODERN_ARCHITECTURE to ResCheckIcons.Bolt,
+        HighlightCategory.ADAPTIVE_MODES to ResCheckIcons.Monitor,
+        HighlightCategory.COMPACT_ERGONOMICS to ResCheckIcons.Smartphone,
+        HighlightCategory.LOW_RAM_EFFICIENCY to ResCheckIcons.CheckCircle,
+        HighlightCategory.RELIABLE_COMPANION to ResCheckIcons.Verified,
+    )
 }
+
+private fun iconForHighlight(category: HighlightCategory): ImageVector =
+    HIGHLIGHT_ICONS[category] ?: ResCheckIcons.Verified
 
 private val MAX_OVERVIEW_WIDTH = 720.dp
 private val MIN_TOUCH_DP = 48.dp

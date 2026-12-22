@@ -1,0 +1,538 @@
+package com.harrikirik.rescheck.util
+
+import android.content.Context
+import android.os.Build
+import androidx.annotation.StringRes
+import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.DeviceHighlight
+import com.harrikirik.rescheck.model.DeviceOverviewHighlights
+import com.harrikirik.rescheck.model.FoldablePosture
+import com.harrikirik.rescheck.model.HighlightCategory
+import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.SpecEntry
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import kotlin.math.roundToInt
+
+/**
+ * Analyzes collected device specs to surface genuine positive highlights and build
+ * developer email / social share drafts.
+ */
+object DeviceHighlightsAnalyzer {
+
+    const val DEVELOPER_EMAIL = "harri35@gmail.com"
+    const val THREADS_HANDLE = "@harrikirik"
+    const val BLUESKY_HANDLE = "@harri35.bsky.social"
+    const val THREADS_PROFILE_URL = "https://www.threads.com/@harrikirik"
+    const val BLUESKY_PROFILE_URL = "https://bsky.app/profile/harri35.bsky.social"
+    const val PROJECT_WEBSITE_URL = "https://harrikirik.net/rescheck"
+
+    private const val THREADS_INTENT_BASE = "https://www.threads.com/intent/post?text="
+    private const val BLUESKY_INTENT_BASE = "https://bsky.app/intent/compose?text="
+
+    private const val MAX_HIGHLIGHTS = 3
+    private const val MIN_HIGHLIGHTS = 2
+    private const val ULTRA_REFRESH_HZ = 115f
+    private const val SMOOTH_REFRESH_HZ = 85f
+    private const val SHARP_DPI_THRESHOLD = 400
+    private const val BIG_SCREEN_SW_DP = 600
+    private const val BIG_SCREEN_INCHES = 7.5f
+    private const val COMPACT_MAX_INCHES = 6.3f
+    private const val MODERN_ANDROID_SDK = 34
+    private const val HIGH_SYSTEM_RAM_BYTES = 7L * 1024L * 1024L * 1024L
+    private const val GENEROUS_MEMORY_MB = 512f
+    private const val GENEROUS_MEMORY_CLASS_MB = 256f
+    private const val MULTI_MODE_MIN_COUNT = 2
+    private const val WEAR_RICH_SENSOR_MIN_COUNT = 3
+    private const val WEAR_SENSOR_PREVIEW_COUNT = 3
+    private const val OPENGL_3 = 3.0f
+    private val FIRST_NUMBER_REGEX = Regex("""\d+(?:\.\d+)?""")
+
+    data class HighlightSpec(
+        val category: HighlightCategory,
+        @param:StringRes val titleRes: Int,
+        val titleArgs: List<Any> = emptyList(),
+        @param:StringRes val subtitleRes: Int,
+        val subtitleArgs: List<Any> = emptyList(),
+    )
+
+    data class ResolvedHighlights(val modelName: String, @param:StringRes val funFactRes: Int?, val specs: List<HighlightSpec>)
+
+    data class DeviceIdentity(
+        val deviceCodename: String = Build.DEVICE,
+        val model: String = Build.MODEL,
+        val manufacturer: String = Build.MANUFACTURER,
+        val sdkInt: Int = Build.VERSION.SDK_INT,
+    )
+
+    fun analyze(
+        context: Context,
+        entries: List<SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        identity: DeviceIdentity = DeviceIdentity(),
+    ): DeviceOverviewHighlights {
+        val resolved = resolveHighlights(
+            entries = entries,
+            snapshot = snapshot,
+            identity = identity,
+            yesLabel = context.getString(R.string.text_yes),
+            noTouchLabel = context.getString(R.string.touchscreen_no_touch),
+            formatRamLabel = { bytes -> InfoUtil.formatByteSize(context, bytes) },
+        )
+        val funFact = resolved.funFactRes?.let { context.getString(it) }
+        val highlights = resolved.specs.map { spec ->
+            DeviceHighlight(
+                category = spec.category,
+                title = formatString(context, spec.titleRes, spec.titleArgs),
+                subtitle = formatString(context, spec.subtitleRes, spec.subtitleArgs),
+            )
+        }
+        return DeviceOverviewHighlights(
+            modelName = resolved.modelName,
+            funFact = funFact,
+            highlights = highlights,
+        )
+    }
+
+    @Suppress("LongParameterList")
+    fun resolveHighlights(
+        entries: List<SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        identity: DeviceIdentity,
+        yesLabel: String = "Yes",
+        noTouchLabel: String = "No touch",
+        formatRamLabel: (Long) -> String = InfoUtil::formatBytesGb,
+    ): ResolvedHighlights {
+        val byId = entries.associateBy { it.id }
+        val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
+        val deviceCodename = byId["device_device"]?.value?.ifBlank { identity.deviceCodename }
+            ?: identity.deviceCodename
+        val manufacturer = byId["device_manufacturer"]?.value?.ifBlank { identity.manufacturer }
+            ?: identity.manufacturer
+        val isXrDevice = snapshot.xrSnapshot.isXrSessionActive ||
+            byId["xr_platform_apis"] != null ||
+            byId["xr_space_mode"] != null
+        val isWatchDevice = byId["wear_screen_shape"] != null || byId["wear_size_tier"] != null
+        val funFactRes = DeviceFunFactCatalog.findFactRes(
+            device = deviceCodename,
+            model = modelName,
+            manufacturer = manufacturer,
+            isXrDevice = isXrDevice,
+            isWatchDevice = isWatchDevice,
+        )
+        val candidates = ArrayList<HighlightSpec>()
+        if (isXrDevice) {
+            collectXrHighlights(byId, snapshot, candidates)
+        }
+        if (isWatchDevice) {
+            collectWearHighlights(byId, candidates)
+        }
+        collectDisplayHighlights(byId, yesLabel, candidates)
+        collectFormFactorAndPlatformHighlights(byId, snapshot, identity.sdkInt, candidates)
+        collectHardwareAndFallbackHighlights(
+            byId = byId,
+            yesLabel = yesLabel,
+            noTouchLabel = noTouchLabel,
+            isXrDevice = isXrDevice,
+            isWatchDevice = isWatchDevice,
+            formatRamLabel = formatRamLabel,
+            out = candidates,
+        )
+        return ResolvedHighlights(
+            modelName = modelName,
+            funFactRes = funFactRes,
+            specs = candidates.take(MAX_HIGHLIGHTS),
+        )
+    }
+
+    fun buildDeveloperEmailSubject(context: Context, modelName: String): String =
+        context.getString(R.string.email_developer_subject, modelName)
+
+    fun buildDeveloperEmailBody(
+        context: Context,
+        highlights: DeviceOverviewHighlights,
+        apiSummary: String,
+    ): String = buildString {
+        append(context.getString(R.string.email_developer_body_intro, highlights.modelName, apiSummary))
+        append("\n\n")
+        append(context.getString(R.string.email_developer_body_highlights_header))
+        highlights.funFact?.let {
+            append("\n• ")
+            append(it)
+        }
+        highlights.highlights.forEach { item ->
+            append("\n• ")
+            append(item.title)
+        }
+        append("\n\n")
+        append(context.getString(R.string.email_developer_body_feedback_prompt))
+        append("\n")
+    }
+
+    fun buildSocialShareText(
+        context: Context,
+        highlights: DeviceOverviewHighlights,
+        mentionHandle: String,
+    ): String {
+        val leadHighlight = highlights.funFact
+            ?: highlights.highlights.firstOrNull()?.title
+            ?: highlights.modelName
+        return context.getString(
+            R.string.social_share_template,
+            highlights.modelName,
+            leadHighlight,
+            mentionHandle,
+        )
+    }
+
+    fun buildThreadsComposeUrl(postText: String): String = THREADS_INTENT_BASE + encodeQueryParam(postText)
+
+    fun buildBlueskyComposeUrl(postText: String): String = BLUESKY_INTENT_BASE + encodeQueryParam(postText)
+
+    private fun collectDisplayHighlights(
+        byId: Map<String, SpecEntry>,
+        yesLabel: String,
+        out: MutableList<HighlightSpec>,
+    ) {
+        addRefreshRateHighlight(byId["display_0_refresh_rate"], out)
+        addColorHighlight(byId["display_0_hdr"], byId["display_0_wide_color_gamut"], yesLabel, out)
+        addDensityHighlight(byId["screen_density"], out)
+    }
+
+    private fun addRefreshRateHighlight(entry: SpecEntry?, out: MutableList<HighlightSpec>) {
+        val hz = parseFirstFloat(entry?.value) ?: return
+        val rounded = hz.roundToInt().toString()
+        when {
+            hz >= ULTRA_REFRESH_HZ -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.REFRESH_RATE,
+                    titleRes = R.string.highlight_refresh_ultra_title,
+                    titleArgs = listOf(rounded),
+                    subtitleRes = R.string.highlight_refresh_ultra_sub,
+                ),
+            )
+            hz >= SMOOTH_REFRESH_HZ -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.REFRESH_RATE,
+                    titleRes = R.string.highlight_refresh_smooth_title,
+                    titleArgs = listOf(rounded),
+                    subtitleRes = R.string.highlight_refresh_smooth_sub,
+                ),
+            )
+        }
+    }
+
+    private fun addColorHighlight(
+        hdrEntry: SpecEntry?,
+        wideColorEntry: SpecEntry?,
+        yesLabel: String,
+        out: MutableList<HighlightSpec>,
+    ) {
+        if (hdrEntry != null && hdrEntry.chipValues.isNotEmpty()) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.HDR_COLOR,
+                    titleRes = R.string.highlight_hdr_title,
+                    subtitleRes = R.string.highlight_hdr_sub,
+                    subtitleArgs = listOf(hdrEntry.chipValues.joinToString(", ")),
+                ),
+            )
+        } else if (isAffirmative(wideColorEntry?.value, yesLabel)) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.HDR_COLOR,
+                    titleRes = R.string.highlight_wide_color_title,
+                    subtitleRes = R.string.highlight_wide_color_sub,
+                ),
+            )
+        }
+    }
+
+    private fun addDensityHighlight(densityEntry: SpecEntry?, out: MutableList<HighlightSpec>) {
+        val dpi = densityEntry?.densityDpi ?: return
+        if (dpi >= SHARP_DPI_THRESHOLD) {
+            val bucket = densityEntry.densityBucket.orEmpty().ifBlank { "${dpi}dpi" }
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.DISPLAY_CLARITY,
+                    titleRes = R.string.highlight_sharp_dpi_title,
+                    titleArgs = listOf(dpi),
+                    subtitleRes = R.string.highlight_sharp_dpi_sub,
+                    subtitleArgs = listOf(bucket),
+                ),
+            )
+        }
+    }
+
+    private fun collectFormFactorAndPlatformHighlights(
+        byId: Map<String, SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        sdkInt: Int,
+        out: MutableList<HighlightSpec>,
+    ) {
+        addFormFactorHighlight(byId, snapshot, out)
+        if (sdkInt >= MODERN_ANDROID_SDK) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.ANDROID_VERSION,
+                    titleRes = R.string.highlight_modern_android_title,
+                    titleArgs = listOf(sdkInt),
+                    subtitleRes = R.string.highlight_modern_android_sub,
+                ),
+            )
+        }
+    }
+
+    private fun addFormFactorHighlight(
+        byId: Map<String, SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val smallestWidthDp = parseFirstFloat(byId["screen_smallest_width_dp"]?.value)?.roundToInt() ?: 0
+        val physicalInches = parseFirstFloat(byId["display_0_physical_size"]?.value)
+        val sizeLabel = byId["display_0_physical_size"]?.value?.ifBlank { "${smallestWidthDp}dp" }
+            ?: "${smallestWidthDp}dp"
+
+        when {
+            snapshot.foldablePosture != FoldablePosture.NOT_FOLDABLE -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.FORM_FACTOR,
+                    titleRes = R.string.highlight_foldable_title,
+                    subtitleRes = R.string.highlight_foldable_sub,
+                ),
+            )
+            snapshot.displayCount > 1 -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.FORM_FACTOR,
+                    titleRes = R.string.highlight_multidisplay_title,
+                    titleArgs = listOf(snapshot.displayCount),
+                    subtitleRes = R.string.highlight_multidisplay_sub,
+                ),
+            )
+            smallestWidthDp >= BIG_SCREEN_SW_DP || (physicalInches != null && physicalInches >= BIG_SCREEN_INCHES) -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.FORM_FACTOR,
+                    titleRes = R.string.highlight_big_screen_title,
+                    subtitleRes = R.string.highlight_big_screen_sub,
+                    subtitleArgs = listOf(sizeLabel),
+                ),
+            )
+        }
+    }
+
+    private fun collectXrHighlights(
+        byId: Map<String, SpecEntry>,
+        snapshot: LiveEnvironmentSnapshot,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val apisLabel = byId["xr_platform_apis"]?.value?.ifBlank { null }
+            ?: byId["xr_space_mode"]?.value?.ifBlank { null }
+            ?: "Spatial UI"
+        out.add(
+            HighlightSpec(
+                category = HighlightCategory.XR_SPATIAL,
+                titleRes = R.string.highlight_xr_spatial_title,
+                subtitleRes = R.string.highlight_xr_spatial_sub,
+                subtitleArgs = listOf(apisLabel),
+            ),
+        )
+
+        when (snapshot.xrSnapshot.displayBlendMode) {
+            XrSpecCollector.BLEND_ALPHA -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.XR_SPATIAL,
+                    titleRes = R.string.highlight_xr_passthrough_title,
+                    subtitleRes = R.string.highlight_xr_passthrough_sub,
+                ),
+            )
+            XrSpecCollector.BLEND_ADDITIVE -> out.add(
+                HighlightSpec(
+                    category = HighlightCategory.XR_SPATIAL,
+                    titleRes = R.string.highlight_xr_additive_title,
+                    subtitleRes = R.string.highlight_xr_additive_sub,
+                ),
+            )
+        }
+    }
+
+    private fun collectWearHighlights(
+        byId: Map<String, SpecEntry>,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val sensors = byId["wear_sensors_summary"]?.chipValues.orEmpty()
+        if (sensors.size >= WEAR_RICH_SENSOR_MIN_COUNT) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.WEAR_DEVICE,
+                    titleRes = R.string.highlight_wear_sensors_title,
+                    titleArgs = listOf(sensors.size),
+                    subtitleRes = R.string.highlight_wear_sensors_sub,
+                    subtitleArgs = listOf(sensors.take(WEAR_SENSOR_PREVIEW_COUNT).joinToString(", ")),
+                ),
+            )
+        }
+        val sizeTier = byId["wear_size_tier"]?.value.orEmpty()
+        val widthDp = parseFirstFloat(sizeTier)?.roundToInt() ?: 0
+        if (widthDp >= WearSpecCollector.WEAR_LARGE_SCREEN_BREAKPOINT_DP) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.WEAR_DEVICE,
+                    titleRes = R.string.highlight_wear_large_canvas_title,
+                    titleArgs = listOf(widthDp),
+                    subtitleRes = R.string.highlight_wear_large_canvas_sub,
+                ),
+            )
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun collectHardwareAndFallbackHighlights(
+        byId: Map<String, SpecEntry>,
+        yesLabel: String,
+        noTouchLabel: String,
+        isXrDevice: Boolean,
+        isWatchDevice: Boolean,
+        formatRamLabel: (Long) -> String,
+        out: MutableList<HighlightSpec>,
+    ) {
+        addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
+        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, out)
+    }
+
+    private fun addMemoryAndArchitectureHighlights(
+        byId: Map<String, SpecEntry>,
+        formatRamLabel: (Long) -> String,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val totalRamBytes = byId["hw_total_ram"]?.totalRamBytes ?: 0L
+        if (totalRamBytes >= HIGH_SYSTEM_RAM_BYTES) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.SYSTEM_RAM,
+                    titleRes = R.string.highlight_system_ram_title,
+                    titleArgs = listOf(formatRamLabel(totalRamBytes)),
+                    subtitleRes = R.string.highlight_system_ram_sub,
+                ),
+            )
+        } else {
+            val maxMemEntry = byId["hw_max_memory"]
+            val memClassEntry = byId["hw_memory_class"]
+            val maxMemMb = parseFirstFloat(maxMemEntry?.value) ?: 0f
+            val memClassMb = parseFirstFloat(memClassEntry?.value) ?: 0f
+            if (maxMemMb >= GENEROUS_MEMORY_MB || memClassMb >= GENEROUS_MEMORY_CLASS_MB) {
+                val label = maxMemEntry?.value?.ifBlank { memClassEntry?.value.orEmpty() }.orEmpty()
+                if (label.isNotEmpty()) {
+                    out.add(
+                        HighlightSpec(
+                            category = HighlightCategory.MEMORY_HEADROOM,
+                            titleRes = R.string.highlight_memory_title,
+                            titleArgs = listOf(label),
+                            subtitleRes = R.string.highlight_memory_sub,
+                        ),
+                    )
+                }
+            }
+        }
+
+        val abis = byId["hw_supported_abis"]?.chipValues.orEmpty()
+        val has64Bit = abis.any { it.contains("64", ignoreCase = true) }
+        val openGlValue = byId["hw_opengl_version"]?.value.orEmpty()
+        val openGlMajor = parseFirstFloat(openGlValue) ?: 0f
+        if (has64Bit && openGlMajor >= OPENGL_3) {
+            val openGlVersionNumber = FIRST_NUMBER_REGEX.find(openGlValue)?.value ?: "3.0"
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.MODERN_ARCHITECTURE,
+                    titleRes = R.string.highlight_arch_64_title,
+                    titleArgs = listOf(openGlVersionNumber),
+                    subtitleRes = R.string.highlight_arch_64_sub,
+                ),
+            )
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun addAdaptiveModesAndFallbacks(
+        byId: Map<String, SpecEntry>,
+        yesLabel: String,
+        noTouchLabel: String,
+        isXrDevice: Boolean,
+        isWatchDevice: Boolean,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val modesCount = byId["display_0_supported_modes"]?.chipValues?.size ?: 0
+        if (modesCount >= MULTI_MODE_MIN_COUNT) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.ADAPTIVE_MODES,
+                    titleRes = R.string.highlight_adaptive_modes_title,
+                    subtitleRes = R.string.highlight_adaptive_modes_sub,
+                    subtitleArgs = listOf(modesCount),
+                ),
+            )
+        }
+
+        val physicalEntry = byId["display_0_physical_size"]
+        val physicalInches = parseFirstFloat(physicalEntry?.value)
+        val isNoTouch = isNoTouchDevice(byId["screen_touch_type"]?.value, noTouchLabel)
+        val isCompactPhoneSize = physicalInches != null && physicalInches > 0f && physicalInches <= COMPACT_MAX_INCHES
+        val isPhoneFormFactor = !isNoTouch && !isXrDevice && !isWatchDevice
+        if (isPhoneFormFactor && isCompactPhoneSize) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.COMPACT_ERGONOMICS,
+                    titleRes = R.string.highlight_compact_title,
+                    titleArgs = listOf(physicalEntry?.value.orEmpty()),
+                    subtitleRes = R.string.highlight_compact_sub,
+                ),
+            )
+        }
+
+        if (isAffirmative(byId["hw_low_ram"]?.value, yesLabel)) {
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.LOW_RAM_EFFICIENCY,
+                    titleRes = R.string.highlight_low_ram_title,
+                    subtitleRes = R.string.highlight_low_ram_sub,
+                ),
+            )
+        }
+
+        if (out.size < MIN_HIGHLIGHTS) {
+            val resLabel = byId["display_0_resolution_px"]?.value?.ifBlank { "Android" } ?: "Android"
+            out.add(
+                HighlightSpec(
+                    category = HighlightCategory.RELIABLE_COMPANION,
+                    titleRes = R.string.highlight_reliable_title,
+                    titleArgs = listOf(resLabel),
+                    subtitleRes = R.string.highlight_reliable_sub,
+                ),
+            )
+        }
+    }
+
+    private fun isNoTouchDevice(touchType: String?, noTouchLabel: String): Boolean {
+        val trimmed = touchType?.trim().orEmpty()
+        if (trimmed.isEmpty()) return false
+        return trimmed.equals(noTouchLabel, ignoreCase = true) || trimmed.equals("no touch", ignoreCase = true)
+    }
+
+    private fun formatString(context: Context, @StringRes resId: Int, args: List<Any>): String = when (args.size) {
+        0 -> context.getString(resId)
+        1 -> context.getString(resId, args[0])
+        else -> context.getString(resId, args[0], args[1])
+    }
+
+    private fun parseFirstFloat(text: String?): Float? =
+        text?.let { FIRST_NUMBER_REGEX.find(it)?.value?.toFloatOrNull() }
+
+    private fun isAffirmative(value: String?, yesLabel: String): Boolean {
+        val trimmed = value?.trim().orEmpty()
+        return trimmed.equals(yesLabel, ignoreCase = true) ||
+            trimmed.equals("yes", ignoreCase = true) ||
+            trimmed.equals("true", ignoreCase = true)
+    }
+
+    private fun encodeQueryParam(value: String): String =
+        URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
+}

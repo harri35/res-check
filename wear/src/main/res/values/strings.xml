@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">Send to phone</string>
+    <string name="wear_sending">Sending…</string>
+    <string name="wear_opened_on_phone">Opened on phone</string>
+    <string name="wear_phone_app_missing_title">Phone app needed</string>
+    <string name="wear_phone_app_missing_message">Install ResCheck on your paired phone to receive and share watch reports.</string>
+    <string name="wear_install_on_phone">Install on phone</string>
+    <string name="wear_no_phone_connected">Phone not connected</string>
+    <string name="wear_send_failed">Could not send report</string>
+    <string name="wear_highlights_title">Highlights</string>
+    <string name="wear_categories_title">Categories</string>
+    <string name="wear_all_specs">All specs</string>
+    <string name="wear_specs_count">%1$d specs</string>
+    <string name="wear_cancel">Cancel</string>
+    <string name="wear_confirm">Confirm</string>
+    <string name="wear_no_specs">No specs available</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Send specs to paired phone</string>
+    <string name="wear_cd_highlights">Watch highlights and fun fact</string>
+</resources>

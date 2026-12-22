@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.app) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.parcelize) apply false
     alias(libs.plugins.kotlin.kapt) apply false
@@ -8,6 +9,8 @@ plugins {
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
 }
+
+apply from: "${rootDir}/gradle/versioning.gradle"
 
 subprojects {
     // KTLint (Kotlin code style enforcer)
@@ -36,16 +39,21 @@ subprojects {
         }
     }
 
-    afterEvaluate {
-    // Make sure detekt is executed with all the other linters for all modules
-    check.dependsOn "detekt"
-}
+    def checkCodeTask = tasks.register('checkCode') {
+        group = "Verification"
+        description = "Run detekt, ktlint and CheckStyle."
+        dependsOn "detekt", "ktlintCheck"
+    }
 
-tasks.register('checkCode') {
-    group = "Verification"
-    description = "Run detekt, ktlint and CheckStyle."
-    dependsOn "detekt", "ktlintCheck", "checkstyle"
-}
+    afterEvaluate {
+        // Make sure detekt is executed with all the other linters for all modules
+        check.dependsOn "detekt"
+        if (tasks.findByName("checkstyle") != null) {
+            checkCodeTask.configure {
+                dependsOn "checkstyle"
+            }
+        }
+    }
 
 // Mockito
 // https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3

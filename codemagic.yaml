@@ -9,6 +9,12 @@ definitions:
     - ResCheck/build/outputs/**/*.apk
     - ResCheck/build/outputs/**/*.aab
     - ResCheck/build/outputs/**/mapping.txt
+    - wear/build/reports
+    - wear/build/outputs/androidTest-results
+    - wear/build/outputs/logs
+    - wear/build/outputs/**/*.apk
+    - wear/build/outputs/**/*.aab
+    - wear/build/outputs/**/mapping.txt
   debug-emails: &debugEmails
     - harri35@gmail.com
   release-emails: &releaseEmails

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">फ़ोन पर भेजें</string>
+    <string name="wear_sending">भेजा जा रहा है…</string>
+    <string name="wear_opened_on_phone">फ़ोन पर खोला गया</string>
+    <string name="wear_phone_app_missing_title">फ़ोन ऐप ज़रूरी है</string>
+    <string name="wear_phone_app_missing_message">वॉच रिपोर्ट प्राप्त करने और साझा करने के लिए अपने जुड़े हुए फ़ोन पर ResCheck इंस्टॉल करें।</string>
+    <string name="wear_install_on_phone">फ़ोन पर इंस्टॉल करें</string>
+    <string name="wear_no_phone_connected">फ़ोन कनेक्ट नहीं है</string>
+    <string name="wear_send_failed">रिपोर्ट भेजी नहीं जा सकी</string>
+    <string name="wear_highlights_title">हाइलाइट्स</string>
+    <string name="wear_categories_title">श्रेणियाँ</string>
+    <string name="wear_all_specs">सभी विवरण</string>
+    <string name="wear_specs_count">%1$d विवरण</string>
+    <string name="wear_cancel">रद्द करें</string>
+    <string name="wear_confirm">पुष्टि करें</string>
+    <string name="wear_no_specs">कोई विवरण उपलब्ध नहीं</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">जुड़े फ़ोन पर विवरण भेजें</string>
+    <string name="wear_cd_highlights">वॉच हाइलाइट्स और जानकारी</string>
+</resources>

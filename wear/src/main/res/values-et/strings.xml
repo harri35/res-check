@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">Saada telefoni</string>
+    <string name="wear_sending">Saatmine…</string>
+    <string name="wear_opened_on_phone">Avati telefonis</string>
+    <string name="wear_phone_app_missing_title">Telefoniäpp puudub</string>
+    <string name="wear_phone_app_missing_message">Paigalda ResCheck ühendatud telefoni, et kella aruandeid vastu võtta ja jagada.</string>
+    <string name="wear_install_on_phone">Paigalda telefoni</string>
+    <string name="wear_no_phone_connected">Telefon pole ühendatud</string>
+    <string name="wear_send_failed">Saatmine ebaõnnestus</string>
+    <string name="wear_highlights_title">Esiletõstmised</string>
+    <string name="wear_categories_title">Kategooriad</string>
+    <string name="wear_all_specs">Kõik näitajad</string>
+    <string name="wear_specs_count">%1$d näitajat</string>
+    <string name="wear_cancel">Tühista</string>
+    <string name="wear_confirm">Kinnita</string>
+    <string name="wear_no_specs">Andmed puuduvad</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Saada näitajad seotud telefoni</string>
+    <string name="wear_cd_highlights">Kella esiletõstmised ja fakt</string>
+</resources>

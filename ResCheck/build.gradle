@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     alias(libs.plugins.android.app)
     alias(libs.plugins.compose.compiler)
@@ -9,23 +7,9 @@ plugins {
 apply plugin: 'checkstyle'
 
 ext {
-    /* Versioning information:
-     * The versions are in the format x.y.z
-     * x - Major version
-     * y - Minor version
-     * z - Patch version
-     * w - Build version
-     *
-     * versionName will be x.y.z
-     * versionCode will be a number in the format xxyyzzw.
-     * This means that every version (except build version) has up to 2 digits until it starts affecting other numbers.
-     * w (versionBuild) is for making a release with the same version name, but different version code.
-     */
-    versionMajor = 5
-    versionMinor = 0
-    versionPatch = 1
-    versionBuild = 0 // Use this when builds with the same version are needed. Change to 0 once done
-    initVersioning()
+    isRelease = rootProject.ext.isReleaseBuild
+    versionName = rootProject.ext.computeVersionName()
+    versionCode = rootProject.ext.computeBaseVersionCode()
 }
 
 // Note: flavor and variant info is added later and after that you will get stuff like
@@ -154,11 +138,18 @@ tasks.register('checkstyle', Checkstyle) {
 build.mustRunAfter clean
 
 dependencies {
+    implementation project(':core-specs')
     implementation libs.timber
     implementation libs.androidx.core.ktx
     implementation libs.androidx.activity.compose
     implementation libs.androidx.window
     implementation libs.kotlinx.serialization.core
+    implementation libs.kotlinx.coroutines.play.services
+    implementation libs.play.services.wearable
+    constraints {
+        // play-services-base pulls transitive fragment 1.1.0, which triggers InvalidFragmentVersionForActivityResult.
+        implementation(libs.androidx.fragment)
+    }
 
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui
@@ -197,29 +188,4 @@ dependencies {
     androidTestImplementation libs.compose.ui.test.junit4.accessibility
 
     coreLibraryDesugaring libs.desugaring
-}
-
-def initVersioning() {
-    // versionMajor is not limited
-    checkVersioningNumber(versionMinor, 99, "Minor")
-    checkVersioningNumber(versionPatch, 99, "Patch")
-    checkVersioningNumber(versionBuild, 9, "Build")
-
-    // Yes yes, I am cheating here.
-    project.ext.isRelease = project.gradle.startParameter.taskNames.contains("buildAllRelease")
-
-    String baseVersionName = "$versionMajor.$versionMinor.$versionPatch"
-    String versionName = baseVersionName
-    int versionCode = versionMajor * 100000 + versionMinor * 1000 + versionPatch * 10 + versionBuild
-
-    project.ext.versionName = versionName
-    project.ext.versionCode = versionCode
-}
-
-static def checkVersioningNumber(int number, int limit, String fieldName) {
-    if (number < 0) {
-        throw new GradleException("$fieldName version number can\'t be less than 0")
-    } else if (number > limit) {
-        throw new GradleException("$fieldName version number can\'t be greater than $limit")
-    }
 }

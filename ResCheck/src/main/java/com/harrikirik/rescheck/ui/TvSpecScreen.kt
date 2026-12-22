@@ -64,7 +64,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.rememberDrawerState
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
@@ -391,8 +391,10 @@ private fun TvSpecItemRow(
                 color = mdThemeDarkOnSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            if (entry.densityBucket != null && entry.densityDpi != null) {
-                TvDensitySpecValueRow(bucketName = entry.densityBucket, densityDpi = entry.densityDpi)
+            val densityBucket = entry.densityBucket
+            val densityDpi = entry.densityDpi
+            if (densityBucket != null && densityDpi != null) {
+                TvDensitySpecValueRow(bucketName = densityBucket, densityDpi = densityDpi)
             } else {
                 Text(
                     text = entry.value,
@@ -546,12 +548,14 @@ private fun TvLiveDetailContent(
             )
         }
 
-        if (!entry.developerTip.isNullOrBlank()) {
-            TvDetailTipBox(tip = entry.developerTip)
+        val developerTip = entry.developerTip
+        if (!developerTip.isNullOrBlank()) {
+            TvDetailTipBox(tip = developerTip)
         }
 
-        if (!entry.apiReference.isNullOrBlank()) {
-            TvDetailApiBox(apiReference = entry.apiReference)
+        val apiReference = entry.apiReference
+        if (!apiReference.isNullOrBlank()) {
+            TvDetailApiBox(apiReference = apiReference)
         }
 
         Text(

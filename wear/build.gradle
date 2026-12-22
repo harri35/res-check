@@ -1,0 +1,147 @@
+plugins {
+    alias(libs.plugins.android.app)
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+ext {
+    isRelease = rootProject.ext.isReleaseBuild
+    versionName = rootProject.ext.computeVersionName()
+    versionCode = rootProject.ext.computeWearVersionCode()
+}
+
+project.base.archivesName.set("${rootProject.name}-wear-${versionName}")
+
+android {
+    namespace 'com.harrikirik.rescheck.wear'
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+        }
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.valueOf(libs.versions.javaCompatibility.get())
+        targetCompatibility = JavaVersion.valueOf(libs.versions.javaCompatibility.get())
+    }
+
+    signingConfigs {
+        defaultSigning {
+            storeFile file('../ResCheck/signing/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        releaseSigning {
+            if (System.getenv()["CI"]) {
+                storeFile file(System.getenv()["CM_KEYSTORE_PATH"])
+                storePassword System.getenv()["CM_KEYSTORE_PASSWORD"]
+                keyAlias System.getenv()["CM_KEY_ALIAS"]
+                keyPassword System.getenv()["CM_KEY_PASSWORD"]
+            } else {
+                storeFile file('../ResCheck/signing/debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+
+    defaultConfig {
+        compileSdk = libs.versions.android.sdk.compile.get().toInteger()
+        targetSdkVersion(libs.versions.android.sdk.target.get().toInteger())
+        minSdkVersion(libs.versions.wear.sdk.min.get().toInteger())
+        applicationId "com.harrikirik.rescheck"
+
+        signingConfig signingConfigs.defaultSigning
+
+        versionCode project.ext.versionCode
+        versionName project.ext.versionName
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        println "WEAR CONF: versionName is set to: " + versionName
+        println "WEAR CONF: versionCode is set to: " + versionCode
+        println "WEAR CONF: is a release build: " + project.ext.isRelease
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.releaseSigning
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
+        }
+
+        debug {
+            signingConfig signingConfigs.defaultSigning
+        }
+    }
+
+    lint {
+        lintConfig = file("$rootDir/lint.xml")
+        checkReleaseBuilds = true
+        abortOnError = true
+        project.ext.isRelease ? error("MissingTranslation") : warning("MissingTranslation")
+        warning("ImpliedQuantity")
+        fatal("StopShip")
+    }
+}
+
+def GROUP_CI_BUILD_TASKS = 'Build'
+
+tasks.register('buildAllDebug') {
+    group = GROUP_CI_BUILD_TASKS
+    description = "Build the Wear OS debug version"
+    dependsOn "build"
+}
+
+tasks.register('buildAllRelease') {
+    group = GROUP_CI_BUILD_TASKS
+    description = "Build the Wear OS release version (APKs and AABs)"
+    dependsOn "buildAllDebug", "bundleRelease"
+}
+
+build.mustRunAfter clean
+
+dependencies {
+    implementation project(':core-specs')
+    implementation libs.timber
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.core.splashscreen
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.viewmodel.compose
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.kotlinx.serialization.core
+    implementation libs.kotlinx.coroutines.play.services
+    implementation libs.play.services.wearable
+    implementation libs.wear.remote.interactions
+
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+    implementation libs.compose.tooling.preview
+
+    implementation libs.wear.compose.material3
+    implementation libs.wear.compose.foundation
+    implementation libs.wear.compose.navigation3
+    implementation libs.wear.compose.ui.tooling
+    implementation libs.wear.tooling.preview
+    implementation libs.navigation3.runtime
+    implementation libs.navigation3.ui
+
+    debugImplementation libs.compose.ui.tooling
+    debugImplementation libs.compose.ui.test.manifest
+
+    testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+
+    coreLibraryDesugaring libs.desugaring
+}

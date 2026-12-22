@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">Ipadala sa phone</string>
+    <string name="wear_sending">Ipinapadala…</string>
+    <string name="wear_opened_on_phone">Binuksan sa phone</string>
+    <string name="wear_phone_app_missing_title">Kailangan ng phone app</string>
+    <string name="wear_phone_app_missing_message">I-install ang ResCheck sa naka-pair na phone upang matanggap at maibahagi ang ulat ng relo.</string>
+    <string name="wear_install_on_phone">I-install sa phone</string>
+    <string name="wear_no_phone_connected">Walang konektadong phone</string>
+    <string name="wear_send_failed">Hindi naipadala</string>
+    <string name="wear_highlights_title">Mga Highlight</string>
+    <string name="wear_categories_title">Mga Kategorya</string>
+    <string name="wear_all_specs">Lahat ng specs</string>
+    <string name="wear_specs_count">%1$d specs</string>
+    <string name="wear_cancel">Kanselahin</string>
+    <string name="wear_confirm">Kumpirmahin</string>
+    <string name="wear_no_specs">Walang available na specs</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Ipadala ang specs sa naka-pair na phone</string>
+    <string name="wear_cd_highlights">Mga highlight at impormasyon ng relo</string>
+</resources>
