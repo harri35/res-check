@@ -38,15 +38,11 @@ data class WatchReportUiState(
     val payload: WatchReportPayload? = null,
 ) {
     /**
-     * Payload eligible to display right now; hides an older cached report while waiting
-     * for a newly requested timestamped watch report to finish syncing.
+     * Payload eligible to display right now; hides any older cached report whose timestamp
+     * is older than a newly requested watch report (both while loading and after timeout).
      */
     val visiblePayload: WatchReportPayload?
-        get() = if (isLoading && expectedTimestampMs != null && (payload?.timestampMs ?: Long.MIN_VALUE) < expectedTimestampMs) {
-            null
-        } else {
-            payload
-        }
+        get() = payload?.takeIf { expectedTimestampMs == null || it.timestampMs >= expectedTimestampMs }
 }
 
 class SpecViewModel(application: Application, private val savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {

@@ -65,25 +65,27 @@ object PhoneWatchReportClient {
                 }
             }
         }
-        val registered = try {
-            client.addListener(listener).await()
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Unable to register Wear DataClient listener")
-            false
-        }
-        if (!registered) {
-            trySend(WatchReportUpdate.InitialCache(null))
-            close()
-            return@callbackFlow
-        }
+        try {
+            val registered = try {
+                client.addListener(listener).await()
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Unable to register Wear DataClient listener")
+                false
+            }
+            if (!registered) {
+                trySend(WatchReportUpdate.InitialCache(null))
+                close()
+                return@callbackFlow
+            }
 
-        // Read cached DataItems only after the live listener is active so no sync event is missed.
-        trySend(WatchReportUpdate.InitialCache(fetchLatestReport(context)))
+            // Read cached DataItems only after the live listener is active so no sync event is missed.
+            trySend(WatchReportUpdate.InitialCache(fetchLatestReport(context)))
 
-        awaitClose {
+            awaitClose {}
+        } finally {
             runCatching { client.removeListener(listener) }
         }
     }

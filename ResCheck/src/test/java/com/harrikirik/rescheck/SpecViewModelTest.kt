@@ -107,8 +107,9 @@ class SpecViewModelTest {
     }
 
     @Test
-    fun watchReportReconciliation_handlesAlreadySyncedReportAndFallbackOnTimeout() {
+    fun watchReportReconciliation_handlesAlreadySyncedReportAndKeepsStaleHiddenAfterTimeout() {
         val fresh = watchReport(model = "Pixel Watch 3", ts = 5_000L)
+        val newer = watchReport(model = "Pixel Watch 3", ts = 9_000L)
 
         // Already synced before deep link arrives: opens immediately without loading spinner.
         val existing = WatchReportUiState(payload = fresh)
@@ -117,12 +118,17 @@ class SpecViewModelTest {
         assertFalse(opened.isLoading)
         assertEquals(fresh, opened.visiblePayload)
 
-        // If timeout clears isLoading while only an older cached report exists, fallback reveals cached report.
+        // If timeout clears isLoading while only an older cached report exists, keep stale payload hidden.
         val waiting = SpecViewModel.openWatchReportState(existing, expectedTimestampMs = 9_000L)
         assertTrue(waiting.isLoading)
         assertNull(waiting.visiblePayload)
         val timedOut = waiting.copy(isLoading = false)
-        assertEquals(fresh, timedOut.visiblePayload)
+        assertNull(timedOut.visiblePayload)
+
+        // If the matching report arrives after timeout while the dialog is still open, it appears immediately.
+        val arrivedLate = SpecViewModel.reconcileWatchReportState(timedOut, WatchReportUpdate.Live(newer))
+        assertFalse(arrivedLate.isLoading)
+        assertEquals(newer, arrivedLate.visiblePayload)
     }
 
     private fun watchReport(model: String, ts: Long) = WatchReportPayload(
