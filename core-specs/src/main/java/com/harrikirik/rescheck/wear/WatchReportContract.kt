@@ -12,6 +12,7 @@ object WatchReportContract {
     const val DEEP_LINK_SCHEME = "rescheck"
     const val DEEP_LINK_HOST = "watch-report"
     const val DEEP_LINK_URI = "$DEEP_LINK_SCHEME://$DEEP_LINK_HOST"
+    const val QUERY_PARAM_TIMESTAMP = "ts"
     const val PLAY_STORE_URI = "market://details?id=com.harrikirik.rescheck"
 
     const val KEY_WATCH_MODEL = "watch_model"
@@ -19,6 +20,8 @@ object WatchReportContract {
     const val KEY_PLAIN_TEXT = "plain_text"
     const val KEY_MARKDOWN = "markdown"
     const val KEY_JSON = "json"
+
+    fun buildDeepLinkUri(timestampMs: Long): String = "$DEEP_LINK_URI?$QUERY_PARAM_TIMESTAMP=$timestampMs"
 }
 
 @Immutable

@@ -48,7 +48,7 @@ class WearPhoneHandoffClient(private val context: Context) {
             }.asPutDataRequest().setUrgent()
 
             Wearable.getDataClient(context).putDataItem(request).await()
-            launchRemoteUri(WatchReportContract.DEEP_LINK_URI, receiverNode.id)
+            launchRemoteUri(WatchReportContract.buildDeepLinkUri(payload.timestampMs), receiverNode.id)
             PhoneHandoffResult.OpenedOnPhone
         } else {
             val connectedNodes = Wearable.getNodeClient(context).connectedNodes.await()

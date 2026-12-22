@@ -94,6 +94,10 @@ class WearSpecCollectorTest {
     @Test
     fun watchReportContract_definesConsistentDeepLinkAndPayload() {
         assertEquals("rescheck://watch-report", WatchReportContract.DEEP_LINK_URI)
+        assertEquals(
+            "rescheck://watch-report?ts=1700000000000",
+            WatchReportContract.buildDeepLinkUri(1_700_000_000_000L),
+        )
         val payload = WatchReportPayload(
             watchModel = "Pixel Watch 3",
             timestampMs = 1_700_000_000_000L,

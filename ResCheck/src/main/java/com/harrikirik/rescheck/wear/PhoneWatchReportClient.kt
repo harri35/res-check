@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.harrikirik.rescheck.wear
 
 import android.content.Context
@@ -14,9 +16,15 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 
+sealed interface WatchReportUpdate {
+    data class InitialCache(val payload: WatchReportPayload?) : WatchReportUpdate
+    data class Live(val payload: WatchReportPayload) : WatchReportUpdate
+}
+
 /**
  * Safely reads Wear OS spec reports synced via Wear Data Layer (DataClient).
- * Gracefully no-ops on devices without Google Play Services (e.g., Fire TV or AOSP devices).
+ * Registers and awaits the DataClient listener before reading cached items so updates
+ * arriving during subscription cannot be missed. Gracefully no-ops without Google Play Services.
  */
 object PhoneWatchReportClient {
 
@@ -41,9 +49,10 @@ object PhoneWatchReportClient {
         null
     }
 
-    fun observeIncomingReports(context: Context): Flow<WatchReportPayload> = callbackFlow {
+    fun observeReports(context: Context): Flow<WatchReportUpdate> = callbackFlow {
         val client = runCatching { Wearable.getDataClient(context) }.getOrNull()
         if (client == null) {
+            trySend(WatchReportUpdate.InitialCache(null))
             close()
             return@callbackFlow
         }
@@ -52,18 +61,28 @@ object PhoneWatchReportClient {
                 if (event.type == DataEvent.TYPE_CHANGED &&
                     event.dataItem.uri.path == WatchReportContract.PATH_WATCH_REPORT
                 ) {
-                    parseDataItem(event.dataItem)?.let { trySend(it) }
+                    parseDataItem(event.dataItem)?.let { trySend(WatchReportUpdate.Live(it)) }
                 }
             }
         }
-        val added = runCatching {
-            client.addListener(listener)
+        val registered = try {
+            client.addListener(listener).await()
             true
-        }.getOrDefault(false)
-        if (!added) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Unable to register Wear DataClient listener")
+            false
+        }
+        if (!registered) {
+            trySend(WatchReportUpdate.InitialCache(null))
             close()
             return@callbackFlow
         }
+
+        // Read cached DataItems only after the live listener is active so no sync event is missed.
+        trySend(WatchReportUpdate.InitialCache(fetchLatestReport(context)))
+
         awaitClose {
             runCatching { client.removeListener(listener) }
         }

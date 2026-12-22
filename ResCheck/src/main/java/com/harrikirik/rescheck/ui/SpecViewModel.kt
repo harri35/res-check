@@ -2,6 +2,7 @@ package com.harrikirik.rescheck.ui
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -16,11 +17,37 @@ import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
+import com.harrikirik.rescheck.wear.WatchReportPayload
+import com.harrikirik.rescheck.wear.WatchReportUpdate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@Immutable
+data class WatchReportUiState(
+    val isVisible: Boolean = false,
+    val isLoading: Boolean = false,
+    val expectedTimestampMs: Long? = null,
+    val payload: WatchReportPayload? = null,
+) {
+    /**
+     * Payload eligible to display right now; hides an older cached report while waiting
+     * for a newly requested timestamped watch report to finish syncing.
+     */
+    val visiblePayload: WatchReportPayload?
+        get() = if (isLoading && expectedTimestampMs != null && (payload?.timestampMs ?: Long.MIN_VALUE) < expectedTimestampMs) {
+            null
+        } else {
+            payload
+        }
+}
 
 class SpecViewModel(application: Application, private val savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
 
@@ -32,6 +59,10 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     private val selectionState = MutableStateFlow(SelectionState())
     private val environmentSnapshot = MutableStateFlow(LiveEnvironmentSnapshot())
     private val isFullscreen = MutableStateFlow(false)
+    private val _watchReportState = MutableStateFlow(WatchReportUiState())
+    private var watchReportTimeoutJob: Job? = null
+
+    val watchReportState: StateFlow<WatchReportUiState> = _watchReportState.asStateFlow()
 
     var isNativeFullscreen: Boolean = false
     var pendingExportContent: String = ""
@@ -41,6 +72,11 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         }
         set(value) {
             savedStateHandle[KEY_PENDING_EXPORT_FORMAT] = value?.name
+        }
+    var pendingExportIsWatch: Boolean
+        get() = savedStateHandle.get<Boolean>(KEY_PENDING_EXPORT_IS_WATCH) ?: false
+        set(value) {
+            savedStateHandle[KEY_PENDING_EXPORT_IS_WATCH] = value
         }
 
     val uiState: StateFlow<SpecUiState> = combine(
@@ -93,6 +129,41 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         val updated = current.copy(xrSnapshot = xrSnapshot)
         environmentSnapshot.value = updated
         allEntries.value = InfoUtil.getSpecEntries(context, updated)
+    }
+
+    fun openWatchReportRequest(expectedTimestampMs: Long?) {
+        watchReportTimeoutJob?.cancel()
+        val next = openWatchReportState(_watchReportState.value, expectedTimestampMs)
+        _watchReportState.value = next
+        if (next.isLoading) {
+            watchReportTimeoutJob = viewModelScope.launch {
+                delay(WATCH_REPORT_SYNC_TIMEOUT_MS)
+                _watchReportState.update { current ->
+                    if (current.isLoading) current.copy(isLoading = false) else current
+                }
+            }
+        }
+    }
+
+    fun onWatchReportUpdate(update: WatchReportUpdate) {
+        val next = reconcileWatchReportState(_watchReportState.value, update)
+        _watchReportState.value = next
+        if (!next.isLoading) {
+            watchReportTimeoutJob?.cancel()
+        }
+    }
+
+    fun dismissWatchReport() {
+        watchReportTimeoutJob?.cancel()
+        _watchReportState.update { current ->
+            current.copy(isVisible = false, isLoading = false, expectedTimestampMs = null)
+        }
+    }
+
+    fun clearPendingExport() {
+        pendingExportContent = ""
+        pendingExportFormat = null
+        pendingExportIsWatch = false
     }
 
     fun onCategorySelected(category: SpecCategoryType) {
@@ -172,6 +243,53 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
 
     companion object {
         private const val KEY_PENDING_EXPORT_FORMAT = "pending_export_format"
+        private const val KEY_PENDING_EXPORT_IS_WATCH = "pending_export_is_watch"
+        private const val WATCH_REPORT_SYNC_TIMEOUT_MS = 6_000L
+
+        fun openWatchReportState(
+            current: WatchReportUiState,
+            expectedTimestampMs: Long?,
+        ): WatchReportUiState {
+            val currentTs = current.payload?.timestampMs
+            val alreadySatisfied = current.payload != null &&
+                (expectedTimestampMs == null || (currentTs != null && currentTs >= expectedTimestampMs))
+            return current.copy(
+                isVisible = true,
+                isLoading = !alreadySatisfied,
+                expectedTimestampMs = expectedTimestampMs,
+            )
+        }
+
+        fun reconcileWatchReportState(
+            current: WatchReportUiState,
+            update: WatchReportUpdate,
+        ): WatchReportUiState {
+            val incoming = when (update) {
+                is WatchReportUpdate.InitialCache -> update.payload
+                is WatchReportUpdate.Live -> update.payload
+            }
+            val mergedPayload = pickNewerReport(current.payload, incoming)
+            val expectedTs = current.expectedTimestampMs
+            val stillLoading = when {
+                !current.isLoading -> false
+                expectedTs == null -> update !is WatchReportUpdate.InitialCache && mergedPayload == null
+                else -> mergedPayload == null || mergedPayload.timestampMs < expectedTs
+            }
+            return current.copy(
+                payload = mergedPayload,
+                isLoading = stillLoading,
+            )
+        }
+
+        private fun pickNewerReport(
+            current: WatchReportPayload?,
+            incoming: WatchReportPayload?,
+        ): WatchReportPayload? = when {
+            incoming == null -> current
+            current == null -> incoming
+            incoming.timestampMs >= current.timestampMs -> incoming
+            else -> current
+        }
 
         fun filterEntries(
             entries: List<SpecEntry>,
