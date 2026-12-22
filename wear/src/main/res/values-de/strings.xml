@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">An Handy senden</string>
+    <string name="wear_sending">Wird gesendet…</string>
+    <string name="wear_opened_on_phone">Auf Handy geöffnet</string>
+    <string name="wear_phone_app_missing_title">Handy-App nötig</string>
+    <string name="wear_phone_app_missing_message">Installiere ResCheck auf dem gekoppelten Handy, um Berichte zu empfangen und zu teilen.</string>
+    <string name="wear_install_on_phone">Auf Handy installieren</string>
+    <string name="wear_no_phone_connected">Kein Handy verbunden</string>
+    <string name="wear_send_failed">Senden fehlgeschlagen</string>
+    <string name="wear_highlights_title">Highlights</string>
+    <string name="wear_categories_title">Kategorien</string>
+    <string name="wear_all_specs">Alle Daten</string>
+    <string name="wear_specs_count">%1$d Werte</string>
+    <string name="wear_cancel">Abbrechen</string>
+    <string name="wear_confirm">Bestätigen</string>
+    <string name="wear_no_specs">Keine Daten verfügbar</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Daten an gekoppeltes Handy senden</string>
+    <string name="wear_cd_highlights">Highlights und Fakten der Uhr</string>
+</resources>

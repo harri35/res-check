@@ -1,0 +1,50 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.compose.compiler)
+}
+
+android {
+    namespace 'com.harrikirik.rescheck.core'
+    compileSdk = libs.versions.android.sdk.compile.get().toInteger()
+
+    defaultConfig {
+        minSdk = libs.versions.android.sdk.min.get().toInteger()
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+        }
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.valueOf(libs.versions.javaCompatibility.get())
+        targetCompatibility = JavaVersion.valueOf(libs.versions.javaCompatibility.get())
+    }
+
+    lint {
+        lintConfig = file("$rootDir/lint.xml")
+        abortOnError = true
+        rootProject.ext.isReleaseBuild ? error("MissingTranslation") : warning("MissingTranslation")
+        warning("ImpliedQuantity")
+        fatal("StopShip")
+    }
+}
+
+dependencies {
+    implementation libs.timber
+    implementation libs.androidx.core.ktx
+
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+
+    testImplementation libs.junit
+
+    coreLibraryDesugaring libs.desugaring
+}

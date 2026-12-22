@@ -27,7 +27,8 @@ store-listing/
 │   ├── tablet-10/      # 4 × 2560×1440 px (16:9), 24-bit RGB PNG
 │   ├── desktop/        # 4 × 1920×1080 px (16:9), 24-bit RGB PNG
 │   ├── tv/             # 4 × 1920×1080 px (16:9), 24-bit RGB PNG
-│   └── xr/             # 4 × Android XR screenshots (future captures default to 1920×1080, 16:9)
+│   ├── xr/             # 4 × Android XR screenshots (future captures default to 1920×1080, 16:9)
+│   └── wear/           # 4 × 454×454 px (1:1), 24-bit RGB PNG (Wear OS, WO-G5 compliant)
 └── scripts/
     ├── format_play_screenshot.ps1   # Strips alpha → 24-bit RGB PNG & verifies Play Console specs
     └── capture_xr_screenshot.ps1    # 1-command adb capture → 1920×1080 (16:9) 24-bit RGB PNG
@@ -57,11 +58,14 @@ All files must be **JPEG or 24-bit PNG (no alpha channel)** and **≤ 8 MB** (**
 | **Chromebook / Desktop** | 16:9 | `1920 × 1080 px` | 4 (≥ 1080 px min side), ≤ 8 MB | `StoreListingPreviews.kt` |
 | **Android TV** | 16:9 | `1920 × 1080 px` | 1–8 (+ `1280×720` TV banner), ≤ 8 MB | `StoreListingPreviews.kt` |
 | **Android XR** | 16:9 or 9:16 | `1920 × 1080 px` (or `3840 × 2160`) | 4–8 shots, `720–7,680 px` per side, ≤ 15 MB | Android XR Headset Emulator |
+| **Wear OS** | 1:1 (square, no mask/frame) | `454 × 454 px` | 4 (1 required, ≥ 384 px per side), ≤ 8 MB | `WearStoreListingPreviews.kt` |
 
 ## Regenerating Screenshots Later
 
-### 1. Phone, Foldable, Tablets, Desktop & Android TV (Compose Previews)
-All 24 non-XR screenshots are defined in `ResCheck/src/debug/java/com/harrikirik/rescheck/ui/StoreListingPreviews.kt` (debug-only so zero preview code ships in release builds).
+### 1. Phone, Foldable, Tablets, Desktop, Android TV & Wear OS (Compose Previews)
+All non-XR screenshots are defined in debug-only Compose Preview files so zero preview code ships in release builds:
+- Phone, Foldable, Tablets, Desktop & Android TV: `ResCheck/src/debug/java/com/harrikirik/rescheck/ui/StoreListingPreviews.kt`
+- Wear OS (1:1 `454 × 454 px`, pure black background, no alpha/masking per `WO-G5`): `wear/src/debug/java/com/harrikirik/rescheck/wear/ui/WearStoreListingPreviews.kt`
 
 1. Open `StoreListingPreviews.kt` in Android Studio and open the **Split / Design** preview pane (or render via Android Studio's preview renderer).
 2. Right-click any preview → **Copy Image** / save PNG, then run `format_play_screenshot.ps1` to strip the alpha channel to **24-bit RGB** and verify exact dimensions:

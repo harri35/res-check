@@ -44,7 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
@@ -169,10 +169,11 @@ private fun SpecDetailBody(
 
                     DetailDescriptionCard(entry = entry)
 
-                    if (!entry.apiReference.isNullOrBlank()) {
+                    val apiReference = entry.apiReference
+                    if (!apiReference.isNullOrBlank()) {
                         DetailApiReferenceCard(
-                            apiReference = entry.apiReference,
-                            onCopy = { onCopyText(entry.apiReference) },
+                            apiReference = apiReference,
+                            onCopy = { onCopyText(apiReference) },
                         )
                     }
 
@@ -344,8 +345,9 @@ private fun DetailDescriptionCard(entry: SpecEntry) {
                             text = stringResource(R.string.detail_developer_tip),
                             style = MaterialTheme.typography.labelLarge,
                         )
+                        val developerTip = entry.developerTip.orEmpty()
                         Text(
-                            text = entry.developerTip,
+                            text = developerTip,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

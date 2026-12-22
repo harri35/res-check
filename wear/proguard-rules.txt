@@ -1,0 +1,5 @@
+# Keep Jetpack Compose host View class names so Android accessibility services
+# and Play Pre-launch Accessibility Scanner can resolve them.
+-keepnames class androidx.compose.ui.platform.ComposeView
+-keepnames class androidx.compose.ui.platform.AbstractComposeView
+-keepnames class androidx.compose.ui.platform.AndroidComposeView

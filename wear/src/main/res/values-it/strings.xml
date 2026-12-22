@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">Invia al telefono</string>
+    <string name="wear_sending">Invio…</string>
+    <string name="wear_opened_on_phone">Aperto sul telefono</string>
+    <string name="wear_phone_app_missing_title">App telefono richiesta</string>
+    <string name="wear_phone_app_missing_message">Installa ResCheck sul telefono associato per ricevere e condividere i report dell\'orologio.</string>
+    <string name="wear_install_on_phone">Installa sul telefono</string>
+    <string name="wear_no_phone_connected">Telefono non connesso</string>
+    <string name="wear_send_failed">Invio non riuscito</string>
+    <string name="wear_highlights_title">In evidenza</string>
+    <string name="wear_categories_title">Categorie</string>
+    <string name="wear_all_specs">Tutte le specifiche</string>
+    <string name="wear_specs_count">%1$d voci</string>
+    <string name="wear_cancel">Annulla</string>
+    <string name="wear_confirm">Conferma</string>
+    <string name="wear_no_specs">Nessuna specifica disponibile</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Invia specifiche al telefono associato</string>
+    <string name="wear_cd_highlights">Punti di forza e curiosità dell\'orologio</string>
+</resources>

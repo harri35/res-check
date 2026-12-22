@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_send_to_phone">Kirim ke ponsel</string>
+    <string name="wear_sending">Mengirim…</string>
+    <string name="wear_opened_on_phone">Dibuka di ponsel</string>
+    <string name="wear_phone_app_missing_title">Perlu aplikasi ponsel</string>
+    <string name="wear_phone_app_missing_message">Pasang ResCheck di ponsel yang terhubung untuk menerima dan membagikan laporan jam.</string>
+    <string name="wear_install_on_phone">Pasang di ponsel</string>
+    <string name="wear_no_phone_connected">Ponsel tidak terhubung</string>
+    <string name="wear_send_failed">Gagal mengirim laporan</string>
+    <string name="wear_highlights_title">Sorotan</string>
+    <string name="wear_categories_title">Kategori</string>
+    <string name="wear_all_specs">Semua spek</string>
+    <string name="wear_specs_count">%1$d spek</string>
+    <string name="wear_cancel">Batal</string>
+    <string name="wear_confirm">Konfirmasi</string>
+    <string name="wear_no_specs">Tidak ada data tersedia</string>
+    <string name="wear_api_short">API %1$d</string>
+    <string name="wear_cd_send_to_phone">Kirim spesifikasi ke ponsel terhubung</string>
+    <string name="wear_cd_highlights">Sorotan dan fakta jam</string>
+</resources>

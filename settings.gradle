@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ResCheck"
-include ':ResCheck'
+include ':core-specs', ':ResCheck', ':wear'

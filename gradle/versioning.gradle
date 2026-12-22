@@ -1,0 +1,46 @@
+/* Shared versioning information across :ResCheck and :wear.
+ *
+ * The versions are in the format x.y.z
+ * x - Major version
+ * y - Minor version
+ * z - Patch version
+ * w - Build version
+ *
+ * versionName is x.y.z
+ * Base versionCode is xxyyzzw (e.g. 5.0.1 -> 500010) for :ResCheck (phone/tablet/desktop/TV/XR).
+ * Wear versionCode is 10000000 + xxyyzzw (e.g. 5.0.1 -> 10500010) for :wear so Google Play
+ * multi-APK version codes never collide across form factors.
+ */
+ext {
+    versionMajor = 5
+    versionMinor = 1
+    versionPatch = 0
+    versionBuild = 0
+
+    isReleaseBuild = gradle.startParameter.taskNames.any {
+        it.endsWith("buildAllRelease") || it.endsWith("bundleRelease")
+    }
+
+    computeBaseVersionCode = {
+        checkVersioningNumber(versionMinor, 99, "Minor")
+        checkVersioningNumber(versionPatch, 99, "Patch")
+        checkVersioningNumber(versionBuild, 9, "Build")
+        return versionMajor * 100000 + versionMinor * 1000 + versionPatch * 10 + versionBuild
+    }
+
+    computeWearVersionCode = {
+        return 10_000_000 + computeBaseVersionCode()
+    }
+
+    computeVersionName = {
+        return "$versionMajor.$versionMinor.$versionPatch"
+    }
+}
+
+static def checkVersioningNumber(int number, int limit, String fieldName) {
+    if (number < 0) {
+        throw new GradleException("$fieldName version number can't be less than 0")
+    } else if (number > limit) {
+        throw new GradleException("$fieldName version number can't be greater than $limit")
+    }
+}

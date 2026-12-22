@@ -38,7 +38,7 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
 import androidx.window.layout.WindowMetricsCalculator
 import com.harrikirik.rescheck.BuildConfig
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ExportFormat
 import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
@@ -46,6 +46,8 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.ui.AppHostActions
 import com.harrikirik.rescheck.ui.ResCheckApp
 import com.harrikirik.rescheck.ui.SpecViewModel
+import com.harrikirik.rescheck.ui.components.WatchReportActions
+import com.harrikirik.rescheck.ui.components.WatchReportDialog
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
@@ -53,6 +55,9 @@ import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.ResCheckPrintHelper
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
+import com.harrikirik.rescheck.wear.PhoneWatchReportClient
+import com.harrikirik.rescheck.wear.WatchReportContract
+import com.harrikirik.rescheck.wear.WatchReportPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,13 +72,12 @@ class MainActivity : ComponentActivity() {
     private val createDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        val uri = result.data?.data ?: return@registerForActivityResult
-        val content = viewModel.pendingExportContent.ifEmpty {
-            viewModel.pendingExportFormat?.let { format ->
-                formatExportContent(format, viewModel.getExportEntries())
-            }.orEmpty()
+        val uri = result.data?.data
+        if (uri == null) {
+            viewModel.clearPendingExport()
+            return@registerForActivityResult
         }
-        writeExportToUri(uri, content)
+        handleExportDocumentCreated(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,24 +88,19 @@ class MainActivity : ComponentActivity() {
         }
 
         observeWindowAndDisplays()
+        observeWatchReports()
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val watchReportState by viewModel.watchReportState.collectAsStateWithLifecycle()
             val darkTheme = isDarkThemeActive(uiState.themeMode)
             val configuration = LocalConfiguration.current
 
             LaunchedEffect(darkTheme) {
-                val statusStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
-                val navDarkScrim = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                    DEFAULT_DARK_NAV_SCRIM
-                } else {
-                    Color.TRANSPARENT
-                }
-                val navStyle = SystemBarStyle.auto(Color.TRANSPARENT, navDarkScrim) { darkTheme }
-                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
+                configureEdgeToEdgeBars(darkTheme)
             }
 
             LaunchedEffect(configuration) {
@@ -120,16 +119,124 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            val watchReportActions = remember {
+                WatchReportActions(
+                    onShare = ::shareWatchReport,
+                    onCopy = ::copyWatchReport,
+                    onExport = ::launchWatchReportExport,
+                    onDismiss = viewModel::dismissWatchReport,
+                )
+            }
+
             ResCheckTheme(themeMode = uiState.themeMode) {
                 ResCheckApp(
                     viewModel = viewModel,
                     hostActions = hostActions,
                 )
+                if (watchReportState.isVisible) {
+                    WatchReportDialog(
+                        payload = watchReportState.visiblePayload,
+                        isLoading = watchReportState.isLoading,
+                        actions = watchReportActions,
+                    )
+                }
             }
         }
 
         if (BuildConfig.DEBUG && intent.getBooleanExtra("open_tv", false)) {
             startActivity(Intent(this, TvActivity::class.java))
+        }
+    }
+
+    private fun configureEdgeToEdgeBars(darkTheme: Boolean) {
+        val statusStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+        val navDarkScrim = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            DEFAULT_DARK_NAV_SCRIM
+        } else {
+            Color.TRANSPARENT
+        }
+        val navStyle = SystemBarStyle.auto(Color.TRANSPARENT, navDarkScrim) { darkTheme }
+        enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == WatchReportContract.DEEP_LINK_SCHEME &&
+            data.host == WatchReportContract.DEEP_LINK_HOST
+        ) {
+            val expectedTs = data.getQueryParameter(WatchReportContract.QUERY_PARAM_TIMESTAMP)?.toLongOrNull()
+            viewModel.openWatchReportRequest(expectedTs)
+            // Clear consumed deep-link data so activity recreation does not replay the link.
+            setIntent(Intent(intent).setData(null))
+        }
+    }
+
+    private fun observeWatchReports() {
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PhoneWatchReportClient.observeReports(this@MainActivity).collect { update ->
+                    viewModel.onWatchReportUpdate(update)
+                }
+            }
+        }
+    }
+
+    private fun shareWatchReport(payload: WatchReportPayload) {
+        Util.shareText(this, getString(R.string.title_share_with), payload.plainText)
+    }
+
+    private fun copyWatchReport(payload: WatchReportPayload) {
+        Util.copyToClipboard(this, payload.plainText, true)
+    }
+
+    private fun launchWatchReportExport(format: ExportFormat, payload: WatchReportPayload) {
+        viewModel.pendingExportIsWatch = true
+        viewModel.pendingExportFormat = format
+        viewModel.pendingExportContent = formatWatchExportContent(format, payload)
+        val safeModel = payload.watchModel.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val fileName = "rescheck-wear-$safeModel.${format.extension}"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = format.mimeType
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        createDocumentLauncher.launch(intent)
+    }
+
+    private fun formatWatchExportContent(format: ExportFormat, payload: WatchReportPayload): String = when (format) {
+        ExportFormat.PLAIN_TEXT -> payload.plainText
+        ExportFormat.MARKDOWN -> payload.markdown
+        ExportFormat.JSON -> payload.json.ifBlank { payload.plainText }
+    }
+
+    private fun handleExportDocumentCreated(uri: Uri) {
+        val inMemory = viewModel.pendingExportContent
+        val format = viewModel.pendingExportFormat
+        val isWatch = viewModel.pendingExportIsWatch
+        viewModel.clearPendingExport()
+
+        when {
+            inMemory.isNotEmpty() -> writeExportToUri(uri, inMemory)
+            isWatch && format != null -> restoreAndWriteWatchExport(uri, format)
+            !isWatch && format != null -> writeExportToUri(uri, formatExportContent(format, viewModel.getExportEntries()))
+            else -> Toast.makeText(this, R.string.export_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun restoreAndWriteWatchExport(uri: Uri, format: ExportFormat) {
+        lifecycleScope.launch {
+            val payload = PhoneWatchReportClient.fetchLatestReport(this@MainActivity)
+            val restored = payload?.let { formatWatchExportContent(format, it) }.orEmpty()
+            writeExportToUri(uri, restored)
         }
     }
 
@@ -247,6 +354,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
+        viewModel.pendingExportIsWatch = false
         viewModel.pendingExportFormat = format
         viewModel.pendingExportContent = formatExportContent(format, entries)
         val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")

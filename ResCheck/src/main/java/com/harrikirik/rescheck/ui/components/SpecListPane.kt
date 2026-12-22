@@ -86,7 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.harrikirik.rescheck.R
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ExportFormat
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
@@ -1166,10 +1166,12 @@ private fun SpecCardRowContent(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            if (entry.densityBucket != null && entry.densityDpi != null) {
+            val densityBucket = entry.densityBucket
+            val densityDpi = entry.densityDpi
+            if (densityBucket != null && densityDpi != null) {
                 DensitySpecValueRow(
-                    bucketName = entry.densityBucket,
-                    densityDpi = entry.densityDpi,
+                    bucketName = densityBucket,
+                    densityDpi = densityDpi,
                 )
             } else {
                 Text(
