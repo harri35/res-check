@@ -34,7 +34,7 @@ All form factors ship under the **same Play Store listing (`com.harrikirik.resch
 | `:ResCheck` | Android App (`com.harrikirik.rescheck`, `minSdk 24`) | Phone, Tablet, Foldable, Desktop, Android TV, and Android XR UI + paired-phone Watch Report receiver (`rescheck://watch-report`) | Universal mobile/TV/XR AAB (`versionCode = xxyyzzw`) |
 | `:wear` | Wear OS App (`com.harrikirik.rescheck`, `minSdk 30`) | Standalone Wear OS app (`android.hardware.type.watch`, `standalone = true`) built with Wear Compose Material 3 & Navigation 3 | Dedicated Wear OS AAB (`versionCode = 10000000 + xxyyzzw`) |
 
-Shared semantic version numbers (`versionMajor`, `versionMinor`, `versionPatch`, `versionBuild`) are managed centrally in [gradle/versioning.gradle](gradle/versioning.gradle).
+Shared semantic version numbers (`versionMajor`, `versionMinor`, `versionPatch`, `versionBuild`) are managed centrally in [gradle/versioning.gradle](gradle/versioning.gradle). For step-by-step release instructions and Google Play Console form-factor track publishing (Standard vs. Wear OS), see [RELEASE_GUIDE.md](RELEASE_GUIDE.md).
 
 ## Build & Verification Commands
 

@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Resumen del dispositivo</string>
     <string name="hero_tap_for_overview">Toca para ver destacados y resumen</string>
-    <string name="overview_cool_section_title">Qué hace genial a tu %1$s</string>
+    <string name="overview_cool_section_title">%1$s — ¿Qué lo hace genial?</string>
     <string name="overview_fun_fact_label">Dato destacado</string>
     <string name="overview_connect_title">Comparte con el desarrollador</string>
     <string name="overview_connect_subtitle">¿Probando ResCheck en un gran dispositivo o tienes una idea? ¡Saluda a Harri!</string>

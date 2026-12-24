@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Pangkalahatang-ideya ng Device</string>
     <string name="hero_tap_for_overview">I-tap para sa mga highlight at buod</string>
-    <string name="overview_cool_section_title">Bakit astig ang %1$s mo</string>
+    <string name="overview_cool_section_title">%1$s — Bakit ito astig?</string>
     <string name="overview_fun_fact_label">Spotlight ng device</string>
     <string name="overview_connect_title">Ibahagi sa developer</string>
     <string name="overview_connect_subtitle">Sinusubukan ang ResCheck sa astig na device o may ideya kang feature? Kumustahin si Harri!</string>

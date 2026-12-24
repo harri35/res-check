@@ -3,6 +3,7 @@
 package com.harrikirik.rescheck.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fitInside
@@ -48,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,9 +67,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -77,10 +82,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,9 +182,12 @@ fun SpecListPane(
                         SpecSearchBarRow(
                             query = uiState.searchQuery,
                             isCollapsible = !showPersistentSearch,
+                            isEditingSearch = !showPersistentSearch || isSearchActive || uiState.searchQuery.isNotEmpty(),
                             searchFocusTrigger = searchFocusTrigger,
                             searchFocusRequester = searchFocusRequester,
                             onQueryChanged = callbacks.onSearchQueryChanged,
+                            onActivateSearch = { callbacks.onSearchActiveChanged(true) },
+                            onDeactivateSearch = { callbacks.onSearchActiveChanged(false) },
                             onCloseSearch = {
                                 callbacks.onSearchQueryChanged("")
                                 callbacks.onSearchActiveChanged(false)
@@ -590,16 +600,17 @@ private fun ThemeMenuItems(
 private fun SpecSearchBarRow(
     query: String,
     isCollapsible: Boolean,
+    isEditingSearch: Boolean,
     searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
     onQueryChanged: (String) -> Unit,
+    onActivateSearch: () -> Unit,
+    onDeactivateSearch: () -> Unit,
     onCloseSearch: () -> Unit,
 ) {
-    val dropTarget = rememberTextDropTarget { droppedText -> onQueryChanged(droppedText) }
-    LaunchedEffect(searchFocusTrigger) {
-        if (searchFocusTrigger > 0) {
-            runCatching { searchFocusRequester.requestFocus() }
-        }
+    val dropTarget = rememberTextDropTarget { droppedText ->
+        onActivateSearch()
+        onQueryChanged(droppedText)
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -612,42 +623,140 @@ private fun SpecSearchBarRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChanged,
-                placeholder = { Text(stringResource(R.string.text_filter_hint)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = ResCheckIcons.Search,
-                        contentDescription = null,
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .widthIn(max = MAX_SEARCH_WIDTH)
-                    .focusRequester(searchFocusRequester)
-                    .plainTextDropTarget(dropTarget),
-            )
+            val fieldModifier = Modifier
+                .weight(1f, fill = false)
+                .widthIn(max = MAX_SEARCH_WIDTH)
+            if (isEditingSearch) {
+                ActiveSearchTextField(
+                    query = query,
+                    isCollapsible = isCollapsible,
+                    searchFocusTrigger = searchFocusTrigger,
+                    searchFocusRequester = searchFocusRequester,
+                    dropTarget = dropTarget,
+                    onQueryChanged = onQueryChanged,
+                    onDeactivateSearch = onDeactivateSearch,
+                    modifier = fieldModifier,
+                )
+            } else {
+                RestingSearchBarPill(
+                    dropTarget = dropTarget,
+                    onActivateSearch = onActivateSearch,
+                    modifier = fieldModifier,
+                )
+            }
             if (query.isNotEmpty() || isCollapsible) {
-                val buttonLabel = if (isCollapsible) {
-                    stringResource(R.string.cd_close_search)
-                } else {
-                    stringResource(R.string.cd_clear_search)
-                }
-                ResCheckTooltip(text = buttonLabel) {
-                    IconButton(
-                        onClick = onCloseSearch,
-                        modifier = Modifier.sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP),
-                    ) {
-                        Icon(
-                            imageVector = ResCheckIcons.Close,
-                            contentDescription = buttonLabel,
-                        )
-                    }
+                SearchClearButton(
+                    isCollapsible = isCollapsible,
+                    onCloseSearch = onCloseSearch,
+                )
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ActiveSearchTextField(
+    query: String,
+    isCollapsible: Boolean,
+    searchFocusTrigger: Int,
+    searchFocusRequester: FocusRequester,
+    dropTarget: DragAndDropTarget,
+    onQueryChanged: (String) -> Unit,
+    onDeactivateSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var hasGainedFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(searchFocusTrigger) {
+        if (searchFocusTrigger > 0) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChanged,
+        placeholder = { Text(stringResource(R.string.text_filter_hint)) },
+        leadingIcon = {
+            Icon(
+                imageVector = ResCheckIcons.Search,
+                contentDescription = null,
+            )
+        },
+        singleLine = true,
+        shape = SEARCH_BAR_SHAPE,
+        modifier = modifier
+            .focusRequester(searchFocusRequester)
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    hasGainedFocus = true
+                } else if (hasGainedFocus && !isCollapsible && query.isEmpty()) {
+                    onDeactivateSearch()
                 }
             }
+            .plainTextDropTarget(dropTarget),
+    )
+}
+
+@Composable
+private fun RestingSearchBarPill(
+    dropTarget: DragAndDropTarget,
+    onActivateSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onActivateSearch,
+        shape = SEARCH_BAR_SHAPE,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier
+            .defaultMinSize(
+                minWidth = OutlinedTextFieldDefaults.MinWidth,
+                minHeight = OutlinedTextFieldDefaults.MinHeight,
+            )
+            .pointerHoverIcon(PointerIcon.Text)
+            .semantics { role = Role.Button }
+            .plainTextDropTarget(dropTarget),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.text_filter_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchClearButton(
+    isCollapsible: Boolean,
+    onCloseSearch: () -> Unit,
+) {
+    val buttonLabel = if (isCollapsible) {
+        stringResource(R.string.cd_close_search)
+    } else {
+        stringResource(R.string.cd_clear_search)
+    }
+    ResCheckTooltip(text = buttonLabel) {
+        IconButton(
+            onClick = onCloseSearch,
+            modifier = Modifier.sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.Close,
+                contentDescription = buttonLabel,
+            )
         }
     }
 }
@@ -1334,5 +1443,6 @@ private val MIN_GRID_PANE_WIDTH = 360.dp
 private val GRID_COLUMN_MIN_WIDTH = 172.dp
 private const val GRID_VALUE_MAX_LINES = 4
 private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val SEARCH_BAR_SHAPE = RoundedCornerShape(24.dp)
 private val BADGE_SHAPE = RoundedCornerShape(6.dp)
 private val SECTION_HEADER_SHAPE = RoundedCornerShape(10.dp)

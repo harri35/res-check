@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Seadme ülevaade</string>
     <string name="hero_tap_for_overview">Puuduta esiletõstmiste ja ülevaate jaoks</string>
-    <string name="overview_cool_section_title">Mis teeb sinu %1$s ägedaks</string>
+    <string name="overview_cool_section_title">%1$s — Mis teeb selle ägedaks?</string>
     <string name="overview_fun_fact_label">Seadme fookus</string>
     <string name="overview_connect_title">Jaga arendajaga</string>
     <string name="overview_connect_subtitle">Kasutad ResChecki ägedas seadmes või on sul hea mõte? Ütle Harrile tere!</string>
@@ -275,9 +275,9 @@
     <string name="email_developer_body_intro">Tere Harri!\n\nKasutasin ResChecki oma seadmel %1$s (%2$s).</string>
     <string name="email_developer_body_highlights_header">Miks see seade on äge:</string>
     <string name="email_developer_body_feedback_prompt">Funktsioonisoov või tagasiside (valikuline):</string>
-    <string name="social_share_template">Vaatasin just oma %1$s üle ResCheckiga! %2$s %3$s</string>
+    <string name="social_share_template">Kontrollisin seadet %1$s ResCheckiga! %2$s %3$s</string>
     <string name="email_no_app_fallback">E-posti rakendust ei leitud — sõnum kopeeriti aadressi harri35@gmail.com jaoks</string>
-    <string name="social_copied_opening">Postituse tekst kopeeritud — avan %1$s</string>
+    <string name="social_copied_opening">Postituse tekst kopeeritud — avan rakenduse %1$s</string>
 
     <string name="highlight_refresh_ultra_title">Ülisujuv %1$s Hz ekraan</string>
     <string name="highlight_refresh_ultra_sub">Kõrge värskendussagedus muudab kerimise, animatsioonid ja liikumise siidiselt sujuvaks.</string>

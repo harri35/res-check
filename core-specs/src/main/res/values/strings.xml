@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Device Overview</string>
     <string name="hero_tap_for_overview">Tap for highlights &amp; overview</string>
-    <string name="overview_cool_section_title">What makes your %1$s cool</string>
+    <string name="overview_cool_section_title">%1$s — What makes it cool?</string>
     <string name="overview_fun_fact_label">Device spotlight</string>
     <string name="overview_connect_title">Share with the developer</string>
     <string name="overview_connect_subtitle">Trying ResCheck on a cool device or have a feature idea? Say hi to Harri!</string>

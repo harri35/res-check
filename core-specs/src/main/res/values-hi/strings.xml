@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">डिवाइस अवलोकन</string>
     <string name="hero_tap_for_overview">हाइलाइट्स और अवलोकन के लिए टैप करें</string>
-    <string name="overview_cool_section_title">आपके %1$s की खास बातें</string>
+    <string name="overview_cool_section_title">%1$s — इसकी खास बातें</string>
     <string name="overview_fun_fact_label">डिवाइस स्पॉटलाइट</string>
     <string name="overview_connect_title">डेवलपर के साथ साझा करें</string>
     <string name="overview_connect_subtitle">क्या आप किसी शानदार डिवाइस पर ResCheck आज़मा रहे हैं या कोई सुझाव है? Harri से संपर्क करें!</string>

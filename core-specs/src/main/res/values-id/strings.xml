@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Ringkasan Perangkat</string>
     <string name="hero_tap_for_overview">Ketuk untuk sorotan &amp; ringkasan</string>
-    <string name="overview_cool_section_title">Yang membuat %1$s Anda keren</string>
+    <string name="overview_cool_section_title">%1$s — Apa yang membuatnya keren?</string>
     <string name="overview_fun_fact_label">Sorotan perangkat</string>
     <string name="overview_connect_title">Bagikan ke pengembang</string>
     <string name="overview_connect_subtitle">Mencoba ResCheck di perangkat keren atau punya ide fitur? Sapa Harri!</string>

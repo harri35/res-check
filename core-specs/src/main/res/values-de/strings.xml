@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Geräteübersicht</string>
     <string name="hero_tap_for_overview">Tippen für Highlights &amp; Übersicht</string>
-    <string name="overview_cool_section_title">Was dein %1$s besonders macht</string>
+    <string name="overview_cool_section_title">%1$s — Was macht es besonders?</string>
     <string name="overview_fun_fact_label">Geräte-Spotlight</string>
     <string name="overview_connect_title">Mit dem Entwickler teilen</string>
     <string name="overview_connect_subtitle">Testest du ResCheck auf einem coolen Gerät oder hast eine Funktionsidee? Sag Harri hallo!</string>
@@ -272,10 +272,10 @@
     <string name="overview_about_subtitle">Kostenlos, werbefrei und Open Source seit 2015. Entwickelt von einem unabhängigen Android-Entwickler in Estland.</string>
     <string name="action_about_story_website">Geschichte &amp; Website lesen</string>
     <string name="email_developer_subject">ResCheck auf %1$s — Warum es cool ist!</string>
-    <string name="email_developer_body_intro">Hallo Harri!\n\nIch habe ResCheck auf meinem %1$s (%2$s) genutzt.</string>
+    <string name="email_developer_body_intro">Hallo Harri!\n\nIch habe ResCheck auf meinem Gerät %1$s (%2$s) genutzt.</string>
     <string name="email_developer_body_highlights_header">Warum dieses Gerät cool ist:</string>
     <string name="email_developer_body_feedback_prompt">Funktionswunsch oder Feedback (optional):</string>
-    <string name="social_share_template">Habe gerade mein %1$s mit ResCheck geprüft! %2$s %3$s</string>
+    <string name="social_share_template">Habe gerade %1$s mit ResCheck geprüft! %2$s %3$s</string>
     <string name="email_no_app_fallback">Keine E-Mail-App gefunden — Nachricht für harri35@gmail.com kopiert</string>
     <string name="social_copied_opening">Beitragstext kopiert — öffne %1$s</string>
 
