@@ -608,7 +608,10 @@ private fun SpecSearchBarRow(
     onDeactivateSearch: () -> Unit,
     onCloseSearch: () -> Unit,
 ) {
-    val dropTarget = rememberTextDropTarget { droppedText -> onQueryChanged(droppedText) }
+    val dropTarget = rememberTextDropTarget { droppedText ->
+        onActivateSearch()
+        onQueryChanged(droppedText)
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
