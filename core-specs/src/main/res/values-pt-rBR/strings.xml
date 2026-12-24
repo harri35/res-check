@@ -258,7 +258,7 @@
 
     <string name="cd_device_overview">Visão geral do dispositivo</string>
     <string name="hero_tap_for_overview">Toque para destaques e visão geral</string>
-    <string name="overview_cool_section_title">O que torna seu %1$s incrível</string>
+    <string name="overview_cool_section_title">%1$s — O que o torna incrível?</string>
     <string name="overview_fun_fact_label">Destaque do dispositivo</string>
     <string name="overview_connect_title">Compartilhe com o desenvolvedor</string>
     <string name="overview_connect_subtitle">Testando o ResCheck em um dispositivo legal ou tem uma ideia de recurso? Mande um oi para o Harri!</string>

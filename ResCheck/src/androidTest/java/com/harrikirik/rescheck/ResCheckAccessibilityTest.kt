@@ -1,7 +1,9 @@
 package com.harrikirik.rescheck
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -29,6 +31,11 @@ class ResCheckAccessibilityTest {
     }
 
     @Test
+    fun coldStart_doesNotMountFocusedSearchField() {
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
+    @Test
     fun searchFilterAndCloseButton_passAccessibilityChecks() {
         val searchDesc = composeRule.activity.getString(R.string.cd_search)
         val filterHint = composeRule.activity.getString(R.string.text_filter_hint)
@@ -36,10 +43,12 @@ class ResCheckAccessibilityTest {
         val hasCollapsedSearch = composeRule.nodeCountWithDescription(searchDesc) > 0
         if (hasCollapsedSearch) {
             composeRule.onNodeWithContentDescription(searchDesc).performClick()
+        } else {
+            composeRule.onNodeWithText(filterHint).performClick()
         }
 
         val densityLabel = composeRule.activity.getString(R.string.text_screen_density)
-        composeRule.onNodeWithText(filterHint).performTextInput(densityLabel)
+        composeRule.onNode(hasSetTextAction()).performTextInput(densityLabel)
         composeRule.onNodeWithText(densityLabel, substring = true).assertIsDisplayed()
 
         val closeOrClear = if (hasCollapsedSearch) {
@@ -48,6 +57,7 @@ class ResCheckAccessibilityTest {
             composeRule.activity.getString(R.string.cd_clear_search)
         }
         composeRule.onNodeWithContentDescription(closeOrClear).performClick()
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
     @Test
