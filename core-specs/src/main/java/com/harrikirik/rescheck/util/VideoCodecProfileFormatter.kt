@@ -27,8 +27,9 @@ object VideoCodecProfileFormatter {
         UNKNOWN,
         BIT_8,
         BIT_10,
+        BIT_10_12,
         BIT_10_HDR,
-        BIT_12_HDR,
+        BIT_10_12_HDR,
         ;
 
         val rank: Int
@@ -247,7 +248,12 @@ object VideoCodecProfileFormatter {
         }
         val (profileMap, levelMap) = PROFILE_TABLES[mimeType] ?: (emptyMap<Int, RankedLabel>() to emptyMap())
         val highestProfile = profileLevels.mapNotNull { profileMap[it.first] }.maxByOrNull { it.rank }
-        val highestLevel = profileLevels.mapNotNull { levelMap[it.second] }.maxByOrNull { it.rank }
+        val levelCandidates = if (highestProfile != null) {
+            profileLevels.filter { profileMap[it.first] == highestProfile }
+        } else {
+            profileLevels
+        }
+        val highestLevel = levelCandidates.mapNotNull { levelMap[it.second] }.maxByOrNull { it.rank }
         val combinedLabel = when {
             highestProfile != null && highestLevel != null -> "${highestProfile.label} @ ${highestLevel.label}"
             highestProfile != null -> highestProfile.label
@@ -287,7 +293,10 @@ object VideoCodecProfileFormatter {
             val hasHdr = CodecProfileLevel.VP9Profile2HDR in profiles || CodecProfileLevel.VP9Profile3HDR in profiles
             val hasHdr10Plus = CodecProfileLevel.VP9Profile2HDR10Plus in profiles ||
                 CodecProfileLevel.VP9Profile3HDR10Plus in profiles
-            if (hasHdr) add("HDR10 / HLG")
+            if (hasHdr) {
+                add("HDR10")
+                add("HLG")
+            }
             if (hasHdr10Plus) add("HDR10+")
         }
         MIME_AV1 -> buildList {
@@ -332,15 +341,10 @@ object VideoCodecProfileFormatter {
         else -> BitDepthTier.UNKNOWN
     }
 
-    private fun detectVp9BitDepth(profiles: Set<Int>, hdrFormats: List<String>): BitDepthTier {
-        val has12BitHdr = CodecProfileLevel.VP9Profile3HDR in profiles ||
-            CodecProfileLevel.VP9Profile3HDR10Plus in profiles
-        return when {
-            has12BitHdr -> BitDepthTier.BIT_12_HDR
-            hdrFormats.isNotEmpty() -> BitDepthTier.BIT_10_HDR
-            CodecProfileLevel.VP9Profile2 in profiles || CodecProfileLevel.VP9Profile3 in profiles -> BitDepthTier.BIT_10
-            CodecProfileLevel.VP9Profile0 in profiles || CodecProfileLevel.VP9Profile1 in profiles -> BitDepthTier.BIT_8
-            else -> BitDepthTier.UNKNOWN
-        }
+    private fun detectVp9BitDepth(profiles: Set<Int>, hdrFormats: List<String>): BitDepthTier = when {
+        hdrFormats.isNotEmpty() -> BitDepthTier.BIT_10_12_HDR
+        CodecProfileLevel.VP9Profile2 in profiles || CodecProfileLevel.VP9Profile3 in profiles -> BitDepthTier.BIT_10_12
+        CodecProfileLevel.VP9Profile0 in profiles || CodecProfileLevel.VP9Profile1 in profiles -> BitDepthTier.BIT_8
+        else -> BitDepthTier.UNKNOWN
     }
 }

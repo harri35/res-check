@@ -462,8 +462,9 @@
     <string name="video_accel_sw_fallback">+ Cadangan perangkat lunak</string>
     <string name="video_bit_depth_8">8-bit</string>
     <string name="video_bit_depth_10">10-bit</string>
+    <string name="video_bit_depth_10_12">10/12-bit</string>
     <string name="video_bit_depth_10_hdr">10-bit HDR</string>
-    <string name="video_bit_depth_12_hdr">12-bit HDR</string>
+    <string name="video_bit_depth_10_12_hdr">10/12-bit HDR</string>
     <string name="video_up_to_tier">hingga %1$s</string>
     <string name="video_encode_sw_only">Hanya dekode perangkat lunak</string>
     <string name="video_chip_hw">%1$s HW</string>
@@ -474,6 +475,7 @@
     <string name="video_max_instances">Hingga %1$d instans</string>
     <string name="video_max_bitrate">Maks. %1$s</string>
     <string name="video_hdr_end_to_end">HDR ujung-ke-ujung (%1$s)</string>
+    <string name="video_hdr_format_mismatch">Tidak ada format HDR yang cocok</string>
     <string name="video_hdr_decode_only">Hanya dekode perangkat keras (layar SDR)</string>
     <string name="video_hdr_display_only">Hanya layar HDR (tanpa dekoder HW 10-bit)</string>
     <string name="video_hdr_sdr_only">Hanya SDR</string>

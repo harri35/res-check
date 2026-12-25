@@ -1,13 +1,6 @@
 package com.harrikirik.rescheck.util
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.media.MediaCodecInfo
-import android.media.MediaCodecInfo.CodecCapabilities
-import android.media.MediaCodecList
-import android.media.MediaDrm
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.SpecCategoryType
@@ -17,7 +10,6 @@ import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.util.VideoCodecProfileFormatter.BitDepthTier
 import timber.log.Timber
 import java.util.Locale
-import java.util.UUID
 
 /**
  * Collects zero-permission video playback capabilities: hardware vs. software MediaCodec decoders,
@@ -28,8 +20,6 @@ import java.util.UUID
  * resizes or fold changes never incur frame drops.
  */
 object VideoPlaybackSpecCollector {
-
-    private val WIDEVINE_UUID = UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
 
     private const val WIDTH_8K = 7680
     private const val HEIGHT_8K = 4320
@@ -91,6 +81,7 @@ object VideoPlaybackSpecCollector {
         val supportsSecurePlayback: Boolean = false,
         val supportsTunneledPlayback: Boolean = false,
         val supportsLowLatency: Boolean = false,
+        val requiresSpecialPlayback: Boolean = false,
         val maxInstances: Int? = null,
     )
 
@@ -120,6 +111,7 @@ object VideoPlaybackSpecCollector {
         val supportsSecurePlayback: Boolean,
         val supportsTunneledPlayback: Boolean,
         val supportsLowLatency: Boolean,
+        val hasSecureHwDecoder: Boolean,
         val maxInstances: Int?,
         val decoderNames: List<String>,
     ) {
@@ -206,10 +198,10 @@ object VideoPlaybackSpecCollector {
         if (!forceRefresh) {
             cached?.let { return it }
         }
-        val decoders = runCatching { probeVideoDecoders() }
+        val decoders = runCatching { VideoPlaybackPlatformProbe.probeVideoDecoders(TRACKED_MIME_SET) }
             .onFailure { Timber.w(it, "VideoPlaybackSpecCollector -> probeVideoDecoders failed") }
             .getOrDefault(emptyList())
-        val widevine = runCatching { probeWidevineDrm() }
+        val widevine = runCatching { VideoPlaybackPlatformProbe.probeWidevineDrm() }
             .onFailure { Timber.w(it, "VideoPlaybackSpecCollector -> probeWidevineDrm failed") }
             .getOrDefault(WidevineDrmInfo())
         return VideoPlaybackSnapshot(decoders = decoders, widevine = widevine).also { cached = it }
@@ -256,9 +248,12 @@ object VideoPlaybackSpecCollector {
         tracked: TrackedCodecSpec,
         matching: List<RawVideoDecoderInfo>,
     ): AggregatedCodec {
-        val hwDecoders = matching.filter { it.isHardwareAccelerated && !it.isSoftwareOnly }
-        val swDecoders = matching.filter { it.isSoftwareOnly || !it.isHardwareAccelerated }
-        val primary = hwDecoders.ifEmpty { swDecoders }
+        val regularDecoders = matching.filterNot { it.requiresSpecialPlayback }
+        val hwSpecial = matching.filter { it.requiresSpecialPlayback && it.isHardwareAccelerated && !it.isSoftwareOnly }
+        val hwRegular = regularDecoders.filter { it.isHardwareAccelerated && !it.isSoftwareOnly }
+        val swRegular = regularDecoders.filter { it.isSoftwareOnly || !it.isHardwareAccelerated }
+        val primary = hwRegular.ifEmpty { swRegular }
+        val diagnosticPool = if (hwRegular.isNotEmpty()) hwRegular + hwSpecial else primary
 
         val mergedProfiles = primary.flatMap { it.profileLevels }.distinct()
         val profileSummary = VideoCodecProfileFormatter.summarizeProfiles(tracked.mimeType, mergedProfiles)
@@ -266,7 +261,8 @@ object VideoPlaybackSpecCollector {
         val fallbackRes = computeFallbackResolutionLabel(primary)
         val maxBitrate = primary.mapNotNull { it.maxBitrateBps }.maxOrNull()
         val maxInstances = primary.mapNotNull { it.maxInstances }.filter { it > 0 }.maxOrNull()
-        val names = primary.map { it.canonicalName.ifBlank { it.name } }.distinct()
+        val names = diagnosticPool.map { it.canonicalName.ifBlank { it.name } }.distinct()
+        val hasSecureHw = hwRegular.any { it.supportsSecurePlayback } || hwSpecial.any { it.supportsSecurePlayback }
 
         return AggregatedCodec(
             specId = tracked.specId,
@@ -274,16 +270,17 @@ object VideoPlaybackSpecCollector {
             shortName = tracked.shortName,
             titleRes = tracked.titleRes,
             descriptionRes = tracked.descriptionRes,
-            isSupported = matching.isNotEmpty(),
-            isHardwareAccelerated = hwDecoders.isNotEmpty(),
-            hasSoftwareFallback = hwDecoders.isNotEmpty() && swDecoders.isNotEmpty(),
+            isSupported = regularDecoders.isNotEmpty(),
+            isHardwareAccelerated = hwRegular.isNotEmpty(),
+            hasSoftwareFallback = hwRegular.isNotEmpty() && swRegular.isNotEmpty(),
             bestTier = bestTier,
             fallbackResolutionLabel = fallbackRes,
             profileSummary = profileSummary,
             maxBitrateBps = maxBitrate,
-            supportsSecurePlayback = primary.any { it.supportsSecurePlayback },
-            supportsTunneledPlayback = primary.any { it.supportsTunneledPlayback },
+            supportsSecurePlayback = diagnosticPool.any { it.supportsSecurePlayback },
+            supportsTunneledPlayback = diagnosticPool.any { it.supportsTunneledPlayback },
             supportsLowLatency = primary.any { it.supportsLowLatency },
+            hasSecureHwDecoder = hasSecureHw,
             maxInstances = maxInstances,
             decoderNames = names,
         )
@@ -315,7 +312,7 @@ object VideoPlaybackSpecCollector {
             key = context.getString(R.string.text_video_recommended_encode),
             value = summaryValue,
             description = context.getString(R.string.desc_video_recommended_encode),
-            apiReference = "MediaCodecList(REGULAR_CODECS) · MediaCodecInfo.isHardwareAccelerated()",
+            apiReference = "MediaCodecList(ALL_CODECS) · MediaCodecInfo.isHardwareAccelerated()",
             developerTip = context.getString(R.string.tip_video_recommended_encode),
             visualKind = if (chips.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
             chipValues = chips,
@@ -331,6 +328,7 @@ object VideoPlaybackSpecCollector {
 
     internal enum class HdrPlaybackReadiness {
         END_TO_END,
+        FORMAT_MISMATCH,
         DECODE_ONLY_SDR_DISPLAY,
         DISPLAY_ONLY_NO_HW_DECODER,
         SDR_ONLY,
@@ -339,6 +337,7 @@ object VideoPlaybackSpecCollector {
     internal data class HdrReadinessSummary(
         val readiness: HdrPlaybackReadiness,
         val displayHdrTypes: List<String>,
+        val matchedHdrFormats: List<String>,
         val hwHdrCodecNames: List<String>,
     )
 
@@ -364,21 +363,32 @@ object VideoPlaybackSpecCollector {
         codecs: List<AggregatedCodec>,
         displayHdrTypes: List<String>,
     ): HdrReadinessSummary {
-        val hwHdrCodecNames = codecs
-            .filter { codec ->
-                codec.isHardwareAccelerated &&
-                    (codec.profileSummary.hdrFormats.isNotEmpty() || codec.profileSummary.bitDepthTier.rank >= BitDepthTier.BIT_10.rank)
-            }
-            .map { it.shortName }
+        val hwHdrCodecsWithFormats = codecs
+            .filter { it.isHardwareAccelerated }
+            .map { codec -> codec to resolveHwDecoderHdrFormats(codec) }
+            .filter { (_, formats) -> formats.isNotEmpty() }
+        val hwHdrCodecNames = hwHdrCodecsWithFormats.map { (codec, _) -> codec.shortName }
+        val hwHdrFormats = hwHdrCodecsWithFormats.flatMap { (_, formats) -> formats }.toSet()
+        val matchedFormats = displayHdrTypes.filter { it in hwHdrFormats }.distinct()
+
         val hasDisplayHdr = displayHdrTypes.isNotEmpty()
         val hasHwHdr = hwHdrCodecNames.isNotEmpty()
         val readiness = when {
-            hasDisplayHdr && hasHwHdr -> HdrPlaybackReadiness.END_TO_END
+            matchedFormats.isNotEmpty() -> HdrPlaybackReadiness.END_TO_END
+            hasDisplayHdr && hasHwHdr -> HdrPlaybackReadiness.FORMAT_MISMATCH
             hasHwHdr -> HdrPlaybackReadiness.DECODE_ONLY_SDR_DISPLAY
             hasDisplayHdr -> HdrPlaybackReadiness.DISPLAY_ONLY_NO_HW_DECODER
             else -> HdrPlaybackReadiness.SDR_ONLY
         }
-        return HdrReadinessSummary(readiness, displayHdrTypes, hwHdrCodecNames)
+        return HdrReadinessSummary(readiness, displayHdrTypes, matchedFormats, hwHdrCodecNames)
+    }
+
+    private fun resolveHwDecoderHdrFormats(codec: AggregatedCodec): Set<String> = buildSet {
+        addAll(codec.profileSummary.hdrFormats)
+        // Android CodecProfileLevel has no dedicated HLG constant for HEVC or AV1; HLG10 uses standard 10-bit profiles.
+        if (codec.mimeType in HLG_10BIT_MIMES && codec.profileSummary.bitDepthTier.rank >= BitDepthTier.BIT_10.rank) {
+            add("HLG")
+        }
     }
 
     private fun formatEncodeRecommendationValue(
@@ -502,8 +512,9 @@ object VideoPlaybackSpecCollector {
     private fun formatBitDepthLabel(context: Context, tier: BitDepthTier): String? = when (tier) {
         BitDepthTier.BIT_8 -> context.getString(R.string.video_bit_depth_8)
         BitDepthTier.BIT_10 -> context.getString(R.string.video_bit_depth_10)
+        BitDepthTier.BIT_10_12 -> context.getString(R.string.video_bit_depth_10_12)
         BitDepthTier.BIT_10_HDR -> context.getString(R.string.video_bit_depth_10_hdr)
-        BitDepthTier.BIT_12_HDR -> context.getString(R.string.video_bit_depth_12_hdr)
+        BitDepthTier.BIT_10_12_HDR -> context.getString(R.string.video_bit_depth_10_12_hdr)
         BitDepthTier.UNKNOWN -> null
     }
 
@@ -525,11 +536,11 @@ object VideoPlaybackSpecCollector {
     ): SpecEntry {
         val summary = evaluateHdrReadiness(codecs, displayHdrTypes)
         val hasDisplayHdr = summary.displayHdrTypes.isNotEmpty()
-        val hasHwHdrDecoders = summary.hwHdrCodecNames.isNotEmpty()
 
         val value = when (summary.readiness) {
             HdrPlaybackReadiness.END_TO_END ->
-                context.getString(R.string.video_hdr_end_to_end, summary.displayHdrTypes.joinToString(", "))
+                context.getString(R.string.video_hdr_end_to_end, summary.matchedHdrFormats.joinToString(", "))
+            HdrPlaybackReadiness.FORMAT_MISMATCH -> context.getString(R.string.video_hdr_format_mismatch)
             HdrPlaybackReadiness.DECODE_ONLY_SDR_DISPLAY -> context.getString(R.string.video_hdr_decode_only)
             HdrPlaybackReadiness.DISPLAY_ONLY_NO_HW_DECODER -> context.getString(R.string.video_hdr_display_only)
             HdrPlaybackReadiness.SDR_ONLY -> context.getString(R.string.video_hdr_sdr_only)
@@ -546,9 +557,11 @@ object VideoPlaybackSpecCollector {
             }
         }
 
-        val tip = when {
-            hasDisplayHdr && hasHwHdrDecoders -> context.getString(R.string.tip_video_hdr_end_to_end)
-            hasHwHdrDecoders -> context.getString(R.string.tip_video_hdr_tone_mapped)
+        val tip = when (summary.readiness) {
+            HdrPlaybackReadiness.END_TO_END -> context.getString(R.string.tip_video_hdr_end_to_end)
+            HdrPlaybackReadiness.DECODE_ONLY_SDR_DISPLAY,
+            HdrPlaybackReadiness.FORMAT_MISMATCH,
+            -> context.getString(R.string.tip_video_hdr_tone_mapped)
             else -> null
         }
 
@@ -580,7 +593,7 @@ object VideoPlaybackSpecCollector {
         widevine: WidevineDrmInfo,
         codecs: List<AggregatedCodec>,
     ): SpecEntry {
-        val hasSecureHw = codecs.any { it.isHardwareAccelerated && it.supportsSecurePlayback }
+        val hasSecureHw = codecs.any { it.hasSecureHwDecoder }
         val normalizedLevel = widevine.securityLevel?.trim()?.uppercase(Locale.ROOT)
         val levelLabel = resolveWidevineLevelLabel(context, normalizedLevel)
         val maxHdcp = cleanHdcpLabel(widevine.maxHdcpLevel)
@@ -647,128 +660,28 @@ object VideoPlaybackSpecCollector {
         return trimmed.replace('-', ' ')
     }
 
-    private fun probeVideoDecoders(): List<RawVideoDecoderInfo> {
-        val codecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-        val results = ArrayList<RawVideoDecoderInfo>()
-        for (codecInfo in codecList.codecInfos) {
-            if (codecInfo.isEncoder) continue
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && codecInfo.isAlias) continue
-            for (mime in codecInfo.supportedTypes) {
-                val normalizedMime = mime.lowercase(Locale.ROOT)
-                if (normalizedMime !in TRACKED_MIME_SET) continue
-                extractDecoderInfo(codecInfo, normalizedMime)?.let { results.add(it) }
+    internal fun selectBestPerformanceTier(
+        hasPerformancePoints: Boolean,
+        isSizeSupported: (Int, Int) -> Boolean,
+        coversPerformancePoint: (VideoPerformanceTier) -> Boolean,
+        areSizeAndRateSupported: (Int, Int, Double) -> Boolean,
+    ): VideoPerformanceTier? {
+        if (hasPerformancePoints) {
+            val covered = VideoPerformanceTier.entries.firstOrNull { tier ->
+                isSizeSupported(tier.width, tier.height) && coversPerformancePoint(tier)
             }
+            if (covered != null) return covered
         }
-        return results
-    }
-
-    @SuppressLint("InlinedApi")
-    private fun extractDecoderInfo(
-        codecInfo: MediaCodecInfo,
-        mimeType: String,
-    ): RawVideoDecoderInfo? {
-        val capabilities = runCatching { codecInfo.getCapabilitiesForType(mimeType) }.getOrNull() ?: return null
-        val videoCaps = capabilities.videoCapabilities
-        val isHw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            codecInfo.isHardwareAccelerated
-        } else {
-            !isSoftwareCodecName(codecInfo.name)
-        }
-        val isSw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            codecInfo.isSoftwareOnly
-        } else {
-            isSoftwareCodecName(codecInfo.name)
-        }
-        val canonical = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            codecInfo.canonicalName
-        } else {
-            codecInfo.name
-        }
-        val bestTier = videoCaps?.let { resolveBestPerformanceTier(it) }
-        val profileLevels = capabilities.profileLevels.orEmpty().map { it.profile to it.level }
-        val lowLatency = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            runCatching { capabilities.isFeatureSupported(CodecCapabilities.FEATURE_LowLatency) }.getOrDefault(false)
-
-        return RawVideoDecoderInfo(
-            name = codecInfo.name,
-            canonicalName = canonical,
-            mimeType = mimeType,
-            isHardwareAccelerated = isHw,
-            isSoftwareOnly = isSw,
-            maxWidth = videoCaps?.supportedWidths?.upper,
-            maxHeight = videoCaps?.supportedHeights?.upper,
-            maxBitrateBps = videoCaps?.bitrateRange?.upper,
-            bestTier = bestTier,
-            profileLevels = profileLevels,
-            supportsSecurePlayback = runCatching {
-                capabilities.isFeatureSupported(CodecCapabilities.FEATURE_SecurePlayback)
-            }.getOrDefault(false),
-            supportsTunneledPlayback = runCatching {
-                capabilities.isFeatureSupported(CodecCapabilities.FEATURE_TunneledPlayback)
-            }.getOrDefault(false),
-            supportsLowLatency = lowLatency,
-            maxInstances = runCatching { capabilities.maxSupportedInstances }.getOrNull(),
-        )
-    }
-
-    private fun resolveBestPerformanceTier(videoCaps: MediaCodecInfo.VideoCapabilities): VideoPerformanceTier? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val perfPointTier = Api29PerformancePointHelper.bestCoveredTier(videoCaps)
-            if (perfPointTier != null) return perfPointTier
-        }
-        for (tier in VideoPerformanceTier.entries) {
-            val supported = runCatching {
-                videoCaps.areSizeAndRateSupported(tier.width, tier.height, tier.fps.toDouble())
-            }.getOrDefault(false)
-            if (supported) return tier
-        }
-        return null
-    }
-
-    private fun probeWidevineDrm(): WidevineDrmInfo {
-        if (!MediaDrm.isCryptoSchemeSupported(WIDEVINE_UUID)) {
-            return WidevineDrmInfo(isSupported = false)
-        }
-        val drm = MediaDrm(WIDEVINE_UUID)
-        return try {
-            WidevineDrmInfo(
-                isSupported = true,
-                securityLevel = readDrmProperty(drm, "securityLevel"),
-                version = readDrmProperty(drm, MediaDrm.PROPERTY_VERSION),
-                maxHdcpLevel = readDrmProperty(drm, "maxHdcpLevel"),
-                currentHdcpLevel = readDrmProperty(drm, "hdcpLevel"),
-            )
-        } finally {
-            closeDrmSafely(drm)
+        return VideoPerformanceTier.entries.firstOrNull { tier ->
+            areSizeAndRateSupported(tier.width, tier.height, tier.fps.toDouble())
         }
     }
 
-    private fun readDrmProperty(drm: MediaDrm, key: String): String? =
-        runCatching { drm.getPropertyString(key).trim().ifEmpty { null } }.getOrNull()
-
-    private fun closeDrmSafely(drm: MediaDrm) {
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                drm.close()
-            } else {
-                @Suppress("DEPRECATION")
-                drm.release()
-            }
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private object Api29PerformancePointHelper {
-        fun bestCoveredTier(videoCaps: MediaCodecInfo.VideoCapabilities): VideoPerformanceTier? {
-            val points = runCatching { videoCaps.supportedPerformancePoints }.getOrNull()
-            if (points.isNullOrEmpty()) return null
-            for (tier in VideoPerformanceTier.entries) {
-                val target = MediaCodecInfo.VideoCapabilities.PerformancePoint(tier.width, tier.height, tier.fps)
-                if (points.any { it.covers(target) }) return tier
-            }
-            return null
-        }
-    }
+    private val HLG_10BIT_MIMES = setOf(
+        VideoCodecProfileFormatter.MIME_HEVC,
+        VideoCodecProfileFormatter.MIME_VP9,
+        VideoCodecProfileFormatter.MIME_AV1,
+    )
 
     private val CORE_ENCODE_CODEC_IDS = setOf(
         "video_codec_avc",

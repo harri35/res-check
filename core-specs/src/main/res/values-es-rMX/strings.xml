@@ -462,8 +462,9 @@
     <string name="video_accel_sw_fallback">+ Respaldo por software</string>
     <string name="video_bit_depth_8">8 bits</string>
     <string name="video_bit_depth_10">10 bits</string>
+    <string name="video_bit_depth_10_12">10/12 bits</string>
     <string name="video_bit_depth_10_hdr">10 bits HDR</string>
-    <string name="video_bit_depth_12_hdr">12 bits HDR</string>
+    <string name="video_bit_depth_10_12_hdr">10/12 bits HDR</string>
     <string name="video_up_to_tier">hasta %1$s</string>
     <string name="video_encode_sw_only">Solo decodificación por software</string>
     <string name="video_chip_hw">%1$s HW</string>
@@ -474,6 +475,7 @@
     <string name="video_max_instances">Hasta %1$d instancias</string>
     <string name="video_max_bitrate">Máx. %1$s</string>
     <string name="video_hdr_end_to_end">HDR de extremo a extremo (%1$s)</string>
+    <string name="video_hdr_format_mismatch">Sin formato HDR coincidente</string>
     <string name="video_hdr_decode_only">Solo decodificación por hardware (pantalla SDR)</string>
     <string name="video_hdr_display_only">Solo pantalla HDR (sin decodificador HW de 10 bits)</string>
     <string name="video_hdr_sdr_only">Solo SDR</string>

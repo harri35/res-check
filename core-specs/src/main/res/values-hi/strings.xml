@@ -462,8 +462,9 @@
     <string name="video_accel_sw_fallback">+ सॉफ़्टवेयर फ़ॉलबैक</string>
     <string name="video_bit_depth_8">8-बिट</string>
     <string name="video_bit_depth_10">10-बिट</string>
+    <string name="video_bit_depth_10_12">10/12-बिट</string>
     <string name="video_bit_depth_10_hdr">10-बिट HDR</string>
-    <string name="video_bit_depth_12_hdr">12-बिट HDR</string>
+    <string name="video_bit_depth_10_12_hdr">10/12-बिट HDR</string>
     <string name="video_up_to_tier">%1$s तक</string>
     <string name="video_encode_sw_only">केवल सॉफ़्टवेयर डिकोडिंग</string>
     <string name="video_chip_hw">%1$s HW</string>
@@ -474,6 +475,7 @@
     <string name="video_max_instances">%1$d इंस्टेंस तक</string>
     <string name="video_max_bitrate">अधिकतम %1$s</string>
     <string name="video_hdr_end_to_end">एंड-टू-एंड HDR (%1$s)</string>
+    <string name="video_hdr_format_mismatch">कोई मेल खाने वाला HDR फ़ॉर्मेट नहीं</string>
     <string name="video_hdr_decode_only">केवल हार्डवेयर डिकोड (SDR डिस्प्ले)</string>
     <string name="video_hdr_display_only">केवल डिस्प्ले HDR (10-बिट HW डिकोडर नहीं)</string>
     <string name="video_hdr_sdr_only">केवल SDR</string>

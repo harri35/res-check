@@ -463,8 +463,9 @@
     <string name="video_accel_sw_fallback">+ Tarkvaraline varuvõimalus</string>
     <string name="video_bit_depth_8">8-bitine</string>
     <string name="video_bit_depth_10">10-bitine</string>
+    <string name="video_bit_depth_10_12">10/12-bitine</string>
     <string name="video_bit_depth_10_hdr">10-bitine HDR</string>
-    <string name="video_bit_depth_12_hdr">12-bitine HDR</string>
+    <string name="video_bit_depth_10_12_hdr">10/12-bitine HDR</string>
     <string name="video_up_to_tier">kuni %1$s</string>
     <string name="video_encode_sw_only">Ainult tarkvaraline dekodeerimine</string>
     <string name="video_chip_hw">%1$s HW</string>
@@ -475,6 +476,7 @@
     <string name="video_max_instances">Kuni %1$d instantsi</string>
     <string name="video_max_bitrate">Maks. %1$s</string>
     <string name="video_hdr_end_to_end">Täielik HDR (%1$s)</string>
+    <string name="video_hdr_format_mismatch">Ühtiv HDR-vorming puudub</string>
     <string name="video_hdr_decode_only">Ainult riistvaraline dekodeerimine (SDR-ekraan)</string>
     <string name="video_hdr_display_only">Ainult ekraani HDR (10-bitine HW-dekooder puudub)</string>
     <string name="video_hdr_sdr_only">Ainult SDR</string>

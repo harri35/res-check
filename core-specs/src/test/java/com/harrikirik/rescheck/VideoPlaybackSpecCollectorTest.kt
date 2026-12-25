@@ -72,13 +72,23 @@ class VideoPlaybackSpecCollectorTest {
         assertEquals("Main 10 HDR10 @ L5.1", av1Hdr.highestProfileLevel)
         assertEquals(BitDepthTier.BIT_10_HDR, av1Hdr.bitDepthTier)
         assertEquals(listOf("HDR10"), av1Hdr.hdrFormats)
+    }
 
-        val vp912Bit = VideoCodecProfileFormatter.summarizeProfiles(
+    @Test
+    fun summarizeProfiles_mapsVp9AndDolbyVisionAccurately() {
+        val vp9Profile3Hdr = VideoCodecProfileFormatter.summarizeProfiles(
             VideoCodecProfileFormatter.MIME_VP9,
             listOf(CodecProfileLevel.VP9Profile3HDR to CodecProfileLevel.VP9Level51),
         )
-        assertEquals("Profile 3 HDR @ L5.1", vp912Bit.highestProfileLevel)
-        assertEquals(BitDepthTier.BIT_12_HDR, vp912Bit.bitDepthTier)
+        assertEquals("Profile 3 HDR @ L5.1", vp9Profile3Hdr.highestProfileLevel)
+        assertEquals(BitDepthTier.BIT_10_12_HDR, vp9Profile3Hdr.bitDepthTier)
+        assertEquals(listOf("HDR10", "HLG"), vp9Profile3Hdr.hdrFormats)
+
+        val vp9Profile2 = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_VP9,
+            listOf(CodecProfileLevel.VP9Profile2 to CodecProfileLevel.VP9Level5),
+        )
+        assertEquals(BitDepthTier.BIT_10_12, vp9Profile2.bitDepthTier)
 
         val dv = VideoCodecProfileFormatter.summarizeProfiles(
             VideoCodecProfileFormatter.MIME_DOLBY_VISION,
@@ -87,6 +97,19 @@ class VideoPlaybackSpecCollectorTest {
         assertEquals("Profile 8 @ UHD60", dv.highestProfileLevel)
         assertEquals(BitDepthTier.BIT_10_HDR, dv.bitDepthTier)
         assertEquals(listOf("Dolby Vision"), dv.hdrFormats)
+    }
+
+    @Test
+    fun summarizeProfiles_selectsMaxLevelOnlyFromChosenProfile() {
+        val summary = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_HEVC,
+            listOf(
+                CodecProfileLevel.HEVCProfileMain to CodecProfileLevel.HEVCMainTierLevel61,
+                CodecProfileLevel.HEVCProfileMain10HDR10 to CodecProfileLevel.HEVCMainTierLevel5,
+                CodecProfileLevel.HEVCProfileMain10HDR10 to CodecProfileLevel.HEVCMainTierLevel51,
+            ),
+        )
+        assertEquals("Main 10 HDR10 @ L5.1", summary.highestProfileLevel)
     }
 
     @Test
@@ -119,6 +142,7 @@ class VideoPlaybackSpecCollectorTest {
                 bestTier = VideoPerformanceTier.UHD_4K_30,
                 secure = true,
                 lowLatency = true,
+                requiresSpecialPlayback = true,
             ),
             decoder(
                 name = "OMX.qcom.video.decoder.hevc",
@@ -148,7 +172,8 @@ class VideoPlaybackSpecCollectorTest {
         val hevc = aggregated.getValue("video_codec_hevc")
         assertTrue(hevc.isSupported && hevc.isHardwareAccelerated && hevc.hasSoftwareFallback)
         assertEquals(VideoPerformanceTier.UHD_4K_60, hevc.bestTier)
-        assertTrue(hevc.supportsSecurePlayback && hevc.supportsTunneledPlayback && hevc.supportsLowLatency)
+        assertTrue(hevc.supportsSecurePlayback && hevc.supportsTunneledPlayback && hevc.hasSecureHwDecoder)
+        assertFalse(hevc.supportsLowLatency)
         assertEquals(16, hevc.maxInstances)
         assertEquals(listOf("c2.qti.hevc.decoder", "c2.qti.hevc.decoder.secure"), hevc.decoderNames)
 
@@ -195,6 +220,7 @@ class VideoPlaybackSpecCollectorTest {
 
         val endToEndHdr = VideoPlaybackSpecCollector.evaluateHdrReadiness(flagshipAggregated, listOf("HDR10", "HLG"))
         assertEquals(HdrPlaybackReadiness.END_TO_END, endToEndHdr.readiness)
+        assertEquals(listOf("HDR10", "HLG"), endToEndHdr.matchedHdrFormats)
         assertEquals(listOf("HEVC", "AV1"), endToEndHdr.hwHdrCodecNames)
 
         assertEquals(
@@ -216,6 +242,76 @@ class VideoPlaybackSpecCollectorTest {
         )
     }
 
+    @Test
+    fun evaluateHdrReadiness_intersectsFormatsAndDoesNotTreatAvc10BitAsHdr() {
+        val hevcHdr10Only = VideoPlaybackSpecCollector.aggregateAllCodecs(
+            listOf(
+                decoder(
+                    name = "c2.vendor.hevc",
+                    mimeType = VideoCodecProfileFormatter.MIME_HEVC,
+                    isHw = true,
+                    profiles = listOf(CodecProfileLevel.HEVCProfileMain10HDR10 to CodecProfileLevel.HEVCMainTierLevel51),
+                ),
+            ),
+        )
+        val dvDisplayOnly = VideoPlaybackSpecCollector.evaluateHdrReadiness(hevcHdr10Only, listOf("Dolby Vision"))
+        assertEquals(HdrPlaybackReadiness.FORMAT_MISMATCH, dvDisplayOnly.readiness)
+        assertTrue(dvDisplayOnly.matchedHdrFormats.isEmpty())
+
+        val partialOverlap = VideoPlaybackSpecCollector.evaluateHdrReadiness(
+            hevcHdr10Only,
+            listOf("HDR10", "HLG", "Dolby Vision"),
+        )
+        assertEquals(HdrPlaybackReadiness.END_TO_END, partialOverlap.readiness)
+        assertEquals(listOf("HDR10", "HLG"), partialOverlap.matchedHdrFormats)
+
+        val avc10BitOnly = VideoPlaybackSpecCollector.aggregateAllCodecs(
+            listOf(
+                decoder(
+                    name = "c2.vendor.avc",
+                    mimeType = VideoCodecProfileFormatter.MIME_AVC,
+                    isHw = true,
+                    profiles = listOf(CodecProfileLevel.AVCProfileHigh10 to CodecProfileLevel.AVCLevel5),
+                ),
+            ),
+        )
+        val avcHdrResult = VideoPlaybackSpecCollector.evaluateHdrReadiness(avc10BitOnly, listOf("HDR10", "HLG"))
+        assertEquals(HdrPlaybackReadiness.DISPLAY_ONLY_NO_HW_DECODER, avcHdrResult.readiness)
+        assertTrue(avcHdrResult.hwHdrCodecNames.isEmpty())
+    }
+
+    @Test
+    fun aggregateAllCodecs_keepsSpecialOnlyDecodersOutOfRegularRecommendations() {
+        val aggregated = VideoPlaybackSpecCollector.aggregateAllCodecs(
+            listOf(
+                decoder(
+                    name = "c2.vendor.hevc.secure",
+                    mimeType = VideoCodecProfileFormatter.MIME_HEVC,
+                    isHw = true,
+                    secure = true,
+                    requiresSpecialPlayback = true,
+                    bestTier = VideoPerformanceTier.UHD_4K_60,
+                ),
+            ),
+        )
+        val hevc = aggregated.first { it.specId == "video_codec_hevc" }
+        assertFalse(hevc.isSupported)
+        assertFalse(hevc.isHardwareAccelerated)
+        assertTrue(hevc.hasSecureHwDecoder)
+        assertTrue(VideoPlaybackSpecCollector.evaluateEncodeTarget(aggregated).topCodecLabels.isEmpty())
+    }
+
+    @Test
+    fun selectBestPerformanceTier_validatesDimensionsBeforeAcceptingPerformancePoint() {
+        val selected = VideoPlaybackSpecCollector.selectBestPerformanceTier(
+            hasPerformancePoints = true,
+            isSizeSupported = { width, height -> width <= 1920 && height <= 1080 },
+            coversPerformancePoint = { tier -> tier.ordinal >= VideoPerformanceTier.UHD_4K_60.ordinal },
+            areSizeAndRateSupported = { _, _, _ -> false },
+        )
+        assertEquals(VideoPerformanceTier.FHD_1080P_120, selected)
+    }
+
     @Suppress("LongParameterList")
     private fun decoder(
         name: String,
@@ -231,6 +327,7 @@ class VideoPlaybackSpecCollectorTest {
         secure: Boolean = false,
         tunneled: Boolean = false,
         lowLatency: Boolean = false,
+        requiresSpecialPlayback: Boolean = false,
         maxInstances: Int? = null,
     ) = RawVideoDecoderInfo(
         name = name,
@@ -247,6 +344,7 @@ class VideoPlaybackSpecCollectorTest {
         supportsSecurePlayback = secure,
         supportsTunneledPlayback = tunneled,
         supportsLowLatency = lowLatency,
+        requiresSpecialPlayback = requiresSpecialPlayback,
         maxInstances = maxInstances,
     )
 

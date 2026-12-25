@@ -1065,9 +1065,7 @@ object InfoUtil {
     @Suppress("DEPRECATION")
     private fun getSupportedHdrNames(display: Display): List<String>? {
         val supportedTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            display.mode.supportedHdrTypes.takeIf { it.isNotEmpty() }
-                ?: display.hdrCapabilities?.supportedHdrTypes
-                ?: return null
+            display.mode.supportedHdrTypes
         } else {
             display.hdrCapabilities?.supportedHdrTypes ?: return null
         }
