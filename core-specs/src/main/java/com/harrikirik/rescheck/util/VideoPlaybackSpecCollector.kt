@@ -347,15 +347,17 @@ object VideoPlaybackSpecCollector {
         val coreHw = codecs.filter { it.specId in CORE_ENCODE_CODEC_IDS && it.isHardwareAccelerated }
         if (coreHw.isEmpty()) return EncodeTargetSummary(emptyList(), null)
         val preferredOrder = listOf("video_codec_av1", "video_codec_hevc", "video_codec_avc", "video_codec_vp9")
-        val orderedHw = preferredOrder.mapNotNull { id -> coreHw.firstOrNull { it.specId == id } }
-        val topCodecs = orderedHw.take(MAX_RECOMMENDED_CODECS).map { codec ->
+        val selected = preferredOrder
+            .mapNotNull { id -> coreHw.firstOrNull { it.specId == id } }
+            .take(MAX_RECOMMENDED_CODECS)
+        val topCodecs = selected.map { codec ->
             if (codec.specId == "video_codec_hevc" && codec.profileSummary.bitDepthTier.rank >= BitDepthTier.BIT_10.rank) {
                 "${codec.shortName} 10-bit"
             } else {
                 codec.shortName
             }
         }
-        val bestTier = orderedHw.mapNotNull { it.bestTier }.minByOrNull { it.ordinal }
+        val bestTier = selected.mapNotNull { it.bestTier }.minByOrNull { it.ordinal }
         return EncodeTargetSummary(topCodecLabels = topCodecs, bestTier = bestTier)
     }
 

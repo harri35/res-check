@@ -330,7 +330,9 @@ object VideoCodecProfileFormatter {
     private fun detectHevcBitDepth(profiles: Set<Int>, hdrFormats: List<String>): BitDepthTier = when {
         hdrFormats.isNotEmpty() -> BitDepthTier.BIT_10_HDR
         CodecProfileLevel.HEVCProfileMain10 in profiles -> BitDepthTier.BIT_10
-        CodecProfileLevel.HEVCProfileMain in profiles -> BitDepthTier.BIT_8
+        CodecProfileLevel.HEVCProfileMain in profiles ||
+            CodecProfileLevel.HEVCProfileMainStill in profiles ||
+            CodecProfileLevel.HEVCProfileMain444 in profiles -> BitDepthTier.BIT_8
         else -> BitDepthTier.UNKNOWN
     }
 

@@ -110,6 +110,18 @@ class VideoPlaybackSpecCollectorTest {
             ),
         )
         assertEquals("Main 10 HDR10 @ L5.1", summary.highestProfileLevel)
+
+        val hevcMainStill = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_HEVC,
+            listOf(CodecProfileLevel.HEVCProfileMainStill to CodecProfileLevel.HEVCMainTierLevel4),
+        )
+        assertEquals(BitDepthTier.BIT_8, hevcMainStill.bitDepthTier)
+
+        val hevcMain444 = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_HEVC,
+            listOf(CodecProfileLevel.HEVCProfileMain444 to CodecProfileLevel.HEVCMainTierLevel5),
+        )
+        assertEquals(BitDepthTier.BIT_8, hevcMain444.bitDepthTier)
     }
 
     @Test
@@ -310,6 +322,22 @@ class VideoPlaybackSpecCollectorTest {
             areSizeAndRateSupported = { _, _, _ -> false },
         )
         assertEquals(VideoPerformanceTier.FHD_1080P_120, selected)
+    }
+
+    @Test
+    fun evaluateEncodeTarget_computesTierOnlyFromDisplayedCodecs() {
+        val aggregated = VideoPlaybackSpecCollector.aggregateAllCodecs(
+            listOf(
+                decoder("c2.v.av1", VideoCodecProfileFormatter.MIME_AV1, isHw = true, bestTier = VideoPerformanceTier.FHD_1080P_30),
+                decoder("c2.v.hevc", VideoCodecProfileFormatter.MIME_HEVC, isHw = true, bestTier = VideoPerformanceTier.FHD_1080P_30),
+                decoder("c2.v.avc", VideoCodecProfileFormatter.MIME_AVC, isHw = true, bestTier = VideoPerformanceTier.FHD_1080P_30),
+                decoder("c2.v.vp9", VideoCodecProfileFormatter.MIME_VP9, isHw = true, bestTier = VideoPerformanceTier.UHD_4K_60),
+            ),
+        )
+
+        val plan = VideoPlaybackSpecCollector.evaluateEncodeTarget(aggregated)
+        assertEquals(listOf("AV1", "HEVC", "H.264"), plan.topCodecLabels)
+        assertEquals(VideoPerformanceTier.FHD_1080P_30, plan.bestTier)
     }
 
     @Suppress("LongParameterList")

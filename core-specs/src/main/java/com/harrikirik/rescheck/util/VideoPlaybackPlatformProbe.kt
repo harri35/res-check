@@ -87,14 +87,17 @@ internal object VideoPlaybackPlatformProbe {
         val supportsTunneled = requiresTunneled ||
             isFeatureSupported(capabilities, CodecCapabilities.FEATURE_TunneledPlayback)
 
+        val maxWidth = videoCaps?.supportedWidths?.upper
+        val maxHeight = resolveMaxHeightForWidth(videoCaps, maxWidth)
+
         return RawVideoDecoderInfo(
             name = codecInfo.name,
             canonicalName = canonical,
             mimeType = mimeType,
             isHardwareAccelerated = isHw,
             isSoftwareOnly = isSw,
-            maxWidth = videoCaps?.supportedWidths?.upper,
-            maxHeight = videoCaps?.supportedHeights?.upper,
+            maxWidth = maxWidth,
+            maxHeight = maxHeight,
             maxBitrateBps = videoCaps?.bitrateRange?.upper,
             bestTier = bestTier,
             profileLevels = profileLevels,
@@ -104,6 +107,17 @@ internal object VideoPlaybackPlatformProbe {
             requiresSpecialPlayback = requiresSecure || requiresTunneled,
             maxInstances = runCatching { capabilities.maxSupportedInstances }.getOrNull(),
         )
+    }
+
+    private fun resolveMaxHeightForWidth(
+        videoCaps: MediaCodecInfo.VideoCapabilities?,
+        width: Int?,
+    ): Int? {
+        if (videoCaps == null) return null
+        if (width != null) {
+            runCatching { videoCaps.getSupportedHeightsFor(width).upper }.getOrNull()?.let { return it }
+        }
+        return videoCaps.supportedHeights?.upper
     }
 
     private fun isFeatureRequired(capabilities: CodecCapabilities, feature: String): Boolean =
