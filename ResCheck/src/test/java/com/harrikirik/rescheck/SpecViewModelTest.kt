@@ -63,6 +63,50 @@ class SpecViewModelTest {
 
         val pairMatch = SpecViewModel.filterEntries(entries, SpecCategoryType.ALL, "Screen density: 420 dpi (420DPI)")
         assertEquals(listOf("c"), pairMatch.map { it.id })
+
+        val videoEntry = SpecEntry(
+            id = "video_codec_hevc",
+            categoryType = SpecCategoryType.HARDWARE,
+            sectionTitle = "Video playback",
+            key = "H.265 (HEVC)",
+            value = "Hardware · 4K 60fps",
+            description = "HEVC decoder",
+            apiReference = "MediaCodecInfo (video/hevc) · c2.qti.hevc.decoder",
+            chipValues = listOf("4K 60fps", "Tunneled"),
+        )
+        val chipMatch = SpecViewModel.filterEntries(entries + videoEntry, SpecCategoryType.HARDWARE, "Tunneled")
+        assertEquals(listOf("video_codec_hevc"), chipMatch.map { it.id })
+
+        val decoderNameMatch = SpecViewModel.filterEntries(entries + videoEntry, SpecCategoryType.ALL, "c2.qti.hevc")
+        assertEquals(listOf("video_codec_hevc"), decoderNameMatch.map { it.id })
+    }
+
+    @Test
+    fun mergeVideoEntries_insertsBeforeXrAndReplacesPreviousVideoEntries() {
+        val base = listOf(
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+            SpecEntry("xr_platform_apis", SpecCategoryType.HARDWARE, "XR", "XR APIs", "Spatial", ""),
+        )
+        val initialVideo = listOf(
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "HEVC", ""),
+            SpecEntry("video_codec_av1", SpecCategoryType.HARDWARE, "Video playback", "AV1", "SW", ""),
+        )
+        val refreshedVideo = listOf(
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "AV1 / HEVC", ""),
+            SpecEntry("video_widevine_drm", SpecCategoryType.HARDWARE, "Video playback", "Widevine", "L1", ""),
+        )
+
+        val merged = SpecViewModel.mergeVideoEntries(base, initialVideo)
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "video_codec_av1", "xr_platform_apis"),
+            merged.map { it.id },
+        )
+
+        val replaced = SpecViewModel.mergeVideoEntries(merged, refreshedVideo)
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "video_widevine_drm", "xr_platform_apis"),
+            replaced.map { it.id },
+        )
     }
 
     @Test

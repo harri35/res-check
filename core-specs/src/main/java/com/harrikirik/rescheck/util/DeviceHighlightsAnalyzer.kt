@@ -10,6 +10,7 @@ import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.VideoCodecDetail
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import kotlin.math.roundToInt
@@ -45,6 +46,8 @@ object DeviceHighlightsAnalyzer {
     private const val MULTI_MODE_MIN_COUNT = 2
     private const val WEAR_RICH_SENSOR_MIN_COUNT = 3
     private const val WEAR_SENSOR_PREVIEW_COUNT = 3
+    private const val MIN_HW_VIDEO_CODECS_HIGHLIGHT = 2
+    private const val MAX_HIGHLIGHT_CODEC_NAMES = 2
     private const val OPENGL_3 = 3.0f
     private val FIRST_NUMBER_REGEX = Regex("""\d+(?:\.\d+)?""")
 
@@ -395,8 +398,76 @@ object DeviceHighlightsAnalyzer {
         formatRamLabel: (Long) -> String,
         out: MutableList<HighlightSpec>,
     ) {
+        if (!isWatchDevice) {
+            addVideoPlaybackHighlight(byId, out)
+        }
         addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
         addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, out)
+    }
+
+    private fun addVideoPlaybackHighlight(
+        byId: Map<String, SpecEntry>,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val highlight = resolveVideoPlaybackHighlight(byId)
+        if (highlight != null) {
+            out.add(highlight)
+        }
+    }
+
+    private fun resolveVideoPlaybackHighlight(byId: Map<String, SpecEntry>): HighlightSpec? {
+        val av1Detail = byId["video_codec_av1"]?.videoCodecDetail
+        val hwDetails = listOfNotNull(
+            av1Detail,
+            byId["video_codec_hevc"]?.videoCodecDetail,
+            byId["video_codec_vp9"]?.videoCodecDetail,
+            byId["video_codec_avc"]?.videoCodecDetail,
+        ).filter { it.isHardwareAccelerated }
+        if (hwDetails.isEmpty()) return null
+
+        val av1Res = av1Detail?.takeIf { it.isHardwareAccelerated }?.maxResolutionFps
+        val hasWidevineL1 = byId["video_widevine_drm"]?.value?.contains("L1", ignoreCase = true) == true
+        val fourKCodecs = hwDetails.filter { is4kOrHigherLabel(it.maxResolutionFps) }
+        val topRes = hwDetails.firstNotNullOfOrNull { it.maxResolutionFps }
+
+        return when {
+            av1Res != null && is4kOrHigherLabel(av1Res) -> HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_av1_4k_title,
+                subtitleRes = R.string.highlight_video_av1_4k_sub,
+                subtitleArgs = listOf(av1Res),
+            )
+            fourKCodecs.isNotEmpty() && hasWidevineL1 -> HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_4k_drm_title,
+                subtitleRes = R.string.highlight_video_4k_drm_sub,
+                subtitleArgs = listOf(formatHighlightCodecSummary(fourKCodecs)),
+            )
+            hwDetails.size >= MIN_HW_VIDEO_CODECS_HIGHLIGHT && topRes != null -> HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_hw_codecs_title,
+                titleArgs = listOf(formatHighlightCodecSummary(hwDetails)),
+                subtitleRes = R.string.highlight_video_hw_codecs_sub,
+                subtitleArgs = listOf(topRes),
+            )
+            else -> null
+        }
+    }
+
+    private fun formatHighlightCodecSummary(details: List<VideoCodecDetail>): String =
+        details.take(MAX_HIGHLIGHT_CODEC_NAMES).joinToString(" / ") { shortCodecLabel(it.mimeType, it.codecTitle) }
+
+    private fun is4kOrHigherLabel(label: String?): Boolean {
+        if (label.isNullOrBlank()) return false
+        return label.contains("4K", ignoreCase = true) || label.contains("8K", ignoreCase = true)
+    }
+
+    private fun shortCodecLabel(mimeType: String, fallback: String): String = when (mimeType) {
+        VideoCodecProfileFormatter.MIME_AV1 -> "AV1"
+        VideoCodecProfileFormatter.MIME_HEVC -> "HEVC"
+        VideoCodecProfileFormatter.MIME_VP9 -> "VP9"
+        VideoCodecProfileFormatter.MIME_AVC -> "H.264"
+        else -> fallback
     }
 
     private fun addMemoryAndArchitectureHighlights(

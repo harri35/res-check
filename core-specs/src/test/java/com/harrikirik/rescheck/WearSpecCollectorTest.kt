@@ -92,6 +92,23 @@ class WearSpecCollectorTest {
     }
 
     @Test
+    fun filterForWear_excludesFoldableWindowClassAndVideoPlaybackEntries() {
+        val entries = listOf(
+            SpecEntry("screen_foldable_posture", SpecCategoryType.SCREEN, "Screen", "Foldable", "Flat", ""),
+            SpecEntry("screen_window_size_class", SpecCategoryType.SCREEN, "Screen", "Class", "Compact", ""),
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "HEVC", ""),
+            SpecEntry("video_codec_hevc", SpecCategoryType.HARDWARE, "Video playback", "H.265 (HEVC)", "Hardware", ""),
+            SpecEntry("video_widevine_drm", SpecCategoryType.HARDWARE, "Video playback", "Widevine DRM", "L1", ""),
+            SpecEntry("hw_total_ram", SpecCategoryType.HARDWARE, "Memory", "RAM", "2.0 GB", ""),
+            SpecEntry("wear_screen_shape", SpecCategoryType.SCREEN, "Screen", "Shape", "Round", ""),
+        )
+
+        val filteredIds = WearSpecCollector.filterForWear(entries).map { it.id }
+
+        assertEquals(listOf("hw_total_ram", "wear_screen_shape"), filteredIds)
+    }
+
+    @Test
     fun watchReportContract_definesConsistentDeepLinkAndPayload() {
         assertEquals("rescheck://watch-report", WatchReportContract.DEEP_LINK_URI)
         assertEquals(

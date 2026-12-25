@@ -7,9 +7,11 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.LiveXrSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.model.XrSpatialCapability
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.DeviceIdentity
+import com.harrikirik.rescheck.util.VideoCodecProfileFormatter
 import com.harrikirik.rescheck.util.XrSpecCollector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -243,6 +245,72 @@ class DeviceHighlightsAnalyzerTest {
 
         assertTrue(eightGbResult.specs.any { it.category == HighlightCategory.SYSTEM_RAM })
         assertTrue(sixGbResult.specs.none { it.category == HighlightCategory.SYSTEM_RAM })
+    }
+
+    @Test
+    fun resolveHighlights_streamingTvBoxGetsHardwareVideoPlaybackHighlight() {
+        val av1Entry = entry("video_codec_av1", "Hardware · 4K 60fps · 10-bit HDR").copy(
+            videoCodecDetail = VideoCodecDetail(
+                codecTitle = "AV1",
+                mimeType = VideoCodecProfileFormatter.MIME_AV1,
+                isSupported = true,
+                isHardwareAccelerated = true,
+                maxResolutionFps = "4K 60fps",
+            ),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Google TV Streamer"),
+                entry("display_0_refresh_rate", "60.00 Hz"),
+                entry("screen_touch_type", "No touch"),
+                av1Entry,
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 960, windowHeightDp = 540),
+            identity = DeviceIdentity(
+                deviceCodename = "kirkwood",
+                model = "Google TV Streamer",
+                manufacturer = "Google",
+                sdkInt = 34,
+            ),
+        )
+
+        val videoHighlight = result.specs.firstOrNull { it.category == HighlightCategory.VIDEO_PLAYBACK }
+        assertTrue(videoHighlight != null)
+        assertEquals(R.string.highlight_video_av1_4k_title, videoHighlight?.titleRes)
+        assertEquals(listOf("4K 60fps"), videoHighlight?.subtitleArgs)
+    }
+
+    @Test
+    fun resolveHighlights_4kHevcWithWidevineL1Gets4kDrmHighlight() {
+        val hevcEntry = entry("video_codec_hevc", "Hardware · 4K 60fps · 10-bit HDR").copy(
+            videoCodecDetail = VideoCodecDetail(
+                codecTitle = "H.265 (HEVC)",
+                mimeType = VideoCodecProfileFormatter.MIME_HEVC,
+                isSupported = true,
+                isHardwareAccelerated = true,
+                maxResolutionFps = "4K 60fps",
+            ),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "NVIDIA SHIELD TV"),
+                entry("display_0_refresh_rate", "60.00 Hz"),
+                hevcEntry,
+                entry("video_widevine_drm", "L1 (Hardware) · HDCP 2.2"),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 960, windowHeightDp = 540),
+            identity = DeviceIdentity(
+                deviceCodename = "mdarcy",
+                model = "SHIELD Android TV",
+                manufacturer = "NVIDIA",
+                sdkInt = 30,
+            ),
+        )
+
+        val videoHighlight = result.specs.firstOrNull { it.category == HighlightCategory.VIDEO_PLAYBACK }
+        assertTrue(videoHighlight != null)
+        assertEquals(R.string.highlight_video_4k_drm_title, videoHighlight?.titleRes)
+        assertEquals(listOf("HEVC"), videoHighlight?.subtitleArgs)
     }
 
     @Test

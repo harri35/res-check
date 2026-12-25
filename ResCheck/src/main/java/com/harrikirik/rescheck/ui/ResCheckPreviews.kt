@@ -13,6 +13,7 @@ import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
@@ -25,7 +26,7 @@ import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 annotation class FormFactorPreviews
 
 internal fun samplePreviewState(themeMode: ThemeMode = ThemeMode.DARK): SpecUiState {
-    val entries = previewDeviceEntries() + previewDisplayScreenEntries()
+    val entries = previewDeviceEntries() + previewVideoPlaybackEntries() + previewDisplayScreenEntries()
     return SpecUiState(
         allEntries = entries,
         filteredEntries = entries,
@@ -96,6 +97,64 @@ private fun previewDeviceEntries(): List<SpecEntry> = listOf(
         value = "Vulkan 1.3.0 (Level 1)",
         description = "Highest Vulkan low-overhead 3D graphics API version and hardware feature level.",
         apiReference = "PackageManager.FEATURE_VULKAN_HARDWARE_VERSION / LEVEL",
+    ),
+)
+
+@Suppress("MagicNumber")
+private fun previewVideoPlaybackEntries(): List<SpecEntry> = listOf(
+    SpecEntry(
+        id = "video_recommended_encode",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = "Video playback",
+        key = "Recommended encode target",
+        value = "AV1 / HEVC 10-bit / H.264 · up to 4K 60fps",
+        description = "Summary of the best hardware-accelerated video codecs and max resolution/frame rate.",
+        apiReference = "MediaCodecList(REGULAR_CODECS) · MediaCodecInfo.isHardwareAccelerated()",
+        developerTip = "Prefer 4:2:0 chroma subsampling for reliable hardware playback in Android apps.",
+        visualKind = SpecVisualKind.CHIP_LIST,
+        chipValues = listOf("H.264 HW", "HEVC HW", "VP9 HW", "AV1 HW", "4K 60fps", "Widevine L1"),
+        relatedIds = listOf("video_codec_hevc", "video_widevine_drm"),
+    ),
+    SpecEntry(
+        id = "video_codec_hevc",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = "Video playback",
+        key = "H.265 (HEVC)",
+        value = "Hardware · 4K 60fps · 10-bit HDR",
+        description = "H.265 / HEVC video decoder support via Android MediaCodec.",
+        apiReference = "MediaCodecInfo (video/hevc) · c2.exynos.hevc.decoder",
+        developerTip = "HEVC Main (8-bit) and Main 10 (10-bit HDR) deliver smaller files than H.264 for 4K video.",
+        visualKind = SpecVisualKind.VIDEO_CODEC,
+        chipValues = listOf("4K 60fps", "10-bit HDR", "Main 10 HDR10+ @ L5.1", "Max 120 Mbps", "Secure (DRM)"),
+        videoCodecDetail = VideoCodecDetail(
+            codecTitle = "H.265 (HEVC)",
+            mimeType = "video/hevc",
+            isSupported = true,
+            isHardwareAccelerated = true,
+            hasSoftwareFallback = true,
+            maxResolutionFps = "4K 60fps",
+            bitDepthLabel = "10-bit HDR",
+            hdrFormats = listOf("HDR10", "HDR10+"),
+            maxProfileLevel = "Main 10 HDR10+ @ L5.1",
+            maxBitrateLabel = "Max 120 Mbps",
+            features = listOf("Secure (DRM)", "Tunneled", "Low latency", "Up to 16 instances"),
+            decoderNames = listOf("c2.exynos.hevc.decoder", "c2.exynos.hevc.decoder.secure"),
+            maxInstances = 16,
+        ),
+        relatedIds = listOf("video_recommended_encode", "video_widevine_drm"),
+    ),
+    SpecEntry(
+        id = "video_widevine_drm",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = "Video playback",
+        key = "Widevine DRM",
+        value = "L1 (Hardware) · HDCP 2.3",
+        description = "Widevine DRM security level and HDCP capability reported by Android MediaDrm.",
+        apiReference = "MediaDrm(WIDEVINE_UUID).getPropertyString(\"securityLevel\" / \"maxHdcpLevel\")",
+        developerTip = "Widevine L1 uses hardware TEE for protected HD and 4K streaming.",
+        visualKind = SpecVisualKind.CHIP_LIST,
+        chipValues = listOf("L1 (Hardware)", "CDM 17.0.0", "Max HDCP 2.3", "Secure HW decoders"),
+        relatedIds = listOf("video_recommended_encode", "video_codec_hevc"),
     ),
 )
 
@@ -274,5 +333,60 @@ fun TvSpecScreenPreview() {
     TvSpecContent(
         uiState = state,
         onCategorySelected = {},
+    )
+}
+
+@Preview(name = "Video Codec Detail Dark", device = Devices.PHONE, showBackground = true)
+@Composable
+fun VideoCodecDetailPreview() {
+    val state = samplePreviewState(ThemeMode.DARK)
+    val hevcEntry = state.allEntries.first { it.id == "video_codec_hevc" }
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        SpecDetailPane(
+            entry = hevcEntry,
+            relatedEntries = listOf(
+                state.allEntries.first { it.id == "video_recommended_encode" },
+                state.allEntries.first { it.id == "video_widevine_drm" },
+            ),
+            snapshot = state.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyText = {},
+            onShareText = {},
+            onSelectRelated = {},
+        )
+    }
+}
+
+@Preview(name = "Video Codec Detail Light", device = Devices.PHONE, showBackground = true)
+@Composable
+fun VideoCodecDetailLightPreview() {
+    val state = samplePreviewState(ThemeMode.LIGHT)
+    val hevcEntry = state.allEntries.first { it.id == "video_codec_hevc" }
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        SpecDetailPane(
+            entry = hevcEntry,
+            relatedEntries = listOf(
+                state.allEntries.first { it.id == "video_recommended_encode" },
+                state.allEntries.first { it.id == "video_widevine_drm" },
+            ),
+            snapshot = state.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyText = {},
+            onShareText = {},
+            onSelectRelated = {},
+        )
+    }
+}
+
+@Preview(name = "TV Video Codec", device = Devices.TV_1080p, showBackground = true)
+@Composable
+fun TvVideoCodecPreview() {
+    val state = samplePreviewState(ThemeMode.DARK)
+    TvSpecContent(
+        uiState = state,
+        onCategorySelected = {},
+        initialFocusedSpecId = "video_codec_hevc",
     )
 }

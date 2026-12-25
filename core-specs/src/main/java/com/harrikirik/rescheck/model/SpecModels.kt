@@ -18,6 +18,7 @@ enum class SpecVisualKind {
     WINDOW_SIZE_CLASS,
     FONT_SCALE,
     CHIP_LIST,
+    VIDEO_CODEC,
 }
 
 enum class SpecLayoutMode {
@@ -74,6 +75,23 @@ data class LiveEnvironmentSnapshot(
 )
 
 @Immutable
+data class VideoCodecDetail(
+    val codecTitle: String,
+    val mimeType: String,
+    val isSupported: Boolean,
+    val isHardwareAccelerated: Boolean,
+    val hasSoftwareFallback: Boolean = false,
+    val maxResolutionFps: String? = null,
+    val bitDepthLabel: String? = null,
+    val hdrFormats: List<String> = emptyList(),
+    val maxProfileLevel: String? = null,
+    val maxBitrateLabel: String? = null,
+    val features: List<String> = emptyList(),
+    val decoderNames: List<String> = emptyList(),
+    val maxInstances: Int? = null,
+)
+
+@Immutable
 data class SpecEntry(
     val id: String,
     val categoryType: SpecCategoryType,
@@ -89,6 +107,7 @@ data class SpecEntry(
     val fontScale: Float? = null,
     val totalRamBytes: Long? = null,
     val chipValues: List<String> = emptyList(),
+    val videoCodecDetail: VideoCodecDetail? = null,
     val relatedIds: List<String> = emptyList(),
 ) {
     fun toPrintablePair(): String = "$key: $value"
@@ -113,6 +132,7 @@ enum class HighlightCategory {
     WEAR_DEVICE,
     REFRESH_RATE,
     HDR_COLOR,
+    VIDEO_PLAYBACK,
     DISPLAY_CLARITY,
     FORM_FACTOR,
     SYSTEM_RAM,
