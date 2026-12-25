@@ -30,8 +30,10 @@ object WearSpecCollector {
         "screen_window_size_class",
     )
 
+    private const val VIDEO_SPEC_ID_PREFIX = "video_"
+
     fun filterForWear(entries: List<SpecEntry>): List<SpecEntry> =
-        entries.filterNot { it.id in WEAR_EXCLUDED_SPEC_IDS }
+        entries.filterNot { it.id in WEAR_EXCLUDED_SPEC_IDS || it.id.startsWith(VIDEO_SPEC_ID_PREFIX) }
 
     data class WearCapabilities(
         val isRound: Boolean,

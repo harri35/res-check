@@ -73,4 +73,37 @@ class SpecExportFormatterTest {
         val json = SpecExportFormatter.toJson(controlEntry)
         assertTrue(json.contains("\"value\": \"a\\bb\\fc\\u0001d\""))
     }
+
+    @Test
+    fun exportFormats_includeVideoPlaybackSectionCleanly() {
+        val videoEntries = entries + listOf(
+            SpecEntry(
+                id = "video_codec_hevc",
+                categoryType = SpecCategoryType.HARDWARE,
+                sectionTitle = "Video playback",
+                key = "H.265 (HEVC)",
+                value = "Hardware · 4K 60fps · 10-bit HDR",
+                description = "HEVC decoder support",
+                apiReference = "MediaCodecInfo (video/hevc) · c2.qti.hevc.decoder",
+            ),
+            SpecEntry(
+                id = "video_widevine_drm",
+                categoryType = SpecCategoryType.HARDWARE,
+                sectionTitle = "Video playback",
+                key = "Widevine DRM",
+                value = "L1 (Hardware) · HDCP 2.3",
+                description = "Widevine DRM security level",
+            ),
+        )
+
+        val plain = SpecExportFormatter.toPlainText(videoEntries)
+        val md = SpecExportFormatter.toMarkdown(videoEntries)
+        val json = SpecExportFormatter.toJson(videoEntries)
+
+        assertTrue(plain.contains("Video playback\nH.265 (HEVC): Hardware · 4K 60fps · 10-bit HDR"))
+        assertTrue(md.contains("## Video playback"))
+        assertTrue(md.contains("- **Widevine DRM**: `L1 (Hardware) · HDCP 2.3`"))
+        assertTrue(json.contains("\"id\": \"video_codec_hevc\""))
+        assertTrue(json.contains("\"section\": \"Video playback\""))
+    }
 }

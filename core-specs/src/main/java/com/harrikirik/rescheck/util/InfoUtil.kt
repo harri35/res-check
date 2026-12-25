@@ -108,6 +108,7 @@ object InfoUtil {
     fun getSpecEntries(
         context: Context,
         snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
+        videoPlaybackSnapshot: VideoPlaybackSpecCollector.VideoPlaybackSnapshot? = VideoPlaybackSpecCollector.cachedSnapshot(),
     ): List<SpecEntry> {
         val entries = ArrayList<SpecEntry>()
         collectSafely("getGeneralDeviceInfo") { entries.addAll(getGeneralDeviceInfo(context)) }
@@ -119,6 +120,16 @@ object InfoUtil {
             entries.addAll(getStorageInfo(context))
             entries.addAll(getAbiInfo(context))
             entries.addAll(getGraphicsInfo(context))
+            if (!WearSpecCollector.isWatchDevice(context) && videoPlaybackSnapshot != null) {
+                val displayHdrTypes = entries.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
+                entries.addAll(
+                    VideoPlaybackSpecCollector.buildEntries(
+                        context = context,
+                        snapshot = videoPlaybackSnapshot,
+                        displayHdrTypes = displayHdrTypes,
+                    ),
+                )
+            }
             entries.addAll(XrSpecCollector.collect(context, snapshot.xrSnapshot))
         }
         collectSafely("getWearInfo") { entries.addAll(WearSpecCollector.collect(context, snapshot)) }
@@ -600,7 +611,7 @@ object InfoUtil {
                     apiRef = "Display.getHdrCapabilities()",
                     visualKind = if (hdrTypes.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
                     chipValues = hdrTypes,
-                    related = listOf("${prefix}wide_color_gamut"),
+                    related = listOf("${prefix}wide_color_gamut", "video_hdr_playback"),
                 ),
             )
         }
@@ -1051,10 +1062,13 @@ object InfoUtil {
         return if (!serial.isNullOrBlank() && serial != "unknown") serial else null
     }
 
+    @Suppress("DEPRECATION")
     private fun getSupportedHdrNames(display: Display): List<String>? {
-        val hdr = display.hdrCapabilities ?: return null
-        @Suppress("DEPRECATION")
-        val supportedTypes = hdr.supportedHdrTypes
+        val supportedTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            display.mode.supportedHdrTypes
+        } else {
+            display.hdrCapabilities?.supportedHdrTypes ?: return null
+        }
         return buildList {
             for (hdrType in supportedTypes) {
                 when (hdrType) {

@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +30,9 @@ import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
+import com.harrikirik.rescheck.model.VideoCodecDetail
+import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
 import com.harrikirik.rescheck.util.InfoUtil
 import java.util.Locale
 
@@ -70,6 +75,9 @@ fun SpecVisualizerSection(
         }
         SpecVisualKind.CHIP_LIST -> if (entry.chipValues.isNotEmpty()) {
             ChipValueFlowRow(values = entry.chipValues, modifier = modifier)
+        }
+        SpecVisualKind.VIDEO_CODEC -> entry.videoCodecDetail?.let { detail ->
+            VideoCodecVisualizer(detail = detail, modifier = modifier)
         }
         SpecVisualKind.NONE -> Unit
     }
@@ -263,6 +271,131 @@ fun ChipValueFlowRow(
         }
     }
 }
+
+@Composable
+fun VideoCodecVisualizer(
+    detail: VideoCodecDetail,
+    modifier: Modifier = Modifier,
+) {
+    val metricChips = buildVideoCodecMetricChips(detail)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        VideoCodecStatusRow(
+            isHardwareAccelerated = detail.isHardwareAccelerated,
+            hasSoftwareFallback = detail.hasSoftwareFallback,
+        )
+        if (metricChips.isNotEmpty()) {
+            ChipValueFlowRow(values = metricChips)
+        }
+        if (detail.decoderNames.isNotEmpty()) {
+            VideoCodecDecodersBox(decoderNames = detail.decoderNames)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VideoCodecStatusRow(
+    isHardwareAccelerated: Boolean,
+    hasSoftwareFallback: Boolean,
+) {
+    val badgeContainer = if (isHardwareAccelerated) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.tertiaryContainer
+    }
+    val badgeContent = if (isHardwareAccelerated) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    }
+    val badgeIcon = if (isHardwareAccelerated) ResCheckIcons.Bolt else ResCheckIcons.Info
+    val badgeLabel = stringResource(
+        if (isHardwareAccelerated) R.string.video_accel_hw_badge else R.string.video_accel_software,
+    )
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(
+            color = badgeContainer,
+            contentColor = badgeContent,
+            shape = RoundedCornerShape(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = badgeIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = badgeLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        if (hasSoftwareFallback) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.video_accel_sw_fallback),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoCodecDecodersBox(decoderNames: List<String>) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.video_detail_decoders_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = decoderNames.joinToString("\n"),
+                style = ApiCodeTextStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+private fun buildVideoCodecMetricChips(detail: VideoCodecDetail): List<String> = buildList {
+    detail.maxResolutionFps?.let { add(it) }
+    val bitDepth = detail.bitDepthLabel
+    bitDepth?.let { add(it) }
+    detail.hdrFormats.forEach { hdr ->
+        if (bitDepth == null || !bitDepth.contains(hdr, ignoreCase = true)) {
+            add(hdr)
+        }
+    }
+    detail.maxProfileLevel?.let { add(it) }
+    detail.maxBitrateLabel?.let { add(it) }
+    addAll(detail.features)
+}.distinct()
 
 private fun resolveActiveDensityIndex(densityDpi: Int, bucketName: String): Int {
     val exactIndex = DENSITY_TIERS.indexOfFirst { it.first == bucketName }

@@ -17,8 +17,11 @@ import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
+import com.harrikirik.rescheck.util.VideoPlaybackSpecCollector
+import com.harrikirik.rescheck.util.WearSpecCollector
 import com.harrikirik.rescheck.wear.WatchReportPayload
 import com.harrikirik.rescheck.wear.WatchReportUpdate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class WatchReportUiState(
@@ -57,6 +61,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     private val isFullscreen = MutableStateFlow(false)
     private val _watchReportState = MutableStateFlow(WatchReportUiState())
     private var watchReportTimeoutJob: Job? = null
+    private var videoProbeJob: Job? = null
 
     val watchReportState: StateFlow<WatchReportUiState> = _watchReportState.asStateFlow()
 
@@ -104,11 +109,33 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     )
 
     init {
-        refreshInfo()
+        allEntries.value = InfoUtil.getSpecEntries(getApplication(), environmentSnapshot.value)
+        probeVideoPlaybackAsync(forceRefresh = false)
     }
 
     fun refreshInfo(context: Context = getApplication()) {
         allEntries.value = InfoUtil.getSpecEntries(context, environmentSnapshot.value)
+        probeVideoPlaybackAsync(forceRefresh = true)
+    }
+
+    private fun probeVideoPlaybackAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        if (WearSpecCollector.isWatchDevice(appContext)) return
+        videoProbeJob?.cancel()
+        videoProbeJob = viewModelScope.launch {
+            val videoSnapshot = withContext(Dispatchers.Default) {
+                VideoPlaybackSpecCollector.probe(forceRefresh = forceRefresh)
+            }
+            allEntries.update { current ->
+                val displayHdrTypes = current.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
+                val videoEntries = VideoPlaybackSpecCollector.buildEntries(
+                    context = appContext,
+                    snapshot = videoSnapshot,
+                    displayHdrTypes = displayHdrTypes,
+                )
+                mergeVideoEntries(current, videoEntries)
+            }
+        }
     }
 
     fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
@@ -241,6 +268,9 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         private const val KEY_PENDING_EXPORT_FORMAT = "pending_export_format"
         private const val KEY_PENDING_EXPORT_IS_WATCH = "pending_export_is_watch"
         private const val WATCH_REPORT_SYNC_TIMEOUT_MS = 6_000L
+        private const val VIDEO_ENTRY_PREFIX = "video_"
+        private const val XR_ENTRY_PREFIX = "xr_"
+        private const val WEAR_ENTRY_PREFIX = "wear_"
 
         fun openWatchReportState(
             current: WatchReportUiState,
@@ -287,6 +317,24 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
             else -> current
         }
 
+        fun mergeVideoEntries(
+            currentEntries: List<SpecEntry>,
+            videoEntries: List<SpecEntry>,
+        ): List<SpecEntry> {
+            val withoutVideo = currentEntries.filterNot { it.id.startsWith(VIDEO_ENTRY_PREFIX) }
+            if (videoEntries.isEmpty()) return withoutVideo
+            val insertIndex = withoutVideo.indexOfFirst { it.id.startsWith(XR_ENTRY_PREFIX) || it.id.startsWith(WEAR_ENTRY_PREFIX) }
+            return if (insertIndex == -1) {
+                withoutVideo + videoEntries
+            } else {
+                buildList(withoutVideo.size + videoEntries.size) {
+                    addAll(withoutVideo.subList(0, insertIndex))
+                    addAll(videoEntries)
+                    addAll(withoutVideo.subList(insertIndex, withoutVideo.size))
+                }
+            }
+        }
+
         fun filterEntries(
             entries: List<SpecEntry>,
             category: SpecCategoryType,
@@ -306,7 +354,9 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
                     Util.containsIgnoreCase(trimmed, entry.value) ||
                     Util.containsIgnoreCase(trimmed, entry.toPrintablePair()) ||
                     Util.containsIgnoreCase(trimmed, entry.sectionTitle) ||
-                    Util.containsIgnoreCase(trimmed, entry.description)
+                    Util.containsIgnoreCase(trimmed, entry.description) ||
+                    entry.chipValues.any { Util.containsIgnoreCase(trimmed, it) } ||
+                    entry.apiReference?.let { Util.containsIgnoreCase(trimmed, it) } == true
             }
         }
 
