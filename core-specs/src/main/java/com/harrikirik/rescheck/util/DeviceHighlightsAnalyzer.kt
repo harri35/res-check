@@ -62,7 +62,13 @@ object DeviceHighlightsAnalyzer {
         @param:PluralsRes val subtitlePluralsRes: Int? = null,
         val subtitleQuantity: Int? = null,
         val subtitleArgs: List<Any> = emptyList(),
-    )
+    ) {
+        init {
+            require(subtitleRes != 0 || (subtitlePluralsRes != null && subtitleQuantity != null)) {
+                "HighlightSpec requires either subtitleRes or subtitlePluralsRes with subtitleQuantity"
+            }
+        }
+    }
 
     data class ResolvedHighlights(val modelName: String, @param:StringRes val funFactRes: Int?, val specs: List<HighlightSpec>)
 

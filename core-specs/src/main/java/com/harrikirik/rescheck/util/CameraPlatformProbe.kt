@@ -43,18 +43,6 @@ internal object CameraPlatformProbe {
         CamcorderProfile.QUALITY_HIGH,
     )
 
-    @RequiresApi(Build.VERSION_CODES.S)
-    private val MODERN_CAMCORDER_QUALITIES = intArrayOf(
-        CamcorderProfile.QUALITY_8KUHD,
-        CamcorderProfile.QUALITY_4KDCI,
-        CamcorderProfile.QUALITY_2160P,
-        CamcorderProfile.QUALITY_QHD,
-        CamcorderProfile.QUALITY_1080P,
-        CamcorderProfile.QUALITY_720P,
-        CamcorderProfile.QUALITY_480P,
-        CamcorderProfile.QUALITY_HIGH,
-    )
-
     private data class VideoResolutionFps(val width: Int, val height: Int, val fps: Int?)
 
     private data class ProbedStreams(
@@ -300,8 +288,18 @@ internal object CameraPlatformProbe {
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun probeModernCamcorderProfiles(cameraId: String): VideoResolutionFps? {
+        val qualities = intArrayOf(
+            CamcorderProfile.QUALITY_8KUHD,
+            CamcorderProfile.QUALITY_4KDCI,
+            CamcorderProfile.QUALITY_2160P,
+            CamcorderProfile.QUALITY_QHD,
+            CamcorderProfile.QUALITY_1080P,
+            CamcorderProfile.QUALITY_720P,
+            CamcorderProfile.QUALITY_480P,
+            CamcorderProfile.QUALITY_HIGH,
+        )
         var best: VideoResolutionFps? = null
-        for (quality in MODERN_CAMCORDER_QUALITIES) {
+        for (quality in qualities) {
             val profiles = runCatching { CamcorderProfile.getAll(cameraId, quality) }.getOrNull() ?: continue
             for (video in profiles.videoProfiles) {
                 if (video.width <= 0 || video.height <= 0) continue
@@ -360,7 +358,8 @@ internal object CameraPlatformProbe {
             SurfaceTexture::class.java to previewSizes
         }
         val videoAspectSizes = allSizes.filter { CameraSpecCollector.isStandardVideoAspect(it.width, it.height) }
-        val largest = videoAspectSizes.maxByOrNull { sizeArea(it) } ?: return null
+        val candidates = videoAspectSizes.ifEmpty { allSizes }
+        val largest = candidates.maxByOrNull { sizeArea(it) } ?: return null
         val minDurationNs = runCatching { streamMap.getOutputMinFrameDuration(targetClass, largest) }
             .getOrDefault(0L)
         val readoutFps = if (minDurationNs > 0L) {

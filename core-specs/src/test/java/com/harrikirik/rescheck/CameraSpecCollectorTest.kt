@@ -27,7 +27,9 @@ class CameraSpecCollectorTest {
 
     @Test
     fun compute35mmEquivalentMm_calculatesAccurateFocalLengthAndRejectsInvalidSensors() {
+        // 1/1.3" sensor (~9.8 x 7.3 mm, diag ~12.22 mm -> crop ~3.54x) with 6.81 mm lens -> ~24 mm eq.
         assertEquals(24, CameraSpecCollector.compute35mmEquivalentMm(6.81f, 9.8f, 7.3f))
+        // Ultrawide 1.95 mm on 5.6 x 4.2 mm sensor (diag 7.0 mm -> crop 6.18x) -> ~12 mm eq.
         assertEquals(12, CameraSpecCollector.compute35mmEquivalentMm(1.95f, 5.6f, 4.2f))
         assertNull(CameraSpecCollector.compute35mmEquivalentMm(0f, 9.8f, 7.3f))
         assertNull(CameraSpecCollector.compute35mmEquivalentMm(6.8f, 0f, 7.3f))

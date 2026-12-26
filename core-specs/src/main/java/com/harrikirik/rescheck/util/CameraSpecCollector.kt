@@ -510,7 +510,7 @@ object CameraSpecCollector {
         val summaryParts = buildList {
             detail.megapixelsLabel?.let { add(it) }
             val summaryAperture = if (detail.isLogicalMultiCamera && detail.physicalLenses.isNotEmpty()) {
-                formatApertures(camera.apertures.take(1))
+                camera.apertures.filter { it > 0f }.minOrNull()?.let { formatApertures(listOf(it)) }
             } else {
                 detail.apertureLabel
             }

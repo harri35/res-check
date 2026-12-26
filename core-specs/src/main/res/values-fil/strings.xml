@@ -521,7 +521,7 @@
     <string name="tip_camera_zero_permission">Binabasa gamit ang CameraManager nang hindi humihingi ng pahintulot na CAMERA. Sa Android 10+, nananatiling nakatago ang mga pribadong calibration at pose key.</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d camera</item>
-        <item quantity="other">%1$d na camera</item>
+        <item quantity="other">%1$d camera</item>
     </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">Hanggang %1$s</string>
@@ -540,7 +540,7 @@
     <string name="camera_zoom_up_to">Hanggang %1$s</string>
     <plurals name="camera_lenses_count">
         <item quantity="one">%1$d lens</item>
-        <item quantity="other">%1$d na lens</item>
+        <item quantity="other">%1$d lens</item>
     </plurals>
     <string name="camera_chip_multi_camera">Multi-camera</string>
     <string name="camera_cap_raw">RAW</string>
@@ -581,6 +581,6 @@
     <string name="highlight_camera_capable_title">Buong kontrol ng Camera2</string>
     <plurals name="highlight_camera_capable_sub">
         <item quantity="one">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
-        <item quantity="other">Nagbibigay ng %1$d na camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
+        <item quantity="other">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
     </plurals>
 </resources>
