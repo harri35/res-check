@@ -59,13 +59,11 @@ android {
         }
     }
 
-	defaultConfig {
+    defaultConfig {
         compileSdk = libs.versions.android.sdk.compile.get().toInteger()
         targetSdkVersion(libs.versions.android.sdk.target.get().toInteger())
         minSdkVersion(libs.versions.android.sdk.min.get().toInteger())
         applicationId "com.harrikirik.rescheck"
-
-        signingConfig signingConfigs.defaultSigning
 
         versionCode project.ext.versionCode
         versionName project.ext.versionName
@@ -76,15 +74,42 @@ android {
         println "CONF: versionCode is set to: " + versionCode
         println "CONF: is a release build: " + project.ext.isRelease
     }
+
+    flavorDimensions += "default"
+
+    productFlavors {
+        development {
+            isDefault = true
+            dimension = "default"
+            applicationIdSuffix ".develop"
+            versionNameSuffix "-development"
+            signingConfig signingConfigs.defaultSigning
+            manifestPlaceholders = [
+                appLabel: "ResCheck Dev",
+                watchReportScheme: "rescheck-dev",
+            ]
+            buildConfigField "String", "WATCH_REPORT_SCHEME", '"rescheck-dev"'
+        }
+        playStore {
+            dimension = "default"
+            signingConfig signingConfigs.releaseSigning
+            manifestPlaceholders = [
+                appLabel: "@string/app_name",
+                watchReportScheme: "rescheck",
+            ]
+            buildConfigField "String", "WATCH_REPORT_SCHEME", '"rescheck"'
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.releaseSigning
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
         }
 
         debug {
+            versionNameSuffix "-debug"
             signingConfig signingConfigs.defaultSigning
         }
     }
@@ -115,16 +140,25 @@ android {
 
 def GROUP_CI_BUILD_TASKS = 'Build'
 
+tasks.register('buildQA') {
+    group = GROUP_CI_BUILD_TASKS
+    description = "Build debug-signed QA binaries (development debug/release and playStore debug) with checks"
+    dependsOn "detekt", "assembleDevelopmentDebug", "assembleDevelopmentRelease", "assemblePlayStoreDebug",
+        "testDevelopmentDebugUnitTest", "testPlayStoreDebugUnitTest",
+        "lintDevelopmentDebug", "lintDevelopmentRelease", "lintPlayStoreDebug"
+}
+
 tasks.register('buildAllDebug') {
     group = GROUP_CI_BUILD_TASKS
-    description = "Build the debug version"
+    description = "Build all 4 variants (development + playStore, debug + release) with tests and lint"
     dependsOn "build"
 }
 
 tasks.register('buildAllRelease') {
     group = GROUP_CI_BUILD_TASKS
-    description = "Build the release version (APKs and AABs)"
-    dependsOn "buildAllDebug", "bundleRelease"
+    description = "Build Play Store release artifacts (AAB and APK) plus playStoreDebug for release testing"
+    dependsOn "detekt", "testPlayStoreDebugUnitTest", "lintPlayStoreRelease",
+        "assemblePlayStoreDebug", "assemblePlayStoreRelease", "bundlePlayStoreRelease"
 }
 
 tasks.register('checkstyle', Checkstyle) {

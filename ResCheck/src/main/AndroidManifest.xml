@@ -33,7 +33,7 @@
         android:banner="@drawable/banner1"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:largeHeap="true"
         android:theme="@style/Theme.Rescheck"
         tools:targetApi="tiramisu">
@@ -66,7 +66,7 @@
 
                 <data
                     android:host="watch-report"
-                    android:scheme="rescheck" />
+                    android:scheme="${watchReportScheme}" />
             </intent-filter>
         </activity>
 

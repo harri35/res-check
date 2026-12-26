@@ -115,6 +115,10 @@ class WearSpecCollectorTest {
             "rescheck://watch-report?ts=1700000000000",
             WatchReportContract.buildDeepLinkUri(1_700_000_000_000L),
         )
+        assertEquals(
+            "rescheck-dev://watch-report?ts=1700000000000",
+            WatchReportContract.buildDeepLinkUri(1_700_000_000_000L, "rescheck-dev"),
+        )
         val payload = WatchReportPayload(
             watchModel = "Pixel Watch 3",
             timestampMs = 1_700_000_000_000L,

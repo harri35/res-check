@@ -21,7 +21,10 @@ object WatchReportContract {
     const val KEY_MARKDOWN = "markdown"
     const val KEY_JSON = "json"
 
-    fun buildDeepLinkUri(timestampMs: Long): String = "$DEEP_LINK_URI?$QUERY_PARAM_TIMESTAMP=$timestampMs"
+    fun buildDeepLinkUri(
+        timestampMs: Long,
+        scheme: String = DEEP_LINK_SCHEME,
+    ): String = "$scheme://$DEEP_LINK_HOST?$QUERY_PARAM_TIMESTAMP=$timestampMs"
 }
 
 @Immutable

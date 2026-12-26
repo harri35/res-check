@@ -55,25 +55,25 @@ Run local checks before tagging or triggering a release build:
 .\gradlew checkCode
 
 # 2. Local JVM unit tests across all modules
-.\gradlew :core-specs:testDebugUnitTest :ResCheck:testDebugUnitTest :wear:testDebugUnitTest
+.\gradlew :core-specs:testDebugUnitTest :ResCheck:testDevelopmentDebugUnitTest :ResCheck:testPlayStoreDebugUnitTest :wear:testDevelopmentDebugUnitTest :wear:testPlayStoreDebugUnitTest
 
 # 3. Release lint (enforces strict MissingTranslation across all 10 locales)
-.\gradlew :core-specs:lintRelease :ResCheck:lintRelease :wear:lintRelease
+.\gradlew :core-specs:lintRelease :ResCheck:lintPlayStoreRelease :wear:lintPlayStoreRelease
 
-# 4. Build debug + release artifacts for both :ResCheck and :wear
+# 4. Build Play Store release AABs/APKs + playStoreDebug for both :ResCheck and :wear
 .\gradlew buildAllRelease
 ```
 
-*(On macOS/Linux, replace `.\gradlew` with `./gradlew`.)*
+*(On macOS/Linux, replace `.\gradlew` with `./gradlew`. For local side-by-side QA builds signed with `debug.keystore` under `com.harrikirik.rescheck.develop`, run `.\gradlew buildQA`.)*
 
 ### Release Output Paths
 
 | Module | Release AAB Path | R8 Mapping Path |
 | --- | --- | --- |
-| `:ResCheck` | `ResCheck/build/outputs/bundle/release/ResCheck-<versionName>-release.aab` | `ResCheck/build/outputs/mapping/release/mapping.txt` |
-| `:wear` | `wear/build/outputs/bundle/release/ResCheck-wear-<versionName>-release.aab` | `wear/build/outputs/mapping/release/mapping.txt` |
+| `:ResCheck` | `ResCheck/build/outputs/bundle/playStoreRelease/ResCheck-<versionName>-playStore-release.aab` | `ResCheck/build/outputs/mapping/playStoreRelease/mapping.txt` |
+| `:wear` | `wear/build/outputs/bundle/playStoreRelease/ResCheck-wear-<versionName>-playStore-release.aab` | `wear/build/outputs/mapping/playStoreRelease/mapping.txt` |
 
-> **Signing note:** When running locally without `CI=true`, both `ResCheck/build.gradle` and `wear/build.gradle` fall back to `ResCheck/signing/debug.keystore` for `releaseSigning`. For Play Store uploads signed with the production upload key, trigger the **`play-store-release-builds`** workflow in [codemagic.yaml](codemagic.yaml) from the `main` branch (which injects `CM_KEYSTORE_*` and archives both `.aab` bundles and mapping files).
+> **Flavor & signing note:** `buildAllRelease` builds only the **`playStore`** flavor (`playStoreRelease` AAB/APK plus `playStoreDebug` APK for release testing) and skips `development` builds for faster CI runs. When running locally without `CI=true`, both `ResCheck/build.gradle` and `wear/build.gradle` fall back to `ResCheck/signing/debug.keystore` for `releaseSigning`. For Play Store uploads signed with the production upload key, trigger the **`play-store-release-builds`** workflow in [codemagic.yaml](codemagic.yaml) from the `main` branch (which injects `CM_KEYSTORE_*` and archives both `.aab` bundles and mapping files).
 
 ---
 
@@ -99,14 +99,14 @@ Run local checks before tagging or triggering a release build:
 1. Bump `versionMajor` / `versionMinor` / `versionPatch` (or `versionBuild`) in [gradle/versioning.gradle](gradle/versioning.gradle).
 2. Run local checks (`checkCode`, unit tests, release lint), merge to `main`, and run the Codemagic **`play-store-release-builds`** workflow.
 3. Download both `.aab` artifacts from the build output:
-   - `ResCheck-<versionName>-release.aab`
-   - `ResCheck-wear-<versionName>-release.aab`
+   - `ResCheck-<versionName>-playStore-release.aab`
+   - `ResCheck-wear-<versionName>-playStore-release.aab`
 4. **Release mobile / tablet / foldable / desktop / TV / XR**:
    - In Play Console, open your target track (e.g. **Production** or **Internal testing**) with the form-factor selector set to **Standard**.
-   - Create a release and upload **`ResCheck-<versionName>-release.aab`**.
+   - Create a release and upload **`ResCheck-<versionName>-playStore-release.aab`**.
 5. **Release Wear OS** *(when Wear changes or you want versions aligned)*:
    - On the same Testing or Production page, change the top-right form-factor selector to **Wear OS only**.
-   - Create a release and upload **`ResCheck-wear-<versionName>-release.aab`**.
+   - Create a release and upload **`ResCheck-wear-<versionName>-playStore-release.aab`**.
 6. Submit changes in **Publishing overview**.
 
 ### Releasing Tracks Independently
@@ -120,7 +120,7 @@ You do **not** have to publish both tracks on every update:
 
 ## 4. Common Pitfalls & Troubleshooting
 
-- **`MissingTranslation` build failure during `buildAllRelease` / `bundleRelease`**: Release builds promote `MissingTranslation` from a warning to a hard lint error. Make sure every new string in `core-specs`, `ResCheck`, or `wear` is translated across all 10 supported locales (`values`, `de`, `es-rMX`, `et`, `fil`, `fr`, `hi`, `id`, `it`, `pt-rBR`).
+- **`MissingTranslation` build failure during `buildAllRelease` / `bundlePlayStoreRelease`**: Release builds promote `MissingTranslation` from a warning to a hard lint error. Make sure every new string in `core-specs`, `ResCheck`, or `wear` is translated across all 10 supported locales (`values`, `de`, `es-rMX`, `et`, `fil`, `fr`, `hi`, `id`, `it`, `pt-rBR`).
 - **Play Console rejects AAB upload with "signed with the wrong key"**: Confirm the `.aab` came from Codemagic (`play-store-release-builds`) rather than a local build signed with `debug.keystore`.
 - **Wear OS review rejection blocking store listing edits**: If a Wear OS submission fails Play's Wear quality review, address the rejection (or discard the pending Wear release) before publishing unrelated listing changes.
 - **Updating store screenshots**: See [store-listing/README.md](store-listing/README.md) for screenshot specs, Compose preview entry points (`StoreListingPreviews.kt` and `WearStoreListingPreviews.kt`), and formatting scripts.

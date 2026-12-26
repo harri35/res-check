@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme == WatchReportContract.DEEP_LINK_SCHEME &&
+        if (data.scheme == BuildConfig.WATCH_REPORT_SCHEME &&
             data.host == WatchReportContract.DEEP_LINK_HOST
         ) {
             val expectedTs = data.getQueryParameter(WatchReportContract.QUERY_PARAM_TIMESTAMP)?.toLongOrNull()
