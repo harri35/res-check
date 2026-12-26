@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.StringRes
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.FoldablePosture
@@ -48,6 +49,9 @@ object DeviceHighlightsAnalyzer {
     private const val WEAR_SENSOR_PREVIEW_COUNT = 3
     private const val MIN_HW_VIDEO_CODECS_HIGHLIGHT = 2
     private const val MAX_HIGHLIGHT_CODEC_NAMES = 2
+    private const val MIN_MULTI_LENS_HIGHLIGHT = 2
+    private const val MIN_CAMERAS_HIGHLIGHT = 3
+    private const val MAX_CAMERA_HIGHLIGHT_TAGS = 3
     private const val OPENGL_3 = 3.0f
     private val FIRST_NUMBER_REGEX = Regex("""\d+(?:\.\d+)?""")
 
@@ -400,9 +404,62 @@ object DeviceHighlightsAnalyzer {
     ) {
         if (!isWatchDevice) {
             addVideoPlaybackHighlight(byId, out)
+            addCameraHighlight(byId, out)
         }
         addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
         addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, out)
+    }
+
+    private fun addCameraHighlight(
+        byId: Map<String, SpecEntry>,
+        out: MutableList<HighlightSpec>,
+    ) {
+        val highlight = resolveCameraHighlight(byId.values.mapNotNull { it.cameraDetail })
+        if (highlight != null) {
+            out.add(highlight)
+        }
+    }
+
+    private fun resolveCameraHighlight(cameras: List<CameraDetail>): HighlightSpec? {
+        if (cameras.isEmpty()) return null
+        val hasLevel3 = cameras.any { it.hardwareLevel == "LEVEL_3" }
+        val hasFullOrBetter = cameras.any { it.isHighCapabilityLevel }
+        val hasRaw = cameras.any { it.supportsRaw }
+        val hasTenBitHdr = cameras.any { it.supportsTenBitHdr }
+        val hasMultiLens = cameras.any { it.physicalLenses.size >= MIN_MULTI_LENS_HIGHLIGHT }
+        val isProCamera = hasLevel3 || (hasFullOrBetter && (hasRaw || hasTenBitHdr || hasMultiLens))
+
+        return when {
+            isProCamera -> HighlightSpec(
+                category = HighlightCategory.CAMERA_SYSTEM,
+                titleRes = R.string.highlight_camera_pro_title,
+                subtitleRes = R.string.highlight_camera_pro_sub,
+                subtitleArgs = listOf(buildProCameraTags(cameras, hasLevel3, hasRaw, hasTenBitHdr)),
+            )
+            hasFullOrBetter || cameras.size >= MIN_CAMERAS_HIGHLIGHT -> HighlightSpec(
+                category = HighlightCategory.CAMERA_SYSTEM,
+                titleRes = R.string.highlight_camera_capable_title,
+                subtitleRes = R.string.highlight_camera_capable_sub,
+                subtitleArgs = listOf(cameras.size),
+            )
+            else -> null
+        }
+    }
+
+    private fun buildProCameraTags(
+        cameras: List<CameraDetail>,
+        hasLevel3: Boolean,
+        hasRaw: Boolean,
+        hasTenBitHdr: Boolean,
+    ): String {
+        val hasOis = cameras.any { it.hasOis }
+        val topLevel = if (hasLevel3) "LEVEL_3" else "FULL"
+        return buildList {
+            add(topLevel)
+            if (hasRaw) add("RAW")
+            if (hasTenBitHdr) add("10-bit HDR")
+            if (hasOis) add("OIS")
+        }.take(MAX_CAMERA_HIGHLIGHT_TAGS).joinToString(", ")
     }
 
     private fun addVideoPlaybackHighlight(
