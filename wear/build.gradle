@@ -124,8 +124,9 @@ def GROUP_CI_BUILD_TASKS = 'Build'
 tasks.register('buildQA') {
     group = GROUP_CI_BUILD_TASKS
     description = "Build Wear OS debug-signed QA binaries (development debug/release and playStore debug) with checks"
-    dependsOn "assembleDevelopmentDebug", "assembleDevelopmentRelease", "assemblePlayStoreDebug",
-        "testDevelopmentDebugUnitTest", "lintDevelopmentDebug", "lintDevelopmentRelease", "lintPlayStoreDebug"
+    dependsOn "detekt", "assembleDevelopmentDebug", "assembleDevelopmentRelease", "assemblePlayStoreDebug",
+        "testDevelopmentDebugUnitTest", "testPlayStoreDebugUnitTest",
+        "lintDevelopmentDebug", "lintDevelopmentRelease", "lintPlayStoreDebug"
 }
 
 tasks.register('buildAllDebug') {
@@ -137,7 +138,7 @@ tasks.register('buildAllDebug') {
 tasks.register('buildAllRelease') {
     group = GROUP_CI_BUILD_TASKS
     description = "Build Wear OS Play Store release artifacts (AAB and APK) plus playStoreDebug for release testing"
-    dependsOn "testPlayStoreDebugUnitTest", "lintPlayStoreRelease",
+    dependsOn "detekt", "testPlayStoreDebugUnitTest", "lintPlayStoreRelease",
         "assemblePlayStoreDebug", "assemblePlayStoreRelease", "bundlePlayStoreRelease"
 }
 
