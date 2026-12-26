@@ -519,8 +519,10 @@
     <string name="text_camera_overview">कैमरा अवलोकन</string>
     <string name="desc_camera_overview">Android Camera2 द्वारा दिखाए गए कैमरों का सारांश, जिसमें लेंस की दिशा, उच्चतम हार्डवेयर स्तर और बिना किसी अनुमति के पढ़ी गई मुख्य क्षमताएं शामिल हैं।</string>
     <string name="tip_camera_zero_permission">CAMERA अनुमति मांगे बिना CameraManager से पढ़ा गया। Android 10+ पर निजी कैलिब्रेशन और पोज़ कुंजियाँ छिपी रहती हैं।</string>
-    <string name="camera_count_single">1 कैमरा</string>
-    <string name="camera_count_multiple">%1$d कैमरे</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d कैमरा</item>
+        <item quantity="other">%1$d कैमरे</item>
+    </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">%1$s तक</string>
     <string name="camera_facing_back">पीछे</string>
@@ -536,7 +538,10 @@
     <string name="desc_camera_sensor">CameraCharacteristics द्वारा रिपोर्ट किया गया स्थिर Camera2 सेंसर, लेंस ऑप्टिक्स, अधिकतम कैप्चर आकार, हार्डवेयर स्तर और समर्थित क्षमताएं।</string>
     <string name="camera_focal_eq_short">समतुल्य</string>
     <string name="camera_zoom_up_to">%1$s तक</string>
-    <string name="camera_lenses_count">%1$d लेंस</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d लेंस</item>
+        <item quantity="other">%1$d लेंस</item>
+    </plurals>
     <string name="camera_chip_multi_camera">मल्टी-कैमरा</string>
     <string name="camera_cap_raw">RAW</string>
     <string name="camera_cap_ois">OIS</string>
@@ -574,5 +579,8 @@
     <string name="highlight_camera_pro_title">प्रो-ग्रेड Camera2 हार्डवेयर</string>
     <string name="highlight_camera_pro_sub">मैनुअल नियंत्रण और उच्च-स्तरीय फ़ोटो/वीडियो कैप्चर के लिए %1$s का समर्थन करता है।</string>
     <string name="highlight_camera_capable_title">पूर्ण Camera2 नियंत्रण</string>
-    <string name="highlight_camera_capable_sub">विविध फ़ोटोग्राफ़ी के लिए पूर्ण Camera2 नियंत्रण के साथ %1$d कैमरे उपलब्ध कराता है।</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">विविध फ़ोटोग्राफ़ी के लिए पूर्ण Camera2 नियंत्रण के साथ %1$d कैमरा उपलब्ध कराता है।</item>
+        <item quantity="other">विविध फ़ोटोग्राफ़ी के लिए पूर्ण Camera2 नियंत्रण के साथ %1$d कैमरे उपलब्ध कराता है।</item>
+    </plurals>
 </resources>

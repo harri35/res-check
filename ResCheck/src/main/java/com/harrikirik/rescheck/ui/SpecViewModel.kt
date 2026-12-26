@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 @Immutable
 data class WatchReportUiState(
@@ -127,16 +128,19 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         if (WearSpecCollector.isWatchDevice(appContext)) return
         videoProbeJob?.cancel()
         videoProbeJob = viewModelScope.launch {
-            val videoSnapshot = withContext(Dispatchers.Default) {
+            val videoSnapshot = withContext(Dispatchers.IO) {
                 VideoPlaybackSpecCollector.probe(forceRefresh = forceRefresh)
             }
             allEntries.update { current ->
                 val displayHdrTypes = current.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
-                val videoEntries = VideoPlaybackSpecCollector.buildEntries(
-                    context = appContext,
-                    snapshot = videoSnapshot,
-                    displayHdrTypes = displayHdrTypes,
-                )
+                val videoEntries = runCatching {
+                    VideoPlaybackSpecCollector.buildEntries(
+                        context = appContext,
+                        snapshot = videoSnapshot,
+                        displayHdrTypes = displayHdrTypes,
+                    )
+                }.onFailure { Timber.w(it, "SpecViewModel -> buildVideoEntries failed") }
+                    .getOrNull() ?: return@update current
                 mergeVideoEntries(current, videoEntries)
             }
         }
@@ -147,11 +151,14 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         if (WearSpecCollector.isWatchDevice(appContext)) return
         cameraProbeJob?.cancel()
         cameraProbeJob = viewModelScope.launch {
-            val cameraSnapshot = withContext(Dispatchers.Default) {
+            val cameraSnapshot = withContext(Dispatchers.IO) {
                 CameraSpecCollector.probe(appContext, forceRefresh = forceRefresh)
             }
+            val cameraEntries = runCatching {
+                CameraSpecCollector.buildEntries(appContext, cameraSnapshot)
+            }.onFailure { Timber.w(it, "SpecViewModel -> buildCameraEntries failed") }
+                .getOrNull() ?: return@launch
             allEntries.update { current ->
-                val cameraEntries = CameraSpecCollector.buildEntries(appContext, cameraSnapshot)
                 mergeCameraEntries(current, cameraEntries)
             }
         }

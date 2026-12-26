@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
 import com.harrikirik.rescheck.model.SpecEntry
@@ -444,9 +446,9 @@ private fun CameraStatusRow(detail: CameraDetail) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CameraFacingBadge(facingLabel = detail.facingLabel)
-        if (detail.hardwareLevel.isNotBlank() && detail.hardwareLevel != "UNKNOWN") {
+        if (detail.hardwareLevel != CameraHardwareLevel.UNKNOWN) {
             CameraStatusBadge(
-                label = detail.hardwareLevel,
+                label = detail.hardwareLevel.label,
                 containerColor = levelContainer,
                 contentColor = levelContent,
                 bold = true,
@@ -465,9 +467,9 @@ private fun CameraStatusRow(detail: CameraDetail) {
 
 @Composable
 private fun resolveCameraLevelColors(detail: CameraDetail) = when {
-    detail.isHighCapabilityLevel ->
+    detail.hardwareLevel.isHighCapability ->
         MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-    detail.isLegacyLevel ->
+    detail.hardwareLevel.isLegacy ->
         MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
     else ->
         MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
@@ -502,8 +504,8 @@ private fun CameraFacingBadge(facingLabel: String) {
 @Composable
 private fun CameraStatusBadge(
     label: String,
-    containerColor: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color,
+    containerColor: Color,
+    contentColor: Color,
     bold: Boolean,
 ) {
     Surface(

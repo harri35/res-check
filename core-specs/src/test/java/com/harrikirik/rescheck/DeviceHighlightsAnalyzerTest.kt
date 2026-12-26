@@ -2,6 +2,7 @@ package com.harrikirik.rescheck
 
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
@@ -11,10 +12,12 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.model.XrSpatialCapability
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.CameraHighlightLabels
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.DeviceIdentity
 import com.harrikirik.rescheck.util.VideoCodecProfileFormatter
 import com.harrikirik.rescheck.util.XrSpecCollector
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -315,14 +318,12 @@ class DeviceHighlightsAnalyzerTest {
     }
 
     @Test
-    fun resolveHighlights_level3CameraGetsProCameraHighlight() {
+    fun resolveHighlights_level3CameraGetsLocalizedProCameraHighlight() {
         val cameraEntry = entry("camera_id_0", "50 MP · f/1.68 · 3 lenses · LEVEL_3").copy(
             cameraDetail = CameraDetail(
                 cameraId = "0",
                 facingLabel = "Back",
-                hardwareLevel = "LEVEL_3",
-                isHighCapabilityLevel = true,
-                isLegacyLevel = false,
+                hardwareLevel = CameraHardwareLevel.LEVEL_3,
                 supportsRaw = true,
                 hasOis = true,
                 supportsTenBitHdr = true,
@@ -341,37 +342,68 @@ class DeviceHighlightsAnalyzerTest {
                 manufacturer = "Google",
                 sdkInt = 33,
             ),
+            cameraLabels = CameraHighlightLabels(
+                raw = "RAW",
+                tenBitHdr = "10-Bit-HDR",
+                ois = "OIS",
+            ),
         )
 
         val cameraHighlight = result.specs.firstOrNull { it.category == HighlightCategory.CAMERA_SYSTEM }
-        assertTrue(cameraHighlight != null)
+        assertNotNull(cameraHighlight)
         assertEquals(R.string.highlight_camera_pro_title, cameraHighlight?.titleRes)
-        assertEquals(listOf("LEVEL_3, RAW, 10-bit HDR"), cameraHighlight?.subtitleArgs)
+        assertEquals(listOf("LEVEL_3, RAW, 10-Bit-HDR"), cameraHighlight?.subtitleArgs)
     }
 
     @Test
-    fun resolveHighlights_legacyCameraOnlyDoesNotGetCameraHighlight() {
-        val legacyCamera = entry("camera_id_0", "8 MP · LEGACY").copy(
+    fun resolveHighlights_singleFullCameraGetsCapableHighlightWithAccurateCount() {
+        val fullCamera = entry("camera_id_0", "12 MP · FULL").copy(
             cameraDetail = CameraDetail(
                 cameraId = "0",
                 facingLabel = "Back",
-                hardwareLevel = "LEGACY",
-                isHighCapabilityLevel = false,
-                isLegacyLevel = true,
+                hardwareLevel = CameraHardwareLevel.FULL,
+            ),
+        )
+        val limitedFront = entry("camera_id_1", "8 MP · LIMITED").copy(
+            cameraDetail = CameraDetail(
+                cameraId = "1",
+                facingLabel = "Front",
+                hardwareLevel = CameraHardwareLevel.LIMITED,
             ),
         )
         val result = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = listOf(
-                entry("device_model", "Budget Phone"),
-                legacyCamera,
+                entry("device_model", "Midrange Phone"),
+                fullCamera,
+                limitedFront,
             ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 412, windowHeightDp = 915),
+            identity = DeviceIdentity(deviceCodename = "mid", model = "Midrange Phone", manufacturer = "OEM", sdkInt = 33),
+        )
+
+        val cameraHighlight = result.specs.firstOrNull { it.category == HighlightCategory.CAMERA_SYSTEM }
+        assertNotNull(cameraHighlight)
+        assertEquals(R.string.highlight_camera_capable_title, cameraHighlight?.titleRes)
+        assertEquals(R.plurals.highlight_camera_capable_sub, cameraHighlight?.subtitlePluralsRes)
+        assertEquals(1, cameraHighlight?.subtitleQuantity)
+        assertEquals(listOf(1), cameraHighlight?.subtitleArgs)
+    }
+
+    @Test
+    fun resolveHighlights_multipleLimitedOrLegacyCamerasDoNotGetFullCameraHighlight() {
+        val cameras = listOf("0", "1", "2").map { id ->
+            entry("camera_id_$id", "12 MP · LIMITED").copy(
+                cameraDetail = CameraDetail(
+                    cameraId = id,
+                    facingLabel = "Back",
+                    hardwareLevel = CameraHardwareLevel.LIMITED,
+                ),
+            )
+        }
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(entry("device_model", "Budget Phone")) + cameras,
             snapshot = LiveEnvironmentSnapshot(windowWidthDp = 360, windowHeightDp = 740),
-            identity = DeviceIdentity(
-                deviceCodename = "budget",
-                model = "Budget Phone",
-                manufacturer = "OEM",
-                sdkInt = 28,
-            ),
+            identity = DeviceIdentity(deviceCodename = "budget", model = "Budget Phone", manufacturer = "OEM", sdkInt = 28),
         )
 
         assertTrue(result.specs.none { it.category == HighlightCategory.CAMERA_SYSTEM })

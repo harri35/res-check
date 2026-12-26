@@ -3,6 +3,7 @@ package com.harrikirik.rescheck.util
 import android.content.Context
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
@@ -33,6 +34,8 @@ object CameraSpecCollector {
     private const val MIN_HIGH_SPEED_FPS = 60
     private const val MIN_VALID_MP = 0.1
     private const val DOUBLE_ZERO_SUFFIX_LEN = 3
+    private const val MIN_VIDEO_ASPECT_RATIO = 1.65
+    private const val MAX_VIDEO_ASPECT_RATIO = 1.95
 
     private const val FPS_24 = 24
     private const val FPS_30 = 30
@@ -46,13 +49,6 @@ object CameraSpecCollector {
     private const val FACING_ORDER_FRONT = 1
     private const val FACING_ORDER_EXTERNAL = 2
     private const val FACING_ORDER_UNKNOWN = 3
-
-    private const val RANK_LEVEL_3 = 4
-    private const val RANK_FULL = 3
-    private const val RANK_LIMITED = 2
-    private const val RANK_EXTERNAL = 1
-    private const val RANK_LEGACY = 0
-    private const val RANK_UNKNOWN = -1
 
     private const val HEIGHT_8K = 4320
     private const val WIDTH_8K = 7680
@@ -83,15 +79,6 @@ object CameraSpecCollector {
         FRONT(FACING_ORDER_FRONT),
         EXTERNAL(FACING_ORDER_EXTERNAL),
         UNKNOWN(FACING_ORDER_UNKNOWN),
-    }
-
-    enum class CameraHardwareLevel(val label: String, val rank: Int) {
-        LEVEL_3("LEVEL_3", RANK_LEVEL_3),
-        FULL("FULL", RANK_FULL),
-        LIMITED("LIMITED", RANK_LIMITED),
-        EXTERNAL("EXTERNAL", RANK_EXTERNAL),
-        LEGACY("LEGACY", RANK_LEGACY),
-        UNKNOWN("UNKNOWN", RANK_UNKNOWN),
     }
 
     enum class CameraHdrFormat(val label: String) {
@@ -156,7 +143,9 @@ object CameraSpecCollector {
         val isLogicalMultiCamera: Boolean = false,
         val extensions: List<CameraExtension> = emptyList(),
         val physicalLenses: List<RawPhysicalLensInfo> = emptyList(),
-    )
+    ) {
+        fun effectiveHasOis(): Boolean = hasOis || physicalLenses.any { it.hasOis }
+    }
 
     data class CameraSnapshot(val cameras: List<RawCameraInfo> = emptyList(), val supportsConcurrentCapture: Boolean = false)
 
@@ -173,9 +162,8 @@ object CameraSpecCollector {
 
     fun clearCache() {
         synchronized(cacheLock) {
-            probeGeneration.incrementAndGet()
+            cachedGeneration = probeGeneration.incrementAndGet()
             cached = null
-            cachedGeneration = 0L
         }
     }
 
@@ -244,21 +232,20 @@ object CameraSpecCollector {
         sensorWidthMm: Float?,
         sensorHeightMm: Float?,
     ): Int? {
-        if (focalLengthMm <= 0f || sensorWidthMm == null || sensorHeightMm == null) return null
-        if (sensorWidthMm <= 0f || sensorHeightMm <= 0f) return null
-        val sensorDiag = hypot(sensorWidthMm.toDouble(), sensorHeightMm.toDouble())
+        if (focalLengthMm <= 0f || !isValidPositiveFloatPair(sensorWidthMm, sensorHeightMm)) return null
+        val sensorDiag = hypot(sensorWidthMm!!.toDouble(), sensorHeightMm!!.toDouble())
         if (sensorDiag <= 0.0) return null
         val eq = ((FULL_FRAME_35MM_DIAGONAL_MM / sensorDiag) * focalLengthMm.toDouble()).roundToInt()
         return eq.takeIf { it in MIN_VALID_35MM_EQ..MAX_VALID_35MM_EQ }
     }
 
-    internal fun formatApertures(apertures: List<Float>): String? {
-        val valid = apertures.filter { it > 0f }.sorted().distinctBy { formatDecimal1(it) }
+    internal fun formatApertures(apertures: List<Float>, isMultiLensLogical: Boolean = false): String? {
+        val valid = apertures.filter { it > 0f }.sorted().distinctBy { formatApertureValue(it) }
         if (valid.isEmpty()) return null
-        return if (valid.size == 1) {
-            "f/${formatApertureValue(valid.first())}"
-        } else {
-            "f/${formatApertureValue(valid.first())} – f/${formatApertureValue(valid.last())}"
+        return when {
+            valid.size == 1 -> "f/${formatApertureValue(valid.first())}"
+            isMultiLensLogical -> valid.joinToString(" / ") { "f/${formatApertureValue(it)}" }
+            else -> "f/${formatApertureValue(valid.first())} – f/${formatApertureValue(valid.last())}"
         }
     }
 
@@ -293,7 +280,7 @@ object CameraSpecCollector {
             val eqMm = compute35mmEquivalentMm(focal, sensorWidthMm, sensorHeightMm)
             return if (eqMm != null) "$eqMm mm $eqSuffix" else "${formatDecimal1(focal)} mm"
         }
-        return "${formatDecimal1(valid.first())}–${formatDecimal1(valid.last())} mm"
+        return "${formatDecimal1(valid.first())} – ${formatDecimal1(valid.last())} mm"
     }
 
     internal fun formatSensorSizeMm(widthMm: Float?, heightMm: Float?): String? {
@@ -313,22 +300,30 @@ object CameraSpecCollector {
         return rawFps
     }
 
-    internal fun formatVideoResolutionFps(width: Int?, height: Int?, fps: Int?): String? {
-        if (!isValidPositiveIntPair(width, height)) return null
-        val longSide = maxOf(width!!, height!!)
-        val shortSide = minOf(width, height)
-        val resLabel = VIDEO_RESOLUTION_TIERS
-            .firstOrNull { longSide >= it.width && shortSide >= it.height }
-            ?.label
-            ?: "$width×$height"
-        return if (fps != null && fps > 0) "$resLabel ${fps}fps" else resLabel
+    internal fun isStandardVideoAspect(width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0) return false
+        val longSide = maxOf(width, height).toDouble()
+        val shortSide = minOf(width, height).toDouble()
+        val ratio = longSide / shortSide
+        return ratio in MIN_VIDEO_ASPECT_RATIO..MAX_VIDEO_ASPECT_RATIO
     }
 
-    private fun isValidPositiveIntPair(first: Int?, second: Int?): Boolean =
-        first != null && second != null && first > 0 && second > 0
-
-    private fun isValidPositiveFloatPair(first: Float?, second: Float?): Boolean =
-        first != null && second != null && first > 0f && second > 0f
+    internal fun formatVideoResolutionFps(width: Int?, height: Int?, fps: Int?): String? {
+        if (!isValidPositiveIntPair(width, height)) return null
+        val w = width!!
+        val h = height!!
+        val longSide = maxOf(w, h)
+        val shortSide = minOf(w, h)
+        val resLabel = if (isStandardVideoAspect(w, h)) {
+            VIDEO_RESOLUTION_TIERS
+                .firstOrNull { longSide >= it.width && shortSide >= it.height }
+                ?.label
+                ?: "$w×$h"
+        } else {
+            "$w×$h"
+        }
+        return if (fps != null && fps > 0) "$resLabel ${fps}fps" else resLabel
+    }
 
     internal fun formatZoomRange(minZoom: Float?, maxZoom: Float?, upToFormat: (String) -> String): String? {
         if (maxZoom == null || maxZoom < MIN_SIGNIFICANT_ZOOM) return null
@@ -339,6 +334,12 @@ object CameraSpecCollector {
             upToFormat(maxFormatted)
         }
     }
+
+    private fun isValidPositiveIntPair(first: Int?, second: Int?): Boolean =
+        first != null && second != null && first > 0 && second > 0
+
+    private fun isValidPositiveFloatPair(first: Float?, second: Float?): Boolean =
+        first != null && second != null && first > 0f && second > 0f
 
     private fun buildOverviewEntry(
         context: Context,
@@ -360,11 +361,7 @@ object CameraSpecCollector {
         val highestLevel = cameras.maxByOrNull { it.hardwareLevel.rank }?.hardwareLevel
             ?.takeIf { it != CameraHardwareLevel.UNKNOWN }
 
-        val countLabel = if (cameras.size == 1) {
-            context.getString(R.string.camera_count_single)
-        } else {
-            context.getString(R.string.camera_count_multiple, cameras.size)
-        }
+        val countLabel = context.resources.getQuantityString(R.plurals.camera_count, cameras.size, cameras.size)
         val countWithFacing = if (facingSummary.isNotEmpty()) {
             "$countLabel (${facingSummary.joinToString(", ")})"
         } else {
@@ -403,7 +400,7 @@ object CameraSpecCollector {
             add(context.getString(R.string.camera_chip_multi_camera))
         }
         if (cameras.any { it.supportsRaw }) add(context.getString(R.string.camera_cap_raw))
-        if (cameras.any { it.hasOis }) add(context.getString(R.string.camera_cap_ois))
+        if (cameras.any { it.effectiveHasOis() }) add(context.getString(R.string.camera_cap_ois))
         if (cameras.any { it.supportsTenBitOutput || it.hdrCaptureFormats.isNotEmpty() }) {
             add(context.getString(R.string.camera_cap_10bit_hdr))
         }
@@ -480,20 +477,18 @@ object CameraSpecCollector {
                 hasOis = lens.hasOis,
             )
         }
+        val isMultiLensLogical = camera.isLogicalMultiCamera && camera.physicalLenses.isNotEmpty()
         return CameraDetail(
             cameraId = camera.cameraId,
             facingLabel = facingLabel(context, camera.facing),
-            hardwareLevel = camera.hardwareLevel.label,
-            isHighCapabilityLevel = camera.hardwareLevel == CameraHardwareLevel.LEVEL_3 ||
-                camera.hardwareLevel == CameraHardwareLevel.FULL,
-            isLegacyLevel = camera.hardwareLevel == CameraHardwareLevel.LEGACY,
+            hardwareLevel = camera.hardwareLevel,
             isLogicalMultiCamera = camera.isLogicalMultiCamera,
             supportsRaw = camera.supportsRaw,
-            hasOis = camera.hasOis || camera.physicalLenses.any { it.hasOis },
+            hasOis = camera.effectiveHasOis(),
             supportsTenBitHdr = camera.supportsTenBitOutput || camera.hdrCaptureFormats.isNotEmpty(),
             megapixelsLabel = mpLabel,
             sensorSizeLabel = formatSensorSizeMm(camera.sensorWidthMm, camera.sensorHeightMm),
-            apertureLabel = formatApertures(camera.apertures),
+            apertureLabel = formatApertures(camera.apertures, isMultiLensLogical = isMultiLensLogical),
             focalLengthLabel = formatFocalLengths(camera.focalLengthsMm, camera.sensorWidthMm, camera.sensorHeightMm, eqSuffix),
             maxPhotoSizeLabel = formatDimensionsPx(camera.maxPhotoWidth, camera.maxPhotoHeight),
             maxVideoSizeLabel = formatVideoResolutionFps(camera.maxVideoWidth, camera.maxVideoHeight, camera.maxVideoFps),
@@ -514,9 +509,15 @@ object CameraSpecCollector {
     ): String {
         val summaryParts = buildList {
             detail.megapixelsLabel?.let { add(it) }
-            detail.apertureLabel?.let { add(it) }
+            val summaryAperture = if (detail.isLogicalMultiCamera && detail.physicalLenses.isNotEmpty()) {
+                formatApertures(camera.apertures.take(1))
+            } else {
+                detail.apertureLabel
+            }
+            summaryAperture?.let { add(it) }
             if (detail.physicalLenses.isNotEmpty()) {
-                add(context.getString(R.string.camera_lenses_count, detail.physicalLenses.size))
+                val lensCount = detail.physicalLenses.size
+                add(context.resources.getQuantityString(R.plurals.camera_lenses_count, lensCount, lensCount))
             } else {
                 shortFocal?.let { add(it) }
             }
@@ -544,7 +545,7 @@ object CameraSpecCollector {
 
     private fun buildCapabilityChips(context: Context, camera: RawCameraInfo): List<String> = buildList {
         if (camera.supportsRaw) add(context.getString(R.string.camera_cap_raw))
-        if (camera.hasOis) add(context.getString(R.string.camera_cap_ois))
+        if (camera.effectiveHasOis()) add(context.getString(R.string.camera_cap_ois))
         if (camera.hasEis) add(context.getString(R.string.camera_cap_eis))
         if (camera.hdrCaptureFormats.isNotEmpty()) {
             val formats = camera.hdrCaptureFormats.joinToString(", ") { it.label }

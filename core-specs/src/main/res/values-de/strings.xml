@@ -520,8 +520,10 @@
     <string name="text_camera_overview">Kameraübersicht</string>
     <string name="desc_camera_overview">Übersicht der über Android Camera2 gemeldeten Kameras inkl. Ausrichtung, höchster Hardware-Stufe und Kernfunktionen — ganz ohne Berechtigungen.</string>
     <string name="tip_camera_zero_permission">Über CameraManager ohne CAMERA-Berechtigung ausgelesen. Ab Android 10 bleiben datenschutzrelevante Kalibrierungs- und Pose-Schlüssel verborgen.</string>
-    <string name="camera_count_single">1 Kamera</string>
-    <string name="camera_count_multiple">%1$d Kameras</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d Kamera</item>
+        <item quantity="other">%1$d Kameras</item>
+    </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">Bis zu %1$s</string>
     <string name="camera_facing_back">Rückseite</string>
@@ -537,7 +539,10 @@
     <string name="desc_camera_sensor">Statische Camera2-Metadaten zu Sensor, Optik, maximaler Aufnahmeauflösung, Hardware-Stufe und unterstützten Funktionen aus CameraCharacteristics.</string>
     <string name="camera_focal_eq_short">Äquiv.</string>
     <string name="camera_zoom_up_to">Bis zu %1$s</string>
-    <string name="camera_lenses_count">%1$d Objektive</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d Objektiv</item>
+        <item quantity="other">%1$d Objektive</item>
+    </plurals>
     <string name="camera_chip_multi_camera">Mehrfachkamera</string>
     <string name="camera_cap_raw">RAW</string>
     <string name="camera_cap_ois">OIS</string>
@@ -575,5 +580,8 @@
     <string name="highlight_camera_pro_title">Profi-Camera2-Hardware</string>
     <string name="highlight_camera_pro_sub">Unterstützt %1$s für manuelle Steuerung und hochwertige Foto-/Videoaufnahmen.</string>
     <string name="highlight_camera_capable_title">Volle Camera2-Steuerung</string>
-    <string name="highlight_camera_capable_sub">Bietet %1$d Kameras mit voller Camera2-Steuerung für vielseitige Aufnahmen.</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">Bietet %1$d Kamera mit voller Camera2-Steuerung für vielseitige Aufnahmen.</item>
+        <item quantity="other">Bietet %1$d Kameras mit voller Camera2-Steuerung für vielseitige Aufnahmen.</item>
+    </plurals>
 </resources>

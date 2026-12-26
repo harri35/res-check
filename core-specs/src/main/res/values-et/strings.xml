@@ -520,8 +520,10 @@
     <string name="text_camera_overview">Kaamerate ülevaade</string>
     <string name="desc_camera_overview">Ülevaade Android Camera2 kaudu nähtavatest kaameratest, sh suund, kõrgeim riistvaratase ja põhivõimekused ilma lubasid küsimata.</string>
     <string name="tip_camera_zero_permission">Loetud CameraManageri kaudu ilma CAMERA-luba küsimata. Android 10+ versioonis jäävad privaatsed kalibreerimis- ja asendiväljad peidetuks.</string>
-    <string name="camera_count_single">1 kaamera</string>
-    <string name="camera_count_multiple">%1$d kaamerat</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d kaamera</item>
+        <item quantity="other">%1$d kaamerat</item>
+    </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">Kuni %1$s</string>
     <string name="camera_facing_back">Tagumine</string>
@@ -537,7 +539,10 @@
     <string name="desc_camera_sensor">CameraCharacteristicsi kaudu raporteeritud sensori, optika, maksimaalse eraldusvõime, riistvarataseme ja funktsioonide metaandmed.</string>
     <string name="camera_focal_eq_short">ekv.</string>
     <string name="camera_zoom_up_to">Kuni %1$s</string>
-    <string name="camera_lenses_count">%1$d objektiivi</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d objektiiv</item>
+        <item quantity="other">%1$d objektiivi</item>
+    </plurals>
     <string name="camera_chip_multi_camera">Mitmikkaamera</string>
     <string name="camera_cap_raw">RAW</string>
     <string name="camera_cap_ois">OIS</string>
@@ -575,5 +580,8 @@
     <string name="highlight_camera_pro_title">Profiklassi Camera2 riistvara</string>
     <string name="highlight_camera_pro_sub">Toetab %1$s käsijuhtimiseks ning tipptasemel foto- ja videovõteteks.</string>
     <string name="highlight_camera_capable_title">Täielik Camera2 juhtimine</string>
-    <string name="highlight_camera_capable_sub">Pakub %1$d kaamerat täieliku Camera2 juhtimisega mitmekülgseks pildistamiseks.</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">Pakub %1$d kaamerat täieliku Camera2 juhtimisega mitmekülgseks pildistamiseks.</item>
+        <item quantity="other">Pakub %1$d kaamerat täieliku Camera2 juhtimisega mitmekülgseks pildistamiseks.</item>
+    </plurals>
 </resources>

@@ -519,8 +519,9 @@
     <string name="text_camera_overview">Ringkasan kamera</string>
     <string name="desc_camera_overview">Ringkasan kamera yang dilaporkan Android Camera2, termasuk arah lensa, tingkat perangkat keras tertinggi, dan kemampuan utama tanpa izin apa pun.</string>
     <string name="tip_camera_zero_permission">Dibaca melalui CameraManager tanpa meminta izin CAMERA. Di Android 10+, kunci kalibrasi dan pose yang sensitif tetap tersembunyi.</string>
-    <string name="camera_count_single">1 kamera</string>
-    <string name="camera_count_multiple">%1$d kamera</string>
+    <plurals name="camera_count">
+        <item quantity="other">%1$d kamera</item>
+    </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">Hingga %1$s</string>
     <string name="camera_facing_back">Belakang</string>
@@ -536,7 +537,9 @@
     <string name="desc_camera_sensor">Metadata statis Camera2 untuk sensor, optik lensa, ukuran tangkapan maksimum, tingkat perangkat keras, dan kemampuan yang dilaporkan CameraCharacteristics.</string>
     <string name="camera_focal_eq_short">ekiv.</string>
     <string name="camera_zoom_up_to">Hingga %1$s</string>
-    <string name="camera_lenses_count">%1$d lensa</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="other">%1$d lensa</item>
+    </plurals>
     <string name="camera_chip_multi_camera">Multi-kamera</string>
     <string name="camera_cap_raw">RAW</string>
     <string name="camera_cap_ois">OIS</string>
@@ -574,5 +577,7 @@
     <string name="highlight_camera_pro_title">Perangkat keras Camera2 pro</string>
     <string name="highlight_camera_pro_sub">Mendukung %1$s untuk kontrol manual serta tangkapan foto/video kelas atas.</string>
     <string name="highlight_camera_capable_title">Kontrol Camera2 penuh</string>
-    <string name="highlight_camera_capable_sub">Menyediakan %1$d kamera dengan kontrol Camera2 penuh untuk pemotretan serbaguna.</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="other">Menyediakan %1$d kamera dengan kontrol Camera2 penuh untuk pemotretan serbaguna.</item>
+    </plurals>
 </resources>

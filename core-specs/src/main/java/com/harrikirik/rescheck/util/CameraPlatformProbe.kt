@@ -9,13 +9,14 @@ import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.params.DynamicRangeProfiles
 import android.hardware.camera2.params.StreamConfigurationMap
+import android.media.CamcorderProfile
 import android.media.MediaRecorder
 import android.os.Build
 import android.util.Size
 import androidx.annotation.RequiresApi
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraExtension
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraFacing
-import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHardwareLevel
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHdrFormat
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraSnapshot
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawCameraInfo
@@ -34,6 +35,26 @@ internal object CameraPlatformProbe {
     private const val NANOS_PER_SECOND = 1_000_000_000.0
     private const val MIN_CONCURRENT_CAMERAS = 2
 
+    private val LEGACY_CAMCORDER_QUALITIES = intArrayOf(
+        CamcorderProfile.QUALITY_2160P,
+        CamcorderProfile.QUALITY_1080P,
+        CamcorderProfile.QUALITY_720P,
+        CamcorderProfile.QUALITY_480P,
+        CamcorderProfile.QUALITY_HIGH,
+    )
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private val MODERN_CAMCORDER_QUALITIES = intArrayOf(
+        CamcorderProfile.QUALITY_8KUHD,
+        CamcorderProfile.QUALITY_4KDCI,
+        CamcorderProfile.QUALITY_2160P,
+        CamcorderProfile.QUALITY_QHD,
+        CamcorderProfile.QUALITY_1080P,
+        CamcorderProfile.QUALITY_720P,
+        CamcorderProfile.QUALITY_480P,
+        CamcorderProfile.QUALITY_HIGH,
+    )
+
     private data class VideoResolutionFps(val width: Int, val height: Int, val fps: Int?)
 
     private data class ProbedStreams(
@@ -44,6 +65,13 @@ internal object CameraPlatformProbe {
     )
 
     private data class ProbedStabilization(val hasOis: Boolean, val hasEis: Boolean)
+
+    private data class ProbedExtras(
+        val isLogical: Boolean,
+        val hdrFormats: List<CameraHdrFormat>,
+        val extensions: List<CameraExtension>,
+        val physicalLenses: List<RawPhysicalLensInfo>,
+    )
 
     fun probeCameras(context: Context): CameraSnapshot {
         val manager = runCatching { context.getSystemService(CameraManager::class.java) }.getOrNull()
@@ -72,21 +100,14 @@ internal object CameraPlatformProbe {
         }.getOrDefault(false)
     }
 
-    private data class ProbedExtras(
-        val isLogical: Boolean,
-        val hdrFormats: List<CameraHdrFormat>,
-        val extensions: List<CameraExtension>,
-        val physicalLenses: List<RawPhysicalLensInfo>,
-    )
-
     private fun probeSingleCamera(manager: CameraManager, cameraId: String): RawCameraInfo {
         val chars = manager.getCameraCharacteristics(cameraId)
         val restrictedKeys = readRestrictedKeys(chars)
         val caps = safeGet(chars, restrictedKeys, CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
             ?.toSet().orEmpty()
-        val pixelArray = resolveLargestPixelArray(chars, restrictedKeys)
+        val activeArray = resolveLargestActiveArray(chars, restrictedKeys)
         val physicalSize = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-        val streams = probeStreams(chars, restrictedKeys)
+        val streams = probeStreams(cameraId, chars, restrictedKeys)
         val stabilization = probeStabilization(chars, restrictedKeys)
         val zoomRange = resolveZoomRange(chars, restrictedKeys)
         val extras = probeExtras(manager, cameraId, chars, restrictedKeys, caps)
@@ -97,8 +118,8 @@ internal object CameraPlatformProbe {
             hardwareLevel = mapHardwareLevel(
                 safeGet(chars, restrictedKeys, CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL),
             ),
-            pixelArrayWidth = pixelArray?.width,
-            pixelArrayHeight = pixelArray?.height,
+            pixelArrayWidth = activeArray?.width,
+            pixelArrayHeight = activeArray?.height,
             sensorWidthMm = physicalSize?.width?.takeIf { it > 0f },
             sensorHeightMm = physicalSize?.height?.takeIf { it > 0f },
             apertures = safeGet(chars, restrictedKeys, CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)
@@ -170,6 +191,7 @@ internal object CameraPlatformProbe {
     }
 
     private fun probeStreams(
+        cameraId: String,
         chars: CameraCharacteristics,
         restrictedKeys: Set<CameraCharacteristics.Key<*>>,
     ): ProbedStreams {
@@ -183,7 +205,7 @@ internal object CameraPlatformProbe {
             ?.maxOfOrNull { it.upper }
         return ProbedStreams(
             maxPhoto = pickLargerSize(largestJpegSize(streamMap), largestJpegSize(maxResStreamMap)),
-            videoSpec = resolveMaxVideoSpec(streamMap, maxAeFps),
+            videoSpec = resolveMaxVideoSpec(cameraId, streamMap, maxAeFps),
             slowMoSpec = resolveBestHighSpeedVideo(streamMap),
             hasRawSizes = hasRawOutputSizes(streamMap, maxResStreamMap),
         )
@@ -221,19 +243,28 @@ internal object CameraPlatformProbe {
         return runCatching { chars.get(key) }.getOrNull()
     }
 
-    private fun resolveLargestPixelArray(
+    private fun resolveLargestActiveArray(
         chars: CameraCharacteristics,
         restrictedKeys: Set<CameraCharacteristics.Key<*>>,
     ): Size? {
-        val standard = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-            ?: safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+        val activeStd = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            ?.let { Size(it.width(), it.height()) }
+        val activeMaxRes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION)
                 ?.let { Size(it.width(), it.height()) }
-        val maxRes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        } else {
+            null
+        }
+        val activeBest = pickLargerSize(activeStd, activeMaxRes)
+        if (activeBest != null) return activeBest
+
+        val pixelStd = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+        val pixelMaxRes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE_MAXIMUM_RESOLUTION)
         } else {
             null
         }
-        return pickLargerSize(standard, maxRes)
+        return pickLargerSize(pixelStd, pixelMaxRes)
     }
 
     private fun largestJpegSize(map: StreamConfigurationMap?): Size? =
@@ -250,6 +281,69 @@ internal object CameraPlatformProbe {
     }
 
     private fun resolveMaxVideoSpec(
+        cameraId: String,
+        streamMap: StreamConfigurationMap?,
+        maxAeFps: Int?,
+    ): VideoResolutionFps? {
+        probeCamcorderProfileMaxVideo(cameraId)?.let { return it }
+        return resolveVideoSpecFromStreamMap(streamMap, maxAeFps)
+    }
+
+    private fun probeCamcorderProfileMaxVideo(cameraId: String): VideoResolutionFps? {
+        val numericId = cameraId.toIntOrNull() ?: return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            probeModernCamcorderProfiles(cameraId)
+        } else {
+            probeLegacyCamcorderProfiles(numericId)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun probeModernCamcorderProfiles(cameraId: String): VideoResolutionFps? {
+        var best: VideoResolutionFps? = null
+        for (quality in MODERN_CAMCORDER_QUALITIES) {
+            val profiles = runCatching { CamcorderProfile.getAll(cameraId, quality) }.getOrNull() ?: continue
+            for (video in profiles.videoProfiles) {
+                if (video.width <= 0 || video.height <= 0) continue
+                val fps = video.frameRate.takeIf { it > 0 }?.let { CameraSpecCollector.normalizeVideoFps(it) }
+                val candidate = VideoResolutionFps(video.width, video.height, fps)
+                if (isBetterStandardVideo(candidate, best)) {
+                    best = candidate
+                }
+            }
+        }
+        return best
+    }
+
+    @Suppress("DEPRECATION")
+    private fun probeLegacyCamcorderProfiles(cameraIdInt: Int): VideoResolutionFps? {
+        var best: VideoResolutionFps? = null
+        for (quality in LEGACY_CAMCORDER_QUALITIES) {
+            val supported = runCatching { CamcorderProfile.hasProfile(cameraIdInt, quality) }.getOrDefault(false)
+            if (!supported) continue
+            val profile = runCatching { CamcorderProfile.get(cameraIdInt, quality) }.getOrNull() ?: continue
+            if (profile.videoFrameWidth <= 0 || profile.videoFrameHeight <= 0) continue
+            val fps = profile.videoFrameRate.takeIf { it > 0 }?.let { CameraSpecCollector.normalizeVideoFps(it) }
+            val candidate = VideoResolutionFps(profile.videoFrameWidth, profile.videoFrameHeight, fps)
+            if (isBetterStandardVideo(candidate, best)) {
+                best = candidate
+            }
+        }
+        return best
+    }
+
+    private fun isBetterStandardVideo(
+        candidate: VideoResolutionFps,
+        current: VideoResolutionFps?,
+    ): Boolean {
+        if (current == null) return true
+        val candArea = candidate.width.toLong() * candidate.height.toLong()
+        val currArea = current.width.toLong() * current.height.toLong()
+        if (candArea != currArea) return candArea > currArea
+        return (candidate.fps ?: 0) > (current.fps ?: 0)
+    }
+
+    private fun resolveVideoSpecFromStreamMap(
         streamMap: StreamConfigurationMap?,
         maxAeFps: Int?,
     ): VideoResolutionFps? {
@@ -257,7 +351,7 @@ internal object CameraPlatformProbe {
         val mediaRecorderSizes = runCatching {
             streamMap.getOutputSizes(MediaRecorder::class.java)?.toList()
         }.getOrNull().orEmpty()
-        val (targetClass, sizes) = if (mediaRecorderSizes.isNotEmpty()) {
+        val (targetClass, allSizes) = if (mediaRecorderSizes.isNotEmpty()) {
             MediaRecorder::class.java to mediaRecorderSizes
         } else {
             val previewSizes = runCatching {
@@ -265,7 +359,8 @@ internal object CameraPlatformProbe {
             }.getOrNull().orEmpty()
             SurfaceTexture::class.java to previewSizes
         }
-        val largest = sizes.maxByOrNull { sizeArea(it) } ?: return null
+        val videoAspectSizes = allSizes.filter { CameraSpecCollector.isStandardVideoAspect(it.width, it.height) }
+        val largest = videoAspectSizes.maxByOrNull { sizeArea(it) } ?: return null
         val minDurationNs = runCatching { streamMap.getOutputMinFrameDuration(targetClass, largest) }
             .getOrDefault(0L)
         val readoutFps = if (minDurationNs > 0L) {
@@ -402,7 +497,7 @@ internal object CameraPlatformProbe {
     ): RawPhysicalLensInfo {
         val chars = manager.getCameraCharacteristics(physicalId)
         val restrictedKeys = readRestrictedKeys(chars)
-        val pixelArray = resolveLargestPixelArray(chars, restrictedKeys)
+        val activeArray = resolveLargestActiveArray(chars, restrictedKeys)
         val physicalSize = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
         val apertures = safeGet(chars, restrictedKeys, CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)
             ?.filter { it > 0f }.orEmpty()
@@ -412,8 +507,8 @@ internal object CameraPlatformProbe {
             ?.toSet().orEmpty()
         return RawPhysicalLensInfo(
             cameraId = physicalId,
-            pixelArrayWidth = pixelArray?.width,
-            pixelArrayHeight = pixelArray?.height,
+            pixelArrayWidth = activeArray?.width,
+            pixelArrayHeight = activeArray?.height,
             sensorWidthMm = physicalSize?.width?.takeIf { it > 0f },
             sensorHeightMm = physicalSize?.height?.takeIf { it > 0f },
             apertures = apertures,

@@ -519,8 +519,10 @@
     <string name="text_camera_overview">Panoramica fotocamere</string>
     <string name="desc_camera_overview">Riepilogo delle fotocamere esposte da Android Camera2, inclusi orientamento, livello hardware massimo e funzionalità chiave rilevate senza permessi.</string>
     <string name="tip_camera_zero_permission">Letto tramite CameraManager senza richiedere il permesso CAMERA. Su Android 10+, le chiavi private di calibrazione e posa restano nascoste.</string>
-    <string name="camera_count_single">1 fotocamera</string>
-    <string name="camera_count_multiple">%1$d fotocamere</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d fotocamera</item>
+        <item quantity="other">%1$d fotocamere</item>
+    </plurals>
     <string name="camera_count_facing">%1$d %2$s</string>
     <string name="camera_up_to_level">Fino a %1$s</string>
     <string name="camera_facing_back">Posteriore</string>
@@ -536,7 +538,10 @@
     <string name="desc_camera_sensor">Metadati statici Camera2 su sensore, ottica, risoluzioni massime, livello hardware e funzionalità riportate da CameraCharacteristics.</string>
     <string name="camera_focal_eq_short">eq.</string>
     <string name="camera_zoom_up_to">Fino a %1$s</string>
-    <string name="camera_lenses_count">%1$d obiettivi</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d obiettivo</item>
+        <item quantity="other">%1$d obiettivi</item>
+    </plurals>
     <string name="camera_chip_multi_camera">Multi-fotocamera</string>
     <string name="camera_cap_raw">RAW</string>
     <string name="camera_cap_ois">OIS</string>
@@ -574,5 +579,8 @@
     <string name="highlight_camera_pro_title">Hardware Camera2 professionale</string>
     <string name="highlight_camera_pro_sub">Supporta %1$s per controlli manuali e acquisizione foto/video di fascia alta.</string>
     <string name="highlight_camera_capable_title">Controllo Camera2 completo</string>
-    <string name="highlight_camera_capable_sub">Espone %1$d fotocamere con controlli Camera2 completi per scatti versatili.</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">Espone %1$d fotocamera con controlli Camera2 completi per scatti versatili.</item>
+        <item quantity="other">Espone %1$d fotocamere con controlli Camera2 completi per scatti versatili.</item>
+    </plurals>
 </resources>

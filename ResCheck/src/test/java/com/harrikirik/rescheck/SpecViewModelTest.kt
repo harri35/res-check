@@ -145,6 +145,25 @@ class SpecViewModelTest {
     }
 
     @Test
+    fun mergeVideoEntries_insertsBeforeExistingCameraEntriesWhenVideoArrivesSecond() {
+        val withCameras = listOf(
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+            SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "2 cameras", ""),
+            SpecEntry("xr_platform_apis", SpecCategoryType.HARDWARE, "XR", "XR APIs", "Spatial", ""),
+        )
+        val video = listOf(
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "AV1", ""),
+        )
+
+        val merged = SpecViewModel.mergeVideoEntries(withCameras, video)
+
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "camera_overview", "xr_platform_apis"),
+            merged.map { it.id },
+        )
+    }
+
+    @Test
     fun selectionHelpers_supportCtrlToggleAndShiftRange() {
         var selection = SpecViewModel.SelectionState()
         selection = SpecViewModel.updateToggleSelection(selection, "a")
