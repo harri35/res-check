@@ -18,7 +18,11 @@ ext {
     versionBuild = 0
 
     isReleaseBuild = gradle.startParameter.taskNames.any {
-        it.endsWith("buildAllRelease") || it.endsWith("bundleRelease")
+        it.endsWith("buildAllRelease") ||
+            it.endsWith("bundleRelease") ||
+            it.endsWith("bundlePlayStoreRelease") ||
+            it.endsWith("lintRelease") ||
+            it.endsWith("lintPlayStoreRelease")
     }
 
     computeBaseVersionCode = {
