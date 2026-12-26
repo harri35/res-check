@@ -33,7 +33,7 @@ definitions:
     # Build QA
     - &stepBuildQA
       name: Build Android QA
-      script: ./gradlew clean buildQA
+      script: ./gradlew clean checkCode buildQA
     # Build DEBUG
     - &stepBuildDebug
       name: Build Android
