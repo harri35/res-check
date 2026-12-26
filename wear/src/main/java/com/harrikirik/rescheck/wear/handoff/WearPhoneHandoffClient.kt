@@ -9,6 +9,7 @@ import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.common.util.concurrent.ListenableFuture
+import com.harrikirik.rescheck.wear.BuildConfig
 import com.harrikirik.rescheck.wear.WatchReportContract
 import com.harrikirik.rescheck.wear.WatchReportPayload
 import kotlinx.coroutines.CancellationException
@@ -48,7 +49,10 @@ class WearPhoneHandoffClient(private val context: Context) {
             }.asPutDataRequest().setUrgent()
 
             Wearable.getDataClient(context).putDataItem(request).await()
-            launchRemoteUri(WatchReportContract.buildDeepLinkUri(payload.timestampMs), receiverNode.id)
+            launchRemoteUri(
+                WatchReportContract.buildDeepLinkUri(payload.timestampMs, BuildConfig.WATCH_REPORT_SCHEME),
+                receiverNode.id,
+            )
             PhoneHandoffResult.OpenedOnPhone
         } else {
             val connectedNodes = Wearable.getNodeClient(context).connectedNodes.await()

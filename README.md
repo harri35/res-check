@@ -36,18 +36,32 @@ All form factors ship under the **same Play Store listing (`com.harrikirik.resch
 
 Shared semantic version numbers (`versionMajor`, `versionMinor`, `versionPatch`, `versionBuild`) are managed centrally in [gradle/versioning.gradle](gradle/versioning.gradle). For step-by-step release instructions and Google Play Console form-factor track publishing (Standard vs. Wear OS), see [RELEASE_GUIDE.md](RELEASE_GUIDE.md).
 
+## Build Flavors (Side-by-Side QA)
+
+Both `:ResCheck` and `:wear` define two product flavors under the `default` dimension so local debug and minified release builds can be installed **side-by-side with the Google Play Store app**:
+
+| Flavor | Application ID | Launcher Label & Icon | Signing | Watch → Phone Deep Link |
+| --- | --- | --- | --- | --- |
+| `development` *(default)* | `com.harrikirik.rescheck.develop` | `ResCheck Dev` (amber-tinted adaptive icon) | Always `debug.keystore` (both debug & release) | `rescheck-dev://watch-report` |
+| `playStore` | `com.harrikirik.rescheck` | `ResCheck` (white adaptive icon) | `debug.keystore` on debug; Play upload key on CI release | `rescheck://watch-report` |
+
+> **Wear OS → Phone handoff note:** Google Play Services Wearable Data Layer (`DataClient` / `CapabilityClient`) isolates communication by `(applicationId, signing certificate)`, and each flavor registers its own deep-link scheme (`rescheck-dev://` vs. `rescheck://`). To test Watch → Phone handoff, install the **matching flavor** (`development` on both watch and phone, or `playStore` on both).
+
 ## Build & Verification Commands
 
 ```powershell
 # Run Detekt, ktlint, and Checkstyle across all modules
 .\gradlew checkCode
 
-# Run local unit tests across all modules
-.\gradlew :core-specs:testDebugUnitTest :ResCheck:testDebugUnitTest :wear:testDebugUnitTest
+# Run local unit tests across all modules (development & playStore)
+.\gradlew :core-specs:testDebugUnitTest :ResCheck:testDevelopmentDebugUnitTest :ResCheck:testPlayStoreDebugUnitTest :wear:testDevelopmentDebugUnitTest :wear:testPlayStoreDebugUnitTest
 
-# Build debug APKs for both :ResCheck and :wear
+# Build local debug-signed QA APKs (developmentDebug, developmentRelease, playStoreDebug) + checks
+.\gradlew buildQA
+
+# Build all 4 variants (development + playStore, debug + release) with tests & lint
 .\gradlew buildAllDebug
 
-# Build Play Store release AABs (with strict MissingTranslation lint)
+# Build Play Store release AABs/APKs + playStoreDebug (with strict MissingTranslation lint)
 .\gradlew buildAllRelease
 ```
