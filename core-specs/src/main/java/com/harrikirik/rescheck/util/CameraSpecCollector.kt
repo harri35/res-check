@@ -29,6 +29,7 @@ object CameraSpecCollector {
     private const val MIN_VALID_35MM_EQ = 5
     private const val MAX_VALID_35MM_EQ = 1000
     private const val MIN_SIGNIFICANT_ZOOM = 1.05f
+    private const val MAX_SIGNIFICANT_ZOOM_OUT = 0.95f
     private const val NEAR_INTEGER_EPSILON = 0.05
     private const val FPS_SNAP_TOLERANCE = 2
     private const val MIN_HIGH_SPEED_FPS = 60
@@ -62,7 +63,6 @@ object CameraSpecCollector {
     private const val WIDTH_720P = 1280
 
     private val STANDARD_VIDEO_FPS = intArrayOf(FPS_24, FPS_30, FPS_60, FPS_120, FPS_240, FPS_480, FPS_960)
-    private val SANITIZE_ID_REGEX = Regex("[^a-zA-Z0-9_]")
 
     private data class ResolutionTier(val width: Int, val height: Int, val label: String)
 
@@ -211,8 +211,7 @@ object CameraSpecCollector {
                 .thenBy { it.cameraId },
         )
 
-    internal fun cameraSpecId(cameraId: String): String =
-        "camera_id_${SANITIZE_ID_REGEX.replace(cameraId, "_")}"
+    internal fun cameraSpecId(cameraId: String): String = "camera_id_$cameraId"
 
     internal fun formatMegapixels(width: Int?, height: Int?): String? {
         if (!isValidPositiveIntPair(width, height)) return null
@@ -326,9 +325,12 @@ object CameraSpecCollector {
     }
 
     internal fun formatZoomRange(minZoom: Float?, maxZoom: Float?, upToFormat: (String) -> String): String? {
-        if (maxZoom == null || maxZoom < MIN_SIGNIFICANT_ZOOM) return null
+        if (maxZoom == null || maxZoom <= 0f) return null
+        val hasValidRange = minZoom != null && minZoom > 0f && minZoom < maxZoom
+        val hasZoomOut = hasValidRange && minZoom <= MAX_SIGNIFICANT_ZOOM_OUT
+        if (!hasZoomOut && maxZoom < MIN_SIGNIFICANT_ZOOM) return null
         val maxFormatted = "${formatTrimmedZoom(maxZoom)}×"
-        return if (minZoom != null && minZoom > 0f && minZoom < maxZoom) {
+        return if (hasValidRange) {
             "${formatTrimmedZoom(minZoom)}× – $maxFormatted"
         } else {
             upToFormat(maxFormatted)

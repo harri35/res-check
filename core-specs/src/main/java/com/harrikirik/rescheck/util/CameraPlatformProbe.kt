@@ -255,18 +255,21 @@ internal object CameraPlatformProbe {
         return pickLargerSize(pixelStd, pixelMaxRes)
     }
 
+    private fun allOutputSizes(map: StreamConfigurationMap?, format: Int): List<Size> {
+        if (map == null) return emptyList()
+        val standard = runCatching { map.getOutputSizes(format)?.toList() }.getOrNull().orEmpty()
+        val highRes = runCatching { map.getHighResolutionOutputSizes(format)?.toList() }.getOrNull().orEmpty()
+        return standard + highRes
+    }
+
     private fun largestJpegSize(map: StreamConfigurationMap?): Size? =
-        runCatching { map?.getOutputSizes(ImageFormat.JPEG)?.maxByOrNull { sizeArea(it) } }.getOrNull()
+        allOutputSizes(map, ImageFormat.JPEG).maxByOrNull { sizeArea(it) }
 
     private fun hasRawOutputSizes(
         standardMap: StreamConfigurationMap?,
         maxResMap: StreamConfigurationMap?,
-    ): Boolean {
-        val stdRaw = runCatching { standardMap?.getOutputSizes(ImageFormat.RAW_SENSOR) }.getOrNull()
-        if (!stdRaw.isNullOrEmpty()) return true
-        val maxResRaw = runCatching { maxResMap?.getOutputSizes(ImageFormat.RAW_SENSOR) }.getOrNull()
-        return !maxResRaw.isNullOrEmpty()
-    }
+    ): Boolean = allOutputSizes(standardMap, ImageFormat.RAW_SENSOR).isNotEmpty() ||
+        allOutputSizes(maxResMap, ImageFormat.RAW_SENSOR).isNotEmpty()
 
     private fun resolveMaxVideoSpec(
         cameraId: String,
@@ -485,8 +488,9 @@ internal object CameraPlatformProbe {
             .filter { it != logicalId }
             .sortedWith(compareBy<String> { it.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it })
         if (physicalIds.isEmpty()) return emptyList()
-        return physicalIds.mapNotNull { physicalId ->
-            runCatching { probeSinglePhysicalLens(manager, physicalId) }.getOrNull()
+        return physicalIds.map { physicalId ->
+            runCatching { probeSinglePhysicalLens(manager, physicalId) }
+                .getOrElse { RawPhysicalLensInfo(cameraId = physicalId) }
         }
     }
 

@@ -92,11 +92,13 @@ class CameraSpecCollectorTest {
     }
 
     @Test
-    fun formatZoomRange_handlesOpticalRangeDigitalMaxAndNoZoom() {
+    fun formatZoomRange_handlesOpticalRangeZoomOutDigitalMaxAndNoZoom() {
         val upTo: (String) -> String = { "Up to $it" }
         assertEquals("0.5× – 30×", CameraSpecCollector.formatZoomRange(0.5f, 30.0f, upTo))
+        assertEquals("0.5× – 1×", CameraSpecCollector.formatZoomRange(0.5f, 1.0f, upTo))
         assertEquals("Up to 8×", CameraSpecCollector.formatZoomRange(null, 8.0f, upTo))
         assertNull(CameraSpecCollector.formatZoomRange(1.0f, 1.0f, upTo))
+        assertNull(CameraSpecCollector.formatZoomRange(1.0f, 1.02f, upTo))
         assertNull(CameraSpecCollector.formatZoomRange(null, null, upTo))
     }
 
@@ -132,8 +134,9 @@ class CameraSpecCollectorTest {
     }
 
     @Test
-    fun cameraSpecId_sanitizesNonAlphanumericCameraIds() {
+    fun cameraSpecId_preservesDistinctPunctuationCameraIds() {
         assertEquals("camera_id_0", CameraSpecCollector.cameraSpecId("0"))
-        assertEquals("camera_id_usb_0_1", CameraSpecCollector.cameraSpecId("usb-0:1"))
+        assertEquals("camera_id_usb-0:1", CameraSpecCollector.cameraSpecId("usb-0:1"))
+        assertEquals("camera_id_usb_0_1", CameraSpecCollector.cameraSpecId("usb_0_1"))
     }
 }
