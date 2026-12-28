@@ -584,4 +584,12 @@
         <item quantity="one">Exposes %1$d camera with full Camera2 controls for versatile capture.</item>
         <item quantity="other">Exposes %1$d cameras with full Camera2 controls for versatile capture.</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2 ID</item>
+        <item quantity="other">%1$d Camera2 IDs</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL crop/zoom sub-IDs (%2$s)</item>
+    </plurals>
 </resources>

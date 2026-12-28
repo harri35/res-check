@@ -508,6 +508,11 @@ internal object CameraPlatformProbe {
             ?.filter { it > 0f }.orEmpty()
         val oisModes = safeGet(chars, restrictedKeys, CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
             ?.toSet().orEmpty()
+        val caps = safeGet(chars, restrictedKeys, CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            ?.toSet().orEmpty()
+        val isBackwardCompatible = caps.isEmpty() ||
+            CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE in caps
+        val colorFilter = safeGet(chars, restrictedKeys, CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT)
         return RawPhysicalLensInfo(
             cameraId = physicalId,
             pixelArrayWidth = activeArray?.width,
@@ -517,6 +522,8 @@ internal object CameraPlatformProbe {
             apertures = apertures,
             focalLengthsMm = focalLengths,
             hasOis = CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON in oisModes,
+            colorFilterArrangement = colorFilter,
+            isBackwardCompatible = isBackwardCompatible,
         )
     }
 

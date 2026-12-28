@@ -606,11 +606,7 @@ private fun sampleLocalizedCameraSnapshot(): CameraSnapshot = CameraSnapshot(
             hdrCaptureFormats = listOf(CameraHdrFormat.HLG10, CameraHdrFormat.HDR10_PLUS),
             isLogicalMultiCamera = true,
             extensions = listOf(CameraExtension.NIGHT, CameraExtension.HDR, CameraExtension.BOKEH),
-            physicalLenses = listOf(
-                RawPhysicalLensInfo("2", 8160, 6144, 9.8f, 7.3f, listOf(1.68f), listOf(6.9f), hasOis = true),
-                RawPhysicalLensInfo("3", 8000, 6000, 5.6f, 4.2f, listOf(1.7f), listOf(2.0f), hasOis = false),
-                RawPhysicalLensInfo("4", 8000, 6000, 5.6f, 4.2f, listOf(2.8f), listOf(18.0f), hasOis = true),
-            ),
+            physicalLenses = sampleLocalizedPhysicalLenses(),
         ),
         RawCameraInfo(
             cameraId = "1",
@@ -629,6 +625,15 @@ private fun sampleLocalizedCameraSnapshot(): CameraSnapshot = CameraSnapshot(
             supportsManualSensor = true,
         ),
     ),
+)
+
+@Suppress("MagicNumber")
+private fun sampleLocalizedPhysicalLenses(): List<RawPhysicalLensInfo> = listOf(
+    RawPhysicalLensInfo("2", 8160, 6144, 9.8f, 7.3f, listOf(1.68f), listOf(6.9f), hasOis = true),
+    RawPhysicalLensInfo("3", 8000, 6000, 5.6f, 4.2f, listOf(1.7f), listOf(2.0f), hasOis = false),
+    RawPhysicalLensInfo("4", 8000, 6000, 5.6f, 4.2f, listOf(2.8f), listOf(18.0f), hasOis = true),
+    RawPhysicalLensInfo("5", 4080, 3072, 4.9f, 3.7f, listOf(1.68f), listOf(6.9f), hasOis = true),
+    RawPhysicalLensInfo("6", 8160, 6144, 2.8f, 2.1f, listOf(2.8f), listOf(18.0f), hasOis = true),
 )
 
 @Preview(name = "All Highlights Gallery Dark", widthDp = 412, heightDp = 1420, showBackground = true)

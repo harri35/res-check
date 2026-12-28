@@ -583,4 +583,12 @@
         <item quantity="one">विविध फ़ोटोग्राफ़ी के लिए पूर्ण Camera2 नियंत्रण के साथ %1$d कैमरा उपलब्ध कराता है।</item>
         <item quantity="other">विविध फ़ोटोग्राफ़ी के लिए पूर्ण Camera2 नियंत्रण के साथ %1$d कैमरे उपलब्ध कराता है।</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2 ID</item>
+        <item quantity="other">%1$d Camera2 IDs</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL क्रॉप/ज़ूम सब-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL क्रॉप/ज़ूम सब-IDs (%2$s)</item>
+    </plurals>
 </resources>

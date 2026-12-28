@@ -583,4 +583,12 @@
         <item quantity="one">Expone %1$d cámara con controles Camera2 completos para captura versátil.</item>
         <item quantity="other">Expone %1$d cámaras con controles Camera2 completos para captura versátil.</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d ID de Camera2</item>
+        <item quantity="other">%1$d IDs de Camera2</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d sub-ID de recorte/zoom del HAL (%2$s)</item>
+        <item quantity="other">+%1$d sub-IDs de recorte/zoom del HAL (%2$s)</item>
+    </plurals>
 </resources>

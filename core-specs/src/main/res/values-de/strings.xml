@@ -584,4 +584,12 @@
         <item quantity="one">Bietet %1$d Kamera mit voller Camera2-Steuerung für vielseitige Aufnahmen.</item>
         <item quantity="other">Bietet %1$d Kameras mit voller Camera2-Steuerung für vielseitige Aufnahmen.</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2-ID</item>
+        <item quantity="other">%1$d Camera2-IDs</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL-Crop-/Zoom-Sub-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL-Crop-/Zoom-Sub-IDs (%2$s)</item>
+    </plurals>
 </resources>

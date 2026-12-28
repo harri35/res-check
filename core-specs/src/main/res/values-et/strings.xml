@@ -584,4 +584,12 @@
         <item quantity="one">Pakub %1$d kaamerat täieliku Camera2 juhtimisega mitmekülgseks pildistamiseks.</item>
         <item quantity="other">Pakub %1$d kaamerat täieliku Camera2 juhtimisega mitmekülgseks pildistamiseks.</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2 ID</item>
+        <item quantity="other">%1$d Camera2 ID-d</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL kärpe-/suumi alam-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL kärpe-/suumi alam-ID-d (%2$s)</item>
+    </plurals>
 </resources>

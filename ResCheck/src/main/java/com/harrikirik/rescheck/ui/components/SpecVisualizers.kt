@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -430,8 +431,11 @@ fun CameraSensorVisualizer(
                 chips = detail.extensionChips,
             )
         }
-        if (detail.physicalLenses.isNotEmpty()) {
-            CameraPhysicalLensesBox(lenses = detail.physicalLenses)
+        if (detail.physicalLenses.isNotEmpty() || detail.croppedSubCameraIds.isNotEmpty()) {
+            CameraPhysicalLensesBox(
+                lenses = detail.physicalLenses,
+                croppedSubCameraIds = detail.croppedSubCameraIds,
+            )
         }
     }
 }
@@ -538,7 +542,10 @@ private fun CameraLabeledChipsGroup(
 }
 
 @Composable
-private fun CameraPhysicalLensesBox(lenses: List<PhysicalCameraLensDetail>) {
+private fun CameraPhysicalLensesBox(
+    lenses: List<PhysicalCameraLensDetail>,
+    croppedSubCameraIds: List<String>,
+) {
     val oisLabel = stringResource(R.string.camera_cap_ois)
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -567,6 +574,18 @@ private fun CameraPhysicalLensesBox(lenses: List<PhysicalCameraLensDetail>) {
                     text = parts.joinToString(" · "),
                     style = ApiCodeTextStyle,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (croppedSubCameraIds.isNotEmpty()) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.camera_detail_sub_ids_footnote,
+                        croppedSubCameraIds.size,
+                        croppedSubCameraIds.size,
+                        croppedSubCameraIds.joinToString(", "),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

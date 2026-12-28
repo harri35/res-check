@@ -140,6 +140,7 @@ data class CameraDetail(
     val capabilityChips: List<String> = emptyList(),
     val extensionChips: List<String> = emptyList(),
     val physicalLenses: List<PhysicalCameraLensDetail> = emptyList(),
+    val croppedSubCameraIds: List<String> = emptyList(),
 )
 
 @Immutable

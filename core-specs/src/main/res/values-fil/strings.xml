@@ -583,4 +583,12 @@
         <item quantity="one">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
         <item quantity="other">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
     </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2 ID</item>
+        <item quantity="other">%1$d Camera2 ID</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
+    </plurals>
 </resources>

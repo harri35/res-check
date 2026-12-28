@@ -141,4 +141,88 @@ class CameraSpecCollectorTest {
         assertEquals("camera_id_usb-0:1", CameraSpecCollector.cameraSpecId("usb-0:1"))
         assertEquals("camera_id_usb_0_1", CameraSpecCollector.cameraSpecId("usb_0_1"))
     }
+
+    @Test
+    fun partitionPhysicalLenses_separatesPixel8ProInSensorCropsBySensorArea() {
+        val pixel8ProBackLenses = listOf(
+            RawPhysicalLensInfo("2", 8160, 6144, 9.8f, 7.4f, listOf(1.68f), listOf(6.9f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("3", 8000, 6000, 6.4f, 4.8f, listOf(1.95f), listOf(2.2f), hasOis = false, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("4", 4032, 3024, 5.6f, 4.2f, listOf(2.8f), listOf(18.0f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("5", 4080, 3072, 4.9f, 3.7f, listOf(1.68f), listOf(6.9f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("6", 8064, 6048, 2.8f, 2.1f, listOf(2.8f), listOf(18.0f), hasOis = true, colorFilterArrangement = 0),
+        )
+
+        val partitioned = CameraSpecCollector.partitionPhysicalLenses(pixel8ProBackLenses)
+
+        assertEquals(listOf("2", "3", "4"), partitioned.primaryLenses.map { it.cameraId })
+        assertEquals(listOf("5", "6"), partitioned.subCameraIds)
+    }
+
+    @Test
+    fun partitionPhysicalLenses_promotesUncroppedSingleFrontLensAndKeepsStereoPairs() {
+        val frontCamera = RawCameraInfo(
+            cameraId = "1",
+            facing = CameraFacing.FRONT,
+            pixelArrayWidth = 3440,
+            pixelArrayHeight = 2448,
+            sensorWidthMm = 4.2f,
+            sensorHeightMm = 3.0f,
+            apertures = listOf(2.2f),
+            focalLengthsMm = listOf(2.7f),
+            isLogicalMultiCamera = true,
+            physicalLenses = listOf(
+                RawPhysicalLensInfo("7", 3840, 2736, 4.7f, 3.3f, listOf(2.2f), listOf(2.7f), colorFilterArrangement = 0),
+                RawPhysicalLensInfo("8", 3440, 2448, 4.2f, 3.0f, listOf(2.2f), listOf(2.7f), colorFilterArrangement = 0),
+            ),
+        )
+        val partitionedFront = CameraSpecCollector.partitionPhysicalLenses(frontCamera.physicalLenses)
+        assertEquals(listOf("7"), partitionedFront.primaryLenses.map { it.cameraId })
+        assertEquals(listOf("8"), partitionedFront.subCameraIds)
+        val promoted = CameraSpecCollector.resolvePromotedSingleLens(frontCamera, partitionedFront)
+        assertEquals("7", promoted?.cameraId)
+        assertEquals("10.5 MP", CameraSpecCollector.formatMegapixels(promoted?.pixelArrayWidth, promoted?.pixelArrayHeight))
+
+        // Two genuinely identical stereo lenses (same sensor area) must NOT be collapsed.
+        val stereoPair = listOf(
+            RawPhysicalLensInfo("10", 4000, 3000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
+            RawPhysicalLensInfo("11", 4000, 3000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
+        )
+        val partitionedStereo = CameraSpecCollector.partitionPhysicalLenses(stereoPair)
+        assertEquals(listOf("10", "11"), partitionedStereo.primaryLenses.map { it.cameraId })
+        assertEquals(emptyList<String>(), partitionedStereo.subCameraIds)
+    }
+
+    @Test
+    fun partitionPhysicalLenses_movesNonBackwardCompatibleAuxSensorToSubIds() {
+        val lenses = listOf(
+            RawPhysicalLensInfo("2", 4000, 3000, 5.6f, 4.2f, listOf(1.8f), listOf(5.0f), isBackwardCompatible = true),
+            RawPhysicalLensInfo("9", 640, 480, 2.0f, 1.5f, listOf(2.0f), listOf(2.0f), isBackwardCompatible = false),
+        )
+        val partitioned = CameraSpecCollector.partitionPhysicalLenses(lenses)
+        assertEquals(listOf("2"), partitioned.primaryLenses.map { it.cameraId })
+        assertEquals(listOf("9"), partitioned.subCameraIds)
+    }
+
+    @Test
+    fun countDistinctOverviewCameras_excludesLogicalWrapperWhenBackingIdsAreTopLevel() {
+        val pixel3Cameras = listOf(
+            RawCameraInfo(cameraId = "0", facing = CameraFacing.BACK, hardwareLevel = CameraHardwareLevel.LEVEL_3),
+            RawCameraInfo(
+                cameraId = "1",
+                facing = CameraFacing.FRONT,
+                hardwareLevel = CameraHardwareLevel.FULL,
+                isLogicalMultiCamera = true,
+                physicalLenses = listOf(
+                    RawPhysicalLensInfo(cameraId = "2"),
+                    RawPhysicalLensInfo(cameraId = "3"),
+                ),
+            ),
+            RawCameraInfo(cameraId = "2", facing = CameraFacing.FRONT, hardwareLevel = CameraHardwareLevel.LEVEL_3),
+            RawCameraInfo(cameraId = "3", facing = CameraFacing.FRONT, hardwareLevel = CameraHardwareLevel.LEVEL_3),
+        )
+
+        val counted = CameraSpecCollector.countDistinctOverviewCameras(pixel3Cameras)
+
+        assertEquals(listOf("0", "2", "3"), counted.map { it.cameraId })
+    }
 }

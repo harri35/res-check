@@ -37,6 +37,9 @@ object CameraSpecCollector {
     private const val DOUBLE_ZERO_SUFFIX_LEN = 3
     private const val MIN_VIDEO_ASPECT_RATIO = 1.65
     private const val MAX_VIDEO_ASPECT_RATIO = 1.95
+    private const val CROP_SENSOR_AREA_RATIO = 0.95
+    private const val FOCAL_KEY_SCALE = 10.0
+    private const val APERTURE_KEY_SCALE = 100.0
 
     private const val FPS_24 = 24
     private const val FPS_25 = 25
@@ -107,7 +110,27 @@ object CameraSpecCollector {
         val apertures: List<Float> = emptyList(),
         val focalLengthsMm: List<Float> = emptyList(),
         val hasOis: Boolean = false,
-    )
+        val colorFilterArrangement: Int? = null,
+        val isBackwardCompatible: Boolean = true,
+    ) {
+        internal val sensorAreaMm2: Double?
+            get() = if (isValidPositiveFloatPair(sensorWidthMm, sensorHeightMm)) {
+                sensorWidthMm!!.toDouble() * sensorHeightMm!!.toDouble()
+            } else {
+                null
+            }
+
+        internal val pixelArea: Long?
+            get() = if (isValidPositiveIntPair(pixelArrayWidth, pixelArrayHeight)) {
+                pixelArrayWidth!!.toLong() * pixelArrayHeight!!.toLong()
+            } else {
+                null
+            }
+    }
+
+    internal data class PartitionedPhysicalLenses(val primaryLenses: List<RawPhysicalLensInfo>, val subCameraIds: List<String>)
+
+    private data class OpticalGroupKey(val focalDeciMm: Int, val apertureCenti: Int, val colorFilter: Int?)
 
     data class RawCameraInfo(
         val cameraId: String,
@@ -346,6 +369,61 @@ object CameraSpecCollector {
     private fun isValidPositiveFloatPair(first: Float?, second: Float?): Boolean =
         first != null && second != null && first > 0f && second > 0f
 
+    internal fun partitionPhysicalLenses(lenses: List<RawPhysicalLensInfo>): PartitionedPhysicalLenses {
+        if (lenses.isEmpty()) return PartitionedPhysicalLenses(emptyList(), emptyList())
+        val maxAreaByKey = HashMap<OpticalGroupKey, Double>()
+        for (lens in lenses) {
+            if (!lens.isBackwardCompatible) continue
+            val key = opticalGroupKey(lens) ?: continue
+            val area = lens.sensorAreaMm2 ?: continue
+            val existing = maxAreaByKey[key]
+            if (existing == null || area > existing) {
+                maxAreaByKey[key] = area
+            }
+        }
+        val primary = ArrayList<RawPhysicalLensInfo>(lenses.size)
+        val subIds = ArrayList<String>()
+        for (lens in lenses) {
+            if (isCroppedOrAuxSubCamera(lens, maxAreaByKey)) {
+                subIds.add(lens.cameraId)
+            } else {
+                primary.add(lens)
+            }
+        }
+        return PartitionedPhysicalLenses(primaryLenses = primary, subCameraIds = subIds)
+    }
+
+    private fun isCroppedOrAuxSubCamera(
+        lens: RawPhysicalLensInfo,
+        maxAreaByKey: Map<OpticalGroupKey, Double>,
+    ): Boolean {
+        if (!lens.isBackwardCompatible) return true
+        val key = opticalGroupKey(lens) ?: return false
+        val area = lens.sensorAreaMm2 ?: return false
+        val maxArea = maxAreaByKey[key] ?: return false
+        return area < maxArea * CROP_SENSOR_AREA_RATIO
+    }
+
+    private fun opticalGroupKey(lens: RawPhysicalLensInfo): OpticalGroupKey? {
+        val focals = lens.focalLengthsMm.filter { it > 0f }
+        val apertures = lens.apertures.filter { it > 0f }
+        if (focals.size != 1 || apertures.size != 1) return null
+        return OpticalGroupKey(
+            focalDeciMm = (focals.first().toDouble() * FOCAL_KEY_SCALE).roundToInt(),
+            apertureCenti = (apertures.first().toDouble() * APERTURE_KEY_SCALE).roundToInt(),
+            colorFilter = lens.colorFilterArrangement,
+        )
+    }
+
+    internal fun countDistinctOverviewCameras(cameras: List<RawCameraInfo>): List<RawCameraInfo> {
+        val topLevelIds = cameras.map { it.cameraId }.toSet()
+        return cameras.filterNot { camera ->
+            if (!camera.isLogicalMultiCamera) return@filterNot false
+            val primaryLenses = partitionPhysicalLenses(camera.physicalLenses).primaryLenses
+            primaryLenses.isNotEmpty() && primaryLenses.all { it.cameraId in topLevelIds }
+        }
+    }
+
     private fun buildOverviewEntry(
         context: Context,
         section: String,
@@ -353,9 +431,10 @@ object CameraSpecCollector {
         supportsConcurrentCapture: Boolean,
         cameraEntryIds: List<String>,
     ): SpecEntry {
-        val backCount = cameras.count { it.facing == CameraFacing.BACK }
-        val frontCount = cameras.count { it.facing == CameraFacing.FRONT }
-        val externalCount = cameras.count { it.facing == CameraFacing.EXTERNAL }
+        val counted = countDistinctOverviewCameras(cameras)
+        val backCount = counted.count { it.facing == CameraFacing.BACK }
+        val frontCount = counted.count { it.facing == CameraFacing.FRONT }
+        val externalCount = counted.count { it.facing == CameraFacing.EXTERNAL }
         val facingSummary = buildList {
             if (backCount > 0) add(context.getString(R.string.camera_count_facing, backCount, facingLabel(context, CameraFacing.BACK)))
             if (frontCount > 0) add(context.getString(R.string.camera_count_facing, frontCount, facingLabel(context, CameraFacing.FRONT)))
@@ -366,7 +445,7 @@ object CameraSpecCollector {
         val highestLevel = cameras.maxByOrNull { it.hardwareLevel.rank }?.hardwareLevel
             ?.takeIf { it != CameraHardwareLevel.UNKNOWN }
 
-        val countLabel = context.resources.getQuantityString(R.plurals.camera_count, cameras.size, cameras.size)
+        val countLabel = context.resources.getQuantityString(R.plurals.camera_count, counted.size, counted.size)
         val countWithFacing = if (facingSummary.isNotEmpty()) {
             "$countLabel (${facingSummary.joinToString(", ")})"
         } else {
@@ -377,7 +456,7 @@ object CameraSpecCollector {
             highestLevel?.let { context.getString(R.string.camera_up_to_level, it.label) },
         ).joinToString(" · ")
 
-        val chips = buildOverviewChips(context, cameras, highestLevel, supportsConcurrentCapture)
+        val chips = buildOverviewChips(context, cameras, counted.size, highestLevel, supportsConcurrentCapture)
         return SpecEntry(
             id = "camera_overview",
             categoryType = SpecCategoryType.HARDWARE,
@@ -396,12 +475,16 @@ object CameraSpecCollector {
     private fun buildOverviewChips(
         context: Context,
         cameras: List<RawCameraInfo>,
+        distinctCount: Int,
         highestLevel: CameraHardwareLevel?,
         supportsConcurrentCapture: Boolean,
     ): List<String> = buildList {
         highestLevel?.let { add(it.label) }
-        val totalPhysical = cameras.sumOf { it.physicalLenses.size }
-        if (totalPhysical > 0) {
+        if (cameras.size > distinctCount) {
+            add(context.resources.getQuantityString(R.plurals.camera_chip_camera2_ids, cameras.size, cameras.size))
+        }
+        val hasMultiLens = cameras.any { partitionPhysicalLenses(it.physicalLenses).primaryLenses.size > 1 }
+        if (hasMultiLens) {
             add(context.getString(R.string.camera_chip_multi_camera))
         }
         if (cameras.any { it.supportsRaw }) add(context.getString(R.string.camera_cap_raw))
@@ -424,8 +507,13 @@ object CameraSpecCollector {
     ): SpecEntry {
         val id = cameraSpecId(camera.cameraId)
         val eqSuffix = context.getString(R.string.camera_focal_eq_short)
-        val detail = buildCameraDetail(context, camera, eqSuffix)
-        val shortFocal = formatShortFocalForSummary(camera.focalLengthsMm, camera.sensorWidthMm, camera.sensorHeightMm, eqSuffix)
+        val partitioned = partitionPhysicalLenses(camera.physicalLenses)
+        val promotedLens = resolvePromotedSingleLens(camera, partitioned)
+        val detail = buildCameraDetail(context, camera, partitioned, promotedLens, eqSuffix)
+        val focalSource = promotedLens?.focalLengthsMm?.takeIf { it.isNotEmpty() } ?: camera.focalLengthsMm
+        val sensorW = promotedLens?.sensorWidthMm ?: camera.sensorWidthMm
+        val sensorH = promotedLens?.sensorHeightMm ?: camera.sensorHeightMm
+        val shortFocal = formatShortFocalForSummary(focalSource, sensorW, sensorH, eqSuffix)
         val value = buildCameraSummaryValue(context, camera, detail, shortFocal)
         val searchableChips = buildList {
             if (camera.hardwareLevel != CameraHardwareLevel.UNKNOWN) add(camera.hardwareLevel.label)
@@ -459,20 +547,41 @@ object CameraSpecCollector {
         )
     }
 
+    internal fun resolvePromotedSingleLens(
+        camera: RawCameraInfo,
+        partitioned: PartitionedPhysicalLenses,
+    ): RawPhysicalLensInfo? {
+        if (partitioned.primaryLenses.size != 1 || partitioned.subCameraIds.isEmpty()) return null
+        val soleLens = partitioned.primaryLenses.first()
+        val lensPixels = soleLens.pixelArea ?: return null
+        val cameraPixels = if (isValidPositiveIntPair(camera.pixelArrayWidth, camera.pixelArrayHeight)) {
+            camera.pixelArrayWidth!!.toLong() * camera.pixelArrayHeight!!.toLong()
+        } else {
+            0L
+        }
+        return soleLens.takeIf { lensPixels > cameraPixels }
+    }
+
     private fun buildCameraDetail(
         context: Context,
         camera: RawCameraInfo,
+        partitioned: PartitionedPhysicalLenses,
+        promotedLens: RawPhysicalLensInfo?,
         eqSuffix: String,
     ): CameraDetail {
-        val mpLabel = formatMegapixels(camera.pixelArrayWidth, camera.pixelArrayHeight)
+        val mpLabel = promotedLens?.let { formatMegapixels(it.pixelArrayWidth, it.pixelArrayHeight) }
+            ?: formatMegapixels(camera.pixelArrayWidth, camera.pixelArrayHeight)
             ?: formatMegapixels(camera.maxPhotoWidth, camera.maxPhotoHeight)
+        val sensorWidth = promotedLens?.sensorWidthMm ?: camera.sensorWidthMm
+        val sensorHeight = promotedLens?.sensorHeightMm ?: camera.sensorHeightMm
+        val focals = promotedLens?.focalLengthsMm?.takeIf { it.isNotEmpty() } ?: camera.focalLengthsMm
         val slowMoLabel = camera.highSpeedVideoFps?.takeIf { it >= MIN_HIGH_SPEED_FPS }?.let {
             formatVideoResolutionFps(camera.highSpeedVideoWidth, camera.highSpeedVideoHeight, it)
         }
         val zoomLabel = formatZoomRange(camera.minZoom, camera.maxZoom) { maxStr ->
             context.getString(R.string.camera_zoom_up_to, maxStr)
         }
-        val physicalDetails = camera.physicalLenses.map { lens ->
+        val physicalDetails = partitioned.primaryLenses.map { lens ->
             PhysicalCameraLensDetail(
                 cameraId = lens.cameraId,
                 megapixelsLabel = formatMegapixels(lens.pixelArrayWidth, lens.pixelArrayHeight),
@@ -482,7 +591,7 @@ object CameraSpecCollector {
                 hasOis = lens.hasOis,
             )
         }
-        val isMultiLensLogical = camera.isLogicalMultiCamera && camera.physicalLenses.isNotEmpty()
+        val isMultiLensLogical = camera.isLogicalMultiCamera && physicalDetails.size > 1
         return CameraDetail(
             cameraId = camera.cameraId,
             facingLabel = facingLabel(context, camera.facing),
@@ -492,9 +601,9 @@ object CameraSpecCollector {
             hasOis = camera.effectiveHasOis(),
             supportsTenBitHdr = camera.supportsTenBitOutput || camera.hdrCaptureFormats.isNotEmpty(),
             megapixelsLabel = mpLabel,
-            sensorSizeLabel = formatSensorSizeMm(camera.sensorWidthMm, camera.sensorHeightMm),
+            sensorSizeLabel = formatSensorSizeMm(sensorWidth, sensorHeight),
             apertureLabel = formatApertures(camera.apertures, isMultiLensLogical = isMultiLensLogical),
-            focalLengthLabel = formatFocalLengths(camera.focalLengthsMm, camera.sensorWidthMm, camera.sensorHeightMm, eqSuffix),
+            focalLengthLabel = formatFocalLengths(focals, sensorWidth, sensorHeight, eqSuffix),
             maxPhotoSizeLabel = formatDimensionsPx(camera.maxPhotoWidth, camera.maxPhotoHeight),
             maxVideoSizeLabel = formatVideoResolutionFps(camera.maxVideoWidth, camera.maxVideoHeight, camera.maxVideoFps),
             highSpeedVideoLabel = slowMoLabel,
@@ -503,6 +612,7 @@ object CameraSpecCollector {
             capabilityChips = buildCapabilityChips(context, camera),
             extensionChips = camera.extensions.map { extensionLabel(context, it) },
             physicalLenses = physicalDetails,
+            croppedSubCameraIds = partitioned.subCameraIds,
         )
     }
 
@@ -514,13 +624,13 @@ object CameraSpecCollector {
     ): String {
         val summaryParts = buildList {
             detail.megapixelsLabel?.let { add(it) }
-            val summaryAperture = if (detail.isLogicalMultiCamera && detail.physicalLenses.isNotEmpty()) {
+            val summaryAperture = if (detail.isLogicalMultiCamera && detail.physicalLenses.size > 1) {
                 camera.apertures.filter { it > 0f }.minOrNull()?.let { formatApertures(listOf(it)) }
             } else {
                 detail.apertureLabel
             }
             summaryAperture?.let { add(it) }
-            if (detail.physicalLenses.isNotEmpty()) {
+            if (detail.physicalLenses.size > 1) {
                 val lensCount = detail.physicalLenses.size
                 add(context.resources.getQuantityString(R.plurals.camera_lenses_count, lensCount, lensCount))
             } else {
