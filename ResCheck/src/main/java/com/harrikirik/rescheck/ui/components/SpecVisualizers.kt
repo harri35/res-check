@@ -457,8 +457,8 @@ private fun CameraStatusRow(detail: CameraDetail) {
         if (detail.isLogicalMultiCamera) {
             CameraStatusBadge(
                 label = stringResource(R.string.camera_detail_logical_badge),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 bold = false,
             )
         }
@@ -515,7 +515,7 @@ private fun CameraStatusBadge(
     ) {
         Text(
             text = label,
-            style = if (bold) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
         )

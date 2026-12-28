@@ -39,7 +39,9 @@ object CameraSpecCollector {
     private const val MAX_VIDEO_ASPECT_RATIO = 1.95
 
     private const val FPS_24 = 24
+    private const val FPS_25 = 25
     private const val FPS_30 = 30
+    private const val FPS_50 = 50
     private const val FPS_60 = 60
     private const val FPS_120 = 120
     private const val FPS_240 = 240
@@ -62,7 +64,7 @@ object CameraSpecCollector {
     private const val HEIGHT_720P = 720
     private const val WIDTH_720P = 1280
 
-    private val STANDARD_VIDEO_FPS = intArrayOf(FPS_24, FPS_30, FPS_60, FPS_120, FPS_240, FPS_480, FPS_960)
+    private val STANDARD_VIDEO_FPS = intArrayOf(FPS_24, FPS_25, FPS_30, FPS_50, FPS_60, FPS_120, FPS_240, FPS_480, FPS_960)
 
     private data class ResolutionTier(val width: Int, val height: Int, val label: String)
 
@@ -293,6 +295,7 @@ object CameraSpecCollector {
     }
 
     internal fun normalizeVideoFps(rawFps: Int): Int {
+        if (rawFps in STANDARD_VIDEO_FPS) return rawFps
         for (standard in STANDARD_VIDEO_FPS) {
             if (abs(rawFps - standard) <= FPS_SNAP_TOLERANCE) return standard
         }

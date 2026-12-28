@@ -75,6 +75,8 @@ class CameraSpecCollectorTest {
         assertEquals(30, CameraSpecCollector.normalizeVideoFps(29))
         assertEquals(60, CameraSpecCollector.normalizeVideoFps(59))
         assertEquals(24, CameraSpecCollector.normalizeVideoFps(24))
+        assertEquals(25, CameraSpecCollector.normalizeVideoFps(25))
+        assertEquals(50, CameraSpecCollector.normalizeVideoFps(50))
         assertEquals(45, CameraSpecCollector.normalizeVideoFps(45))
 
         assertTrue(CameraSpecCollector.isStandardVideoAspect(3840, 2160))

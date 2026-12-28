@@ -306,7 +306,7 @@ internal object CameraPlatformProbe {
             val profiles = runCatching { CamcorderProfile.getAll(cameraId, quality) }.getOrNull() ?: continue
             for (video in profiles.videoProfiles) {
                 if (video.width <= 0 || video.height <= 0) continue
-                val fps = video.frameRate.takeIf { it > 0 }?.let { CameraSpecCollector.normalizeVideoFps(it) }
+                val fps = video.frameRate.takeIf { it > 0 }
                 val candidate = VideoResolutionFps(video.width, video.height, fps)
                 if (isBetterStandardVideo(candidate, best)) {
                     best = candidate
@@ -324,7 +324,7 @@ internal object CameraPlatformProbe {
             if (!supported) continue
             val profile = runCatching { CamcorderProfile.get(cameraIdInt, quality) }.getOrNull() ?: continue
             if (profile.videoFrameWidth <= 0 || profile.videoFrameHeight <= 0) continue
-            val fps = profile.videoFrameRate.takeIf { it > 0 }?.let { CameraSpecCollector.normalizeVideoFps(it) }
+            val fps = profile.videoFrameRate.takeIf { it > 0 }
             val candidate = VideoResolutionFps(profile.videoFrameWidth, profile.videoFrameHeight, fps)
             if (isBetterStandardVideo(candidate, best)) {
                 best = candidate
