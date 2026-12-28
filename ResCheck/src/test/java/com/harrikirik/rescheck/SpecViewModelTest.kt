@@ -110,6 +110,60 @@ class SpecViewModelTest {
     }
 
     @Test
+    fun mergeCameraEntries_insertsAfterVideoBeforeXrAndReplacesOnRefresh() {
+        val base = listOf(
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "AV1", ""),
+            SpecEntry("xr_platform_apis", SpecCategoryType.HARDWARE, "XR", "XR APIs", "Spatial", ""),
+        )
+        val initialCameras = listOf(
+            SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "2 cameras", ""),
+            SpecEntry("camera_id_0", SpecCategoryType.HARDWARE, "Cameras", "Back camera (ID 0)", "50 MP", ""),
+        )
+        val refreshedCameras = listOf(
+            SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "3 cameras", ""),
+            SpecEntry("camera_id_2", SpecCategoryType.HARDWARE, "Cameras", "External camera (ID 2)", "2.1 MP", ""),
+        )
+
+        val merged = SpecViewModel.mergeCameraEntries(base, initialCameras)
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "camera_overview", "camera_id_0", "xr_platform_apis"),
+            merged.map { it.id },
+        )
+
+        val replaced = SpecViewModel.mergeCameraEntries(merged, refreshedCameras)
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "camera_overview", "camera_id_2", "xr_platform_apis"),
+            replaced.map { it.id },
+        )
+
+        val cleared = SpecViewModel.mergeCameraEntries(replaced, emptyList())
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "xr_platform_apis"),
+            cleared.map { it.id },
+        )
+    }
+
+    @Test
+    fun mergeVideoEntries_insertsBeforeExistingCameraEntriesWhenVideoArrivesSecond() {
+        val withCameras = listOf(
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+            SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "2 cameras", ""),
+            SpecEntry("xr_platform_apis", SpecCategoryType.HARDWARE, "XR", "XR APIs", "Spatial", ""),
+        )
+        val video = listOf(
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "AV1", ""),
+        )
+
+        val merged = SpecViewModel.mergeVideoEntries(withCameras, video)
+
+        assertEquals(
+            listOf("hw_vulkan_version", "video_recommended_encode", "camera_overview", "xr_platform_apis"),
+            merged.map { it.id },
+        )
+    }
+
+    @Test
     fun selectionHelpers_supportCtrlToggleAndShiftRange() {
         var selection = SpecViewModel.SelectionState()
         selection = SpecViewModel.updateToggleSelection(selection, "a")

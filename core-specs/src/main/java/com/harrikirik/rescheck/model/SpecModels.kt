@@ -19,6 +19,7 @@ enum class SpecVisualKind {
     FONT_SCALE,
     CHIP_LIST,
     VIDEO_CODEC,
+    CAMERA_SENSOR,
 }
 
 enum class SpecLayoutMode {
@@ -91,6 +92,57 @@ data class VideoCodecDetail(
     val maxInstances: Int? = null,
 )
 
+@Suppress("MagicNumber")
+enum class CameraHardwareLevel(val label: String, val rank: Int) {
+    LEVEL_3("LEVEL_3", 4),
+    FULL("FULL", 3),
+    LIMITED("LIMITED", 2),
+    EXTERNAL("EXTERNAL", 1),
+    LEGACY("LEGACY", 0),
+    UNKNOWN("UNKNOWN", -1),
+    ;
+
+    val isHighCapability: Boolean
+        get() = this == LEVEL_3 || this == FULL
+
+    val isLegacy: Boolean
+        get() = this == LEGACY
+}
+
+@Immutable
+data class PhysicalCameraLensDetail(
+    val cameraId: String,
+    val megapixelsLabel: String? = null,
+    val apertureLabel: String? = null,
+    val focalLengthLabel: String? = null,
+    val sensorSizeLabel: String? = null,
+    val hasOis: Boolean = false,
+)
+
+@Immutable
+data class CameraDetail(
+    val cameraId: String,
+    val facingLabel: String,
+    val hardwareLevel: CameraHardwareLevel = CameraHardwareLevel.UNKNOWN,
+    val isLogicalMultiCamera: Boolean = false,
+    val supportsRaw: Boolean = false,
+    val hasOis: Boolean = false,
+    val supportsTenBitHdr: Boolean = false,
+    val megapixelsLabel: String? = null,
+    val sensorSizeLabel: String? = null,
+    val apertureLabel: String? = null,
+    val focalLengthLabel: String? = null,
+    val maxPhotoSizeLabel: String? = null,
+    val maxVideoSizeLabel: String? = null,
+    val highSpeedVideoLabel: String? = null,
+    val zoomRangeLabel: String? = null,
+    val sensorOrientationDeg: Int? = null,
+    val capabilityChips: List<String> = emptyList(),
+    val extensionChips: List<String> = emptyList(),
+    val physicalLenses: List<PhysicalCameraLensDetail> = emptyList(),
+    val croppedSubCameraIds: List<String> = emptyList(),
+)
+
 @Immutable
 data class SpecEntry(
     val id: String,
@@ -108,6 +160,7 @@ data class SpecEntry(
     val totalRamBytes: Long? = null,
     val chipValues: List<String> = emptyList(),
     val videoCodecDetail: VideoCodecDetail? = null,
+    val cameraDetail: CameraDetail? = null,
     val relatedIds: List<String> = emptyList(),
 ) {
     fun toPrintablePair(): String = "$key: $value"
@@ -133,6 +186,7 @@ enum class HighlightCategory {
     REFRESH_RATE,
     HDR_COLOR,
     VIDEO_PLAYBACK,
+    CAMERA_SYSTEM,
     DISPLAY_CLARITY,
     FORM_FACTOR,
     SYSTEM_RAM,

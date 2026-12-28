@@ -514,4 +514,81 @@
     <string name="highlight_video_4k_drm_sub">Hardware-accelerated na %1$s decoding na may Widevine L1 para sa protektadong HD/4K streaming.</string>
     <string name="highlight_video_hw_codecs_title">Hardware %1$s video decoding</string>
     <string name="highlight_video_hw_codecs_sub">Makinis at matipid sa kuryenteng pag-play sa mga Android app hanggang %1$s.</string>
+
+    <string name="text_cameras">Mga Camera</string>
+    <string name="text_camera_overview">Pangkalahatang-ideya ng camera</string>
+    <string name="desc_camera_overview">Buod ng mga camera na nakikita sa Android Camera2, kabilang ang posisyon ng lens, pinakamataas na hardware level, at mga kakayahan nang walang hinihinging pahintulot.</string>
+    <string name="tip_camera_zero_permission">Binabasa gamit ang CameraManager nang hindi humihingi ng pahintulot na CAMERA. Sa Android 10+, nananatiling nakatago ang mga pribadong calibration at pose key.</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d camera</item>
+        <item quantity="other">%1$d camera</item>
+    </plurals>
+    <string name="camera_count_facing">%1$d %2$s</string>
+    <string name="camera_up_to_level">Hanggang %1$s</string>
+    <string name="camera_facing_back">Likod</string>
+    <string name="camera_facing_front">Harap</string>
+    <string name="camera_facing_external">Panlabas</string>
+    <string name="camera_facing_unknown">Hindi alam</string>
+    <string name="text_camera_back">Camera sa likod (ID %1$s)</string>
+    <string name="text_camera_back_logical">Logical na camera sa likod (ID %1$s)</string>
+    <string name="text_camera_front">Camera sa harap (ID %1$s)</string>
+    <string name="text_camera_front_logical">Logical na camera sa harap (ID %1$s)</string>
+    <string name="text_camera_external">Panlabas na camera (ID %1$s)</string>
+    <string name="text_camera_generic">Camera (ID %1$s)</string>
+    <string name="desc_camera_sensor">Static na Camera2 metadata para sa sensor, lens optics, max capture size, hardware level, at mga kakayahang iniulat ng CameraCharacteristics.</string>
+    <string name="camera_focal_eq_short">kat.</string>
+    <string name="camera_zoom_up_to">Hanggang %1$s</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d lens</item>
+        <item quantity="other">%1$d lens</item>
+    </plurals>
+    <string name="camera_chip_multi_camera">Multi-camera</string>
+    <string name="camera_cap_raw">RAW</string>
+    <string name="camera_cap_ois">OIS</string>
+    <string name="camera_cap_eis">EIS</string>
+    <string name="camera_cap_10bit_hdr">10-bit HDR</string>
+    <string name="camera_cap_10bit_hdr_formats">10-bit HDR (%1$s)</string>
+    <string name="camera_cap_flash">Flash</string>
+    <string name="camera_cap_manual">Manwal na kontrol</string>
+    <string name="camera_cap_burst">Burst capture</string>
+    <string name="camera_cap_ultra_high_res">Ultra high-res</string>
+    <string name="camera_cap_depth">Depth</string>
+    <string name="camera_cap_motion_tracking">Motion tracking</string>
+    <string name="camera_cap_concurrent">Sabayang kuha</string>
+    <string name="camera_ext_night">Night</string>
+    <string name="camera_ext_hdr">HDR</string>
+    <string name="camera_ext_bokeh">Bokeh</string>
+    <string name="camera_ext_face_retouch">Face Retouch</string>
+    <string name="camera_ext_auto">Auto</string>
+    <string name="tip_camera_level_3">Pinakamataas na antas ng Camera2 ang LEVEL_3: sumusuporta sa RAW capture, YUV reprocessing, multi-stream output, at buong manwal na kontrol bawat frame.</string>
+    <string name="tip_camera_level_full">Sinusuportahan ng FULL ang manwal na kontrol ng sensor, lens, at post-processing bawat frame sa mataas na frame rate.</string>
+    <string name="tip_camera_level_limited">Bahagi lang ng mga feature ng Camera2 ang ibinibigay ng LIMITED; suriin ang bawat capability flag bago umasa sa manwal na kontrol o RAW.</string>
+    <string name="tip_camera_level_legacy">Tumatakbo ang LEGACY sa lumang Camera1 compatibility layer nang walang totoong per-frame na Camera2 manual control.</string>
+    <string name="tip_camera_level_external">Kinakatawan ng EXTERNAL ang nakakabit na USB / UVC webcam na may kakayahang katulad ng LIMITED.</string>
+    <string name="camera_detail_logical_badge">Logical multi-camera</string>
+    <string name="camera_detail_capabilities_label">Mga kakayahan</string>
+    <string name="camera_detail_extensions_label">Mga extension ng Camera2</string>
+    <string name="camera_detail_physical_lenses_label">Mga pisikal na lens</string>
+    <string name="camera_detail_lens_id">Lens %1$s</string>
+    <string name="camera_metric_photo">Larawan: %1$s</string>
+    <string name="camera_metric_video">Video: %1$s</string>
+    <string name="camera_metric_slow_mo">Slow-mo: %1$s</string>
+    <string name="camera_metric_zoom">Zoom: %1$s</string>
+    <string name="camera_metric_sensor">Sensor: %1$s</string>
+    <string name="camera_metric_orientation">Oryentasyon: %1$d°</string>
+    <string name="highlight_camera_pro_title">Pro-grade na Camera2 hardware</string>
+    <string name="highlight_camera_pro_sub">Sumusuporta sa %1$s para sa manwal na kontrol at mataas na kalidad ng larawan at video.</string>
+    <string name="highlight_camera_capable_title">Buong kontrol ng Camera2</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
+        <item quantity="other">Nagbibigay ng %1$d camera na may buong kontrol ng Camera2 para sa mas maraming pagpipilian sa pagkuha.</item>
+    </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d Camera2 ID</item>
+        <item quantity="other">%1$d Camera2 ID</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
+        <item quantity="other">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
+    </plurals>
 </resources>

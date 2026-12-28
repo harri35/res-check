@@ -106,4 +106,37 @@ class SpecExportFormatterTest {
         assertTrue(json.contains("\"id\": \"video_codec_hevc\""))
         assertTrue(json.contains("\"section\": \"Video playback\""))
     }
+
+    @Test
+    fun exportFormats_includeCamerasSectionCleanly() {
+        val cameraEntries = entries + listOf(
+            SpecEntry(
+                id = "camera_overview",
+                categoryType = SpecCategoryType.HARDWARE,
+                sectionTitle = "Cameras",
+                key = "Camera overview",
+                value = "2 cameras (1 Back, 1 Front) · Up to LEVEL_3",
+                description = "Camera2 overview",
+            ),
+            SpecEntry(
+                id = "camera_id_0",
+                categoryType = SpecCategoryType.HARDWARE,
+                sectionTitle = "Cameras",
+                key = "Back logical camera (ID 0)",
+                value = "50 MP · f/1.68 · 3 lenses · LEVEL_3",
+                description = "Static Camera2 metadata",
+                apiReference = "CameraManager.getCameraCharacteristics(\"0\")",
+            ),
+        )
+
+        val plain = SpecExportFormatter.toPlainText(cameraEntries)
+        val md = SpecExportFormatter.toMarkdown(cameraEntries)
+        val json = SpecExportFormatter.toJson(cameraEntries)
+
+        assertTrue(plain.contains("Cameras\nCamera overview: 2 cameras (1 Back, 1 Front) · Up to LEVEL_3"))
+        assertTrue(md.contains("## Cameras"))
+        assertTrue(md.contains("- **Back logical camera (ID 0)**: `50 MP · f/1.68 · 3 lenses · LEVEL_3`"))
+        assertTrue(json.contains("\"id\": \"camera_id_0\""))
+        assertTrue(json.contains("\"section\": \"Cameras\""))
+    }
 }

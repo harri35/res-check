@@ -2,11 +2,32 @@
 
 package com.harrikirik.rescheck.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
+import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.FoldablePosture
+import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
@@ -14,9 +35,17 @@ import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.model.VideoCodecDetail
+import com.harrikirik.rescheck.ui.components.DeviceHighlightRow
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.util.CameraSpecCollector
+import com.harrikirik.rescheck.util.CameraSpecCollector.CameraExtension
+import com.harrikirik.rescheck.util.CameraSpecCollector.CameraFacing
+import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHdrFormat
+import com.harrikirik.rescheck.util.CameraSpecCollector.CameraSnapshot
+import com.harrikirik.rescheck.util.CameraSpecCollector.RawCameraInfo
+import com.harrikirik.rescheck.util.CameraSpecCollector.RawPhysicalLensInfo
 
 @Preview(name = "Phone", device = Devices.PHONE, showBackground = true)
 @Preview(name = "Phone Landscape", device = "spec:width=891dp,height=411dp,dpi=420", showBackground = true)
@@ -26,7 +55,10 @@ import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 annotation class FormFactorPreviews
 
 internal fun samplePreviewState(themeMode: ThemeMode = ThemeMode.DARK): SpecUiState {
-    val entries = previewDeviceEntries() + previewVideoPlaybackEntries() + previewDisplayScreenEntries()
+    val entries = previewDeviceEntries() +
+        previewVideoPlaybackEntries() +
+        previewCameraEntries() +
+        previewDisplayScreenEntries()
     return SpecUiState(
         allEntries = entries,
         filteredEntries = entries,
@@ -156,6 +188,91 @@ private fun previewVideoPlaybackEntries(): List<SpecEntry> = listOf(
         chipValues = listOf("L1 (Hardware)", "CDM 17.0.0", "Max HDCP 2.3", "Secure HW decoders"),
         relatedIds = listOf("video_recommended_encode", "video_codec_hevc"),
     ),
+)
+
+private fun previewCameraEntries(): List<SpecEntry> = listOf(
+    previewCameraOverviewEntry(),
+    previewBackCameraEntry(),
+    previewFrontCameraEntry(),
+)
+
+private fun previewCameraOverviewEntry(): SpecEntry = SpecEntry(
+    id = "camera_overview",
+    categoryType = SpecCategoryType.HARDWARE,
+    sectionTitle = "Cameras",
+    key = "Camera overview",
+    value = "2 cameras (1 Back, 1 Front) · Up to LEVEL_3",
+    description = "Summary of cameras reported by Android Camera2 without requiring camera permission.",
+    apiReference = "CameraManager.getCameraIdList() · getCameraCharacteristics() · concurrentCameraIds",
+    developerTip = "Queried with zero runtime permissions; calibration keys stay private.",
+    visualKind = SpecVisualKind.CHIP_LIST,
+    chipValues = listOf("LEVEL_3", "Multi-camera", "RAW", "OIS", "10-bit HDR", "Concurrent capture", "Night", "HDR"),
+    relatedIds = listOf("camera_id_0", "camera_id_1"),
+)
+
+@Suppress("MagicNumber")
+private fun previewBackCameraEntry(): SpecEntry = SpecEntry(
+    id = "camera_id_0",
+    categoryType = SpecCategoryType.HARDWARE,
+    sectionTitle = "Cameras",
+    key = "Back logical camera (ID 0)",
+    value = "50 MP · f/1.68 · 3 lenses · LEVEL_3",
+    description = "Static optics, sensor, resolution, and Camera2 capability metadata for this camera.",
+    apiReference = "CameraManager.getCameraCharacteristics(\"0\") · INFO_SUPPORTED_HARDWARE_LEVEL",
+    developerTip = "LEVEL_3 supports RAW capture, YUV reprocessing, and full manual per-frame controls.",
+    visualKind = SpecVisualKind.CAMERA_SENSOR,
+    chipValues = listOf("LEVEL_3", "4K 60fps", "RAW", "OIS", "EIS", "10-bit HDR (HLG10, HDR10+)", "Night", "HDR", "Bokeh"),
+    cameraDetail = CameraDetail(
+        cameraId = "0",
+        facingLabel = "Back",
+        hardwareLevel = CameraHardwareLevel.LEVEL_3,
+        isLogicalMultiCamera = true,
+        supportsRaw = true,
+        hasOis = true,
+        supportsTenBitHdr = true,
+        megapixelsLabel = "50 MP",
+        sensorSizeLabel = "9.8 × 7.3 mm",
+        apertureLabel = "f/1.68 / f/2.8",
+        focalLengthLabel = "2.0 – 18 mm",
+        maxPhotoSizeLabel = "8160 × 6144",
+        maxVideoSizeLabel = "4K 60fps",
+        highSpeedVideoLabel = "1080p 240fps",
+        zoomRangeLabel = "0.5× – 30×",
+        sensorOrientationDeg = 90,
+        capabilityChips = listOf("RAW", "OIS", "EIS", "10-bit HDR (HLG10, HDR10+)", "Flash", "Manual controls", "Burst"),
+        extensionChips = listOf("Night", "HDR", "Bokeh"),
+        physicalLenses = previewBackPhysicalLenses(),
+    ),
+    relatedIds = listOf("camera_overview", "camera_id_1", "display_0_hdr"),
+)
+
+private fun previewBackPhysicalLenses(): List<PhysicalCameraLensDetail> = listOf(
+    PhysicalCameraLensDetail("2", "50 MP", "f/1.68", "6.9 mm (24 mm eq.)", "9.8 × 7.3 mm", hasOis = true),
+    PhysicalCameraLensDetail("3", "48 MP", "f/1.7", "2 mm (13 mm eq.)", "5.6 × 4.2 mm", hasOis = false),
+    PhysicalCameraLensDetail("4", "48 MP", "f/2.8", "18 mm (113 mm eq.)", "5.6 × 4.2 mm", hasOis = true),
+)
+
+private fun previewFrontCameraEntry(): SpecEntry = SpecEntry(
+    id = "camera_id_1",
+    categoryType = SpecCategoryType.HARDWARE,
+    sectionTitle = "Cameras",
+    key = "Front camera (ID 1)",
+    value = "42 MP · f/2.2 · 17 mm eq. · FULL",
+    description = "Static optics, sensor, resolution, and Camera2 capability metadata for this camera.",
+    apiReference = "CameraManager.getCameraCharacteristics(\"1\") · INFO_SUPPORTED_HARDWARE_LEVEL",
+    visualKind = SpecVisualKind.CAMERA_SENSOR,
+    chipValues = listOf("FULL", "4K 60fps", "EIS"),
+    cameraDetail = CameraDetail(
+        cameraId = "1",
+        facingLabel = "Front",
+        hardwareLevel = CameraHardwareLevel.FULL,
+        megapixelsLabel = "42 MP",
+        apertureLabel = "f/2.2",
+        focalLengthLabel = "2.5 mm (17 mm eq.)",
+        maxVideoSizeLabel = "4K 60fps",
+        capabilityChips = listOf("EIS", "Manual controls"),
+    ),
+    relatedIds = listOf("camera_overview", "camera_id_0"),
 )
 
 @Suppress("MagicNumber")
@@ -390,3 +507,297 @@ fun TvVideoCodecPreview() {
         initialFocusedSpecId = "video_codec_hevc",
     )
 }
+
+@Preview(name = "Camera Sensor Detail Dark", device = Devices.PHONE, showBackground = true)
+@Composable
+fun CameraSensorDetailPreview() {
+    CameraSensorDetailContent(themeMode = ThemeMode.DARK)
+}
+
+@Preview(name = "Camera Sensor Detail Light", device = Devices.PHONE, showBackground = true)
+@Composable
+fun CameraSensorDetailLightPreview() {
+    CameraSensorDetailContent(themeMode = ThemeMode.LIGHT)
+}
+
+@Preview(name = "Camera Sensor Detail (ET)", device = Devices.PHONE, locale = "et", showBackground = true)
+@Composable
+fun CameraSensorDetailEstonianPreview() {
+    CameraSensorDetailContent(themeMode = ThemeMode.DARK)
+}
+
+@Preview(name = "Overview Phone (ET)", device = Devices.PHONE, locale = "et", showBackground = true)
+@Composable
+fun DeviceOverviewEstonianPreview() {
+    val context = LocalContext.current
+    val base = samplePreviewState(ThemeMode.DARK)
+    val localizedCameras = CameraSpecCollector.buildEntries(context, sampleLocalizedCameraSnapshot())
+    val entries = base.allEntries.filterNot { it.id.startsWith("camera_") } + localizedCameras
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        DeviceOverviewPane(
+            entries = entries,
+            snapshot = base.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyAll = {},
+            onExportMarkdown = {},
+            onPrint = {},
+            onOpenNewWindow = {},
+        )
+    }
+}
+
+@Composable
+private fun CameraSensorDetailContent(themeMode: ThemeMode) {
+    val context = LocalContext.current
+    val state = samplePreviewState(themeMode)
+    val cameraEntries = CameraSpecCollector.buildEntries(context, sampleLocalizedCameraSnapshot())
+    val cameraEntry = cameraEntries.first { it.id == "camera_id_0" }
+    val related = listOf(
+        cameraEntries.first { it.id == "camera_overview" },
+        cameraEntries.first { it.id == "camera_id_1" },
+    )
+    ResCheckTheme(themeMode = themeMode, dynamicColor = false) {
+        SpecDetailPane(
+            entry = cameraEntry,
+            relatedEntries = related,
+            snapshot = state.environmentSnapshot,
+            showBackButton = true,
+            onBack = {},
+            onCopyText = {},
+            onShareText = {},
+            onSelectRelated = {},
+        )
+    }
+}
+
+@Suppress("MagicNumber")
+private fun sampleLocalizedCameraSnapshot(): CameraSnapshot = CameraSnapshot(
+    supportsConcurrentCapture = true,
+    cameras = listOf(
+        RawCameraInfo(
+            cameraId = "0",
+            facing = CameraFacing.BACK,
+            hardwareLevel = CameraHardwareLevel.LEVEL_3,
+            pixelArrayWidth = 8160,
+            pixelArrayHeight = 6144,
+            sensorWidthMm = 9.8f,
+            sensorHeightMm = 7.3f,
+            apertures = listOf(1.68f, 1.7f, 2.8f),
+            focalLengthsMm = listOf(2.0f, 6.9f, 18.0f),
+            maxPhotoWidth = 8160,
+            maxPhotoHeight = 6144,
+            maxVideoWidth = 3840,
+            maxVideoHeight = 2160,
+            maxVideoFps = 60,
+            highSpeedVideoWidth = 1920,
+            highSpeedVideoHeight = 1080,
+            highSpeedVideoFps = 240,
+            minZoom = 0.5f,
+            maxZoom = 30.0f,
+            sensorOrientationDeg = 90,
+            hasFlash = true,
+            hasOis = true,
+            hasEis = true,
+            supportsRaw = true,
+            supportsManualSensor = true,
+            supportsBurstCapture = true,
+            supportsTenBitOutput = true,
+            hdrCaptureFormats = listOf(CameraHdrFormat.HLG10, CameraHdrFormat.HDR10_PLUS),
+            isLogicalMultiCamera = true,
+            extensions = listOf(CameraExtension.NIGHT, CameraExtension.HDR, CameraExtension.BOKEH),
+            physicalLenses = sampleLocalizedPhysicalLenses(),
+        ),
+        RawCameraInfo(
+            cameraId = "1",
+            facing = CameraFacing.FRONT,
+            hardwareLevel = CameraHardwareLevel.FULL,
+            pixelArrayWidth = 7488,
+            pixelArrayHeight = 5616,
+            sensorWidthMm = 4.9f,
+            sensorHeightMm = 3.7f,
+            apertures = listOf(2.2f),
+            focalLengthsMm = listOf(2.5f),
+            maxVideoWidth = 3840,
+            maxVideoHeight = 2160,
+            maxVideoFps = 60,
+            hasEis = true,
+            supportsManualSensor = true,
+        ),
+    ),
+)
+
+@Suppress("MagicNumber")
+private fun sampleLocalizedPhysicalLenses(): List<RawPhysicalLensInfo> = listOf(
+    RawPhysicalLensInfo("2", 8160, 6144, 9.8f, 7.3f, listOf(1.68f), listOf(6.9f), hasOis = true),
+    RawPhysicalLensInfo("3", 8000, 6000, 5.6f, 4.2f, listOf(1.7f), listOf(2.0f), hasOis = false),
+    RawPhysicalLensInfo("4", 8000, 6000, 5.6f, 4.2f, listOf(2.8f), listOf(18.0f), hasOis = true),
+    RawPhysicalLensInfo("5", 4080, 3072, 4.9f, 3.7f, listOf(1.68f), listOf(6.9f), hasOis = true),
+    RawPhysicalLensInfo("6", 8160, 6144, 2.8f, 2.1f, listOf(2.8f), listOf(18.0f), hasOis = true),
+)
+
+@Preview(name = "All Highlights Gallery Dark", widthDp = 412, heightDp = 1420, showBackground = true)
+@Composable
+fun AllHighlightsGalleryDarkPreview() {
+    AllHighlightsGalleryContent(themeMode = ThemeMode.DARK)
+}
+
+@Preview(name = "All Highlights Gallery Light", widthDp = 412, heightDp = 1420, showBackground = true)
+@Composable
+fun AllHighlightsGalleryLightPreview() {
+    AllHighlightsGalleryContent(themeMode = ThemeMode.LIGHT)
+}
+
+@Preview(name = "All Highlights Gallery (ET)", widthDp = 412, heightDp = 1420, locale = "et", showBackground = true)
+@Composable
+fun AllHighlightsGalleryEstonianPreview() {
+    AllHighlightsGalleryContent(themeMode = ThemeMode.DARK)
+}
+
+@Composable
+private fun AllHighlightsGalleryContent(themeMode: ThemeMode) {
+    val highlights = localizedHighlightGallerySamples()
+    ResCheckTheme(themeMode = themeMode, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            ElevatedCard(
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.detail_overview_title)} (${highlights.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    highlights.forEach { item ->
+                        DeviceHighlightRow(highlight = item)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun localizedHighlightGallerySamples(): List<DeviceHighlight> =
+    localizedPlatformHighlights() + localizedHardwareHighlights() + localizedFallbackHighlights()
+
+@Suppress("MagicNumber")
+@Composable
+private fun localizedPlatformHighlights(): List<DeviceHighlight> = listOf(
+    DeviceHighlight(
+        HighlightCategory.XR_SPATIAL,
+        stringResource(R.string.highlight_xr_spatial_title),
+        stringResource(R.string.highlight_xr_spatial_sub, "Spatial API"),
+    ),
+    DeviceHighlight(
+        HighlightCategory.WEAR_DEVICE,
+        stringResource(R.string.highlight_wear_sensors_title, 7),
+        stringResource(
+            R.string.highlight_wear_sensors_sub,
+            listOf(
+                stringResource(R.string.wear_sensor_heart_rate),
+                stringResource(R.string.wear_sensor_barometer),
+                stringResource(R.string.wear_sensor_compass),
+            ).joinToString(", "),
+        ),
+    ),
+    DeviceHighlight(
+        HighlightCategory.REFRESH_RATE,
+        stringResource(R.string.highlight_refresh_ultra_title, "120"),
+        stringResource(R.string.highlight_refresh_ultra_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.HDR_COLOR,
+        stringResource(R.string.highlight_hdr_title),
+        stringResource(R.string.highlight_hdr_sub, "HDR10, HDR10+, HLG"),
+    ),
+    DeviceHighlight(
+        HighlightCategory.VIDEO_PLAYBACK,
+        stringResource(R.string.highlight_video_av1_4k_title),
+        stringResource(R.string.highlight_video_av1_4k_sub, "4K 60fps"),
+    ),
+    DeviceHighlight(
+        HighlightCategory.CAMERA_SYSTEM,
+        stringResource(R.string.highlight_camera_pro_title),
+        stringResource(
+            R.string.highlight_camera_pro_sub,
+            listOf(
+                CameraHardwareLevel.LEVEL_3.label,
+                stringResource(R.string.camera_cap_raw),
+                stringResource(R.string.camera_cap_10bit_hdr),
+            ).joinToString(", "),
+        ),
+    ),
+    DeviceHighlight(
+        HighlightCategory.CAMERA_SYSTEM,
+        stringResource(R.string.highlight_camera_capable_title),
+        pluralStringResource(R.plurals.highlight_camera_capable_sub, 2, 2),
+    ),
+)
+
+@Suppress("MagicNumber")
+@Composable
+private fun localizedHardwareHighlights(): List<DeviceHighlight> = listOf(
+    DeviceHighlight(
+        HighlightCategory.DISPLAY_CLARITY,
+        stringResource(R.string.highlight_sharp_dpi_title, 480),
+        stringResource(R.string.highlight_sharp_dpi_sub, "XXHDPI"),
+    ),
+    DeviceHighlight(
+        HighlightCategory.FORM_FACTOR,
+        stringResource(R.string.highlight_foldable_title),
+        stringResource(R.string.highlight_foldable_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.SYSTEM_RAM,
+        stringResource(R.string.highlight_system_ram_title, stringResource(R.string.text_x_gb, "16.0")),
+        stringResource(R.string.highlight_system_ram_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.ANDROID_VERSION,
+        stringResource(R.string.highlight_modern_android_title, 37),
+        stringResource(R.string.highlight_modern_android_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.MEMORY_HEADROOM,
+        stringResource(R.string.highlight_memory_title, "512 MB"),
+        stringResource(R.string.highlight_memory_sub),
+    ),
+)
+
+@Suppress("MagicNumber")
+@Composable
+private fun localizedFallbackHighlights(): List<DeviceHighlight> = listOf(
+    DeviceHighlight(
+        HighlightCategory.MODERN_ARCHITECTURE,
+        stringResource(R.string.highlight_arch_64_title, "3.2"),
+        stringResource(R.string.highlight_arch_64_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.ADAPTIVE_MODES,
+        stringResource(R.string.highlight_adaptive_modes_title),
+        stringResource(R.string.highlight_adaptive_modes_sub, 4),
+    ),
+    DeviceHighlight(
+        HighlightCategory.COMPACT_ERGONOMICS,
+        stringResource(R.string.highlight_compact_title, "6.1\""),
+        stringResource(R.string.highlight_compact_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.LOW_RAM_EFFICIENCY,
+        stringResource(R.string.highlight_low_ram_title),
+        stringResource(R.string.highlight_low_ram_sub),
+    ),
+    DeviceHighlight(
+        HighlightCategory.RELIABLE_COMPANION,
+        stringResource(R.string.highlight_reliable_title, "1080 × 2400"),
+        stringResource(R.string.highlight_reliable_sub),
+    ),
+)

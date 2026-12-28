@@ -351,7 +351,7 @@ private fun FunFactSpotlightBanner(funFact: String) {
 }
 
 @Composable
-private fun DeviceHighlightRow(highlight: DeviceHighlight) {
+internal fun DeviceHighlightRow(highlight: DeviceHighlight) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -692,6 +692,7 @@ private val HIGHLIGHT_ICONS: Map<HighlightCategory, ImageVector> by lazy {
         HighlightCategory.REFRESH_RATE to ResCheckIcons.Bolt,
         HighlightCategory.HDR_COLOR to ResCheckIcons.AutoAwesome,
         HighlightCategory.VIDEO_PLAYBACK to ResCheckIcons.MovieInfo,
+        HighlightCategory.CAMERA_SYSTEM to ResCheckIcons.Camera,
         HighlightCategory.DISPLAY_CLARITY to ResCheckIcons.Monitor,
         HighlightCategory.FORM_FACTOR to ResCheckIcons.AspectRatio,
         HighlightCategory.ANDROID_VERSION to ResCheckIcons.Verified,

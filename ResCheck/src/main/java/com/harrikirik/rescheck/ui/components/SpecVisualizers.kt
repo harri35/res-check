@@ -21,13 +21,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.VideoCodecDetail
@@ -78,6 +83,9 @@ fun SpecVisualizerSection(
         }
         SpecVisualKind.VIDEO_CODEC -> entry.videoCodecDetail?.let { detail ->
             VideoCodecVisualizer(detail = detail, modifier = modifier)
+        }
+        SpecVisualKind.CAMERA_SENSOR -> entry.cameraDetail?.let { detail ->
+            CameraSensorVisualizer(detail = detail, modifier = modifier)
         }
         SpecVisualKind.NONE -> Unit
     }
@@ -396,6 +404,214 @@ private fun buildVideoCodecMetricChips(detail: VideoCodecDetail): List<String> =
     detail.maxBitrateLabel?.let { add(it) }
     addAll(detail.features)
 }.distinct()
+
+@Composable
+fun CameraSensorVisualizer(
+    detail: CameraDetail,
+    modifier: Modifier = Modifier,
+) {
+    val metricChips = buildCameraMetricChips(detail)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CameraStatusRow(detail = detail)
+        if (metricChips.isNotEmpty()) {
+            ChipValueFlowRow(values = metricChips)
+        }
+        if (detail.capabilityChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.camera_detail_capabilities_label),
+                chips = detail.capabilityChips,
+            )
+        }
+        if (detail.extensionChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.camera_detail_extensions_label),
+                chips = detail.extensionChips,
+            )
+        }
+        if (detail.physicalLenses.isNotEmpty() || detail.croppedSubCameraIds.isNotEmpty()) {
+            CameraPhysicalLensesBox(
+                lenses = detail.physicalLenses,
+                croppedSubCameraIds = detail.croppedSubCameraIds,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CameraStatusRow(detail: CameraDetail) {
+    val (levelContainer, levelContent) = resolveCameraLevelColors(detail)
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CameraFacingBadge(facingLabel = detail.facingLabel)
+        if (detail.hardwareLevel != CameraHardwareLevel.UNKNOWN) {
+            CameraStatusBadge(
+                label = detail.hardwareLevel.label,
+                containerColor = levelContainer,
+                contentColor = levelContent,
+                bold = true,
+            )
+        }
+        if (detail.isLogicalMultiCamera) {
+            CameraStatusBadge(
+                label = stringResource(R.string.camera_detail_logical_badge),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                bold = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun resolveCameraLevelColors(detail: CameraDetail) = when {
+    detail.hardwareLevel.isHighCapability ->
+        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    detail.hardwareLevel.isLegacy ->
+        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    else ->
+        MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+private fun CameraFacingBadge(facingLabel: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = RoundedCornerShape(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.Camera,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = facingLabel,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraStatusBadge(
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    bold: Boolean,
+) {
+    Surface(
+        color = containerColor,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun CameraLabeledChipsGroup(
+    title: String,
+    chips: List<String>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChipValueFlowRow(values = chips)
+    }
+}
+
+@Composable
+private fun CameraPhysicalLensesBox(
+    lenses: List<PhysicalCameraLensDetail>,
+    croppedSubCameraIds: List<String>,
+) {
+    val oisLabel = stringResource(R.string.camera_cap_ois)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.camera_detail_physical_lenses_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            lenses.forEach { lens ->
+                val parts = buildList {
+                    add(stringResource(R.string.camera_detail_lens_id, lens.cameraId))
+                    lens.megapixelsLabel?.let { add(it) }
+                    lens.apertureLabel?.let { add(it) }
+                    lens.focalLengthLabel?.let { add(it) }
+                    lens.sensorSizeLabel?.let { add(it) }
+                    if (lens.hasOis) add(oisLabel)
+                }
+                Text(
+                    text = parts.joinToString(" · "),
+                    style = ApiCodeTextStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (croppedSubCameraIds.isNotEmpty()) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.camera_detail_sub_ids_footnote,
+                        croppedSubCameraIds.size,
+                        croppedSubCameraIds.size,
+                        croppedSubCameraIds.joinToString(", "),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun buildCameraMetricChips(detail: CameraDetail): List<String> {
+    val photoLabel = detail.maxPhotoSizeLabel?.let { stringResource(R.string.camera_metric_photo, it) }
+    val videoLabel = detail.maxVideoSizeLabel?.let { stringResource(R.string.camera_metric_video, it) }
+    val slowMoLabel = detail.highSpeedVideoLabel?.let { stringResource(R.string.camera_metric_slow_mo, it) }
+    val zoomLabel = detail.zoomRangeLabel?.let { stringResource(R.string.camera_metric_zoom, it) }
+    val sensorLabel = detail.sensorSizeLabel?.let { stringResource(R.string.camera_metric_sensor, it) }
+    val orientationLabel = detail.sensorOrientationDeg?.let { stringResource(R.string.camera_metric_orientation, it) }
+    return listOfNotNull(
+        detail.megapixelsLabel,
+        detail.apertureLabel,
+        detail.focalLengthLabel,
+        sensorLabel,
+        photoLabel,
+        videoLabel,
+        slowMoLabel,
+        zoomLabel,
+        orientationLabel,
+    ).distinct()
+}
 
 private fun resolveActiveDensityIndex(densityDpi: Int, bucketName: String): Int {
     val exactIndex = DENSITY_TIERS.indexOfFirst { it.first == bucketName }

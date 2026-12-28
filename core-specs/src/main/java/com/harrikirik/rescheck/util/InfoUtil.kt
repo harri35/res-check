@@ -109,6 +109,7 @@ object InfoUtil {
         context: Context,
         snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
         videoPlaybackSnapshot: VideoPlaybackSpecCollector.VideoPlaybackSnapshot? = VideoPlaybackSpecCollector.cachedSnapshot(),
+        cameraSnapshot: CameraSpecCollector.CameraSnapshot? = CameraSpecCollector.cachedSnapshot(),
     ): List<SpecEntry> {
         val entries = ArrayList<SpecEntry>()
         collectSafely("getGeneralDeviceInfo") { entries.addAll(getGeneralDeviceInfo(context)) }
@@ -120,15 +121,20 @@ object InfoUtil {
             entries.addAll(getStorageInfo(context))
             entries.addAll(getAbiInfo(context))
             entries.addAll(getGraphicsInfo(context))
-            if (!WearSpecCollector.isWatchDevice(context) && videoPlaybackSnapshot != null) {
-                val displayHdrTypes = entries.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
-                entries.addAll(
-                    VideoPlaybackSpecCollector.buildEntries(
-                        context = context,
-                        snapshot = videoPlaybackSnapshot,
-                        displayHdrTypes = displayHdrTypes,
-                    ),
-                )
+            if (!WearSpecCollector.isWatchDevice(context)) {
+                if (videoPlaybackSnapshot != null) {
+                    val displayHdrTypes = entries.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
+                    entries.addAll(
+                        VideoPlaybackSpecCollector.buildEntries(
+                            context = context,
+                            snapshot = videoPlaybackSnapshot,
+                            displayHdrTypes = displayHdrTypes,
+                        ),
+                    )
+                }
+                if (cameraSnapshot != null) {
+                    entries.addAll(CameraSpecCollector.buildEntries(context, cameraSnapshot))
+                }
             }
             entries.addAll(XrSpecCollector.collect(context, snapshot.xrSnapshot))
         }

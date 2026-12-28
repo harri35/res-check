@@ -14,6 +14,7 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.util.CameraSpecCollector
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 @Immutable
 data class WatchReportUiState(
@@ -62,6 +64,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     private val _watchReportState = MutableStateFlow(WatchReportUiState())
     private var watchReportTimeoutJob: Job? = null
     private var videoProbeJob: Job? = null
+    private var cameraProbeJob: Job? = null
 
     val watchReportState: StateFlow<WatchReportUiState> = _watchReportState.asStateFlow()
 
@@ -111,11 +114,13 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     init {
         allEntries.value = InfoUtil.getSpecEntries(getApplication(), environmentSnapshot.value)
         probeVideoPlaybackAsync(forceRefresh = false)
+        probeCamerasAsync(forceRefresh = false)
     }
 
     fun refreshInfo(context: Context = getApplication()) {
         allEntries.value = InfoUtil.getSpecEntries(context, environmentSnapshot.value)
         probeVideoPlaybackAsync(forceRefresh = true)
+        probeCamerasAsync(forceRefresh = true)
     }
 
     private fun probeVideoPlaybackAsync(forceRefresh: Boolean) {
@@ -123,17 +128,38 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         if (WearSpecCollector.isWatchDevice(appContext)) return
         videoProbeJob?.cancel()
         videoProbeJob = viewModelScope.launch {
-            val videoSnapshot = withContext(Dispatchers.Default) {
+            val videoSnapshot = withContext(Dispatchers.IO) {
                 VideoPlaybackSpecCollector.probe(forceRefresh = forceRefresh)
             }
             allEntries.update { current ->
                 val displayHdrTypes = current.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
-                val videoEntries = VideoPlaybackSpecCollector.buildEntries(
-                    context = appContext,
-                    snapshot = videoSnapshot,
-                    displayHdrTypes = displayHdrTypes,
-                )
+                val videoEntries = runCatching {
+                    VideoPlaybackSpecCollector.buildEntries(
+                        context = appContext,
+                        snapshot = videoSnapshot,
+                        displayHdrTypes = displayHdrTypes,
+                    )
+                }.onFailure { Timber.w(it, "SpecViewModel -> buildVideoEntries failed") }
+                    .getOrNull() ?: return@update current
                 mergeVideoEntries(current, videoEntries)
+            }
+        }
+    }
+
+    private fun probeCamerasAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        if (WearSpecCollector.isWatchDevice(appContext)) return
+        cameraProbeJob?.cancel()
+        cameraProbeJob = viewModelScope.launch {
+            val cameraSnapshot = withContext(Dispatchers.IO) {
+                CameraSpecCollector.probe(appContext, forceRefresh = forceRefresh)
+            }
+            val cameraEntries = runCatching {
+                CameraSpecCollector.buildEntries(appContext, cameraSnapshot)
+            }.onFailure { Timber.w(it, "SpecViewModel -> buildCameraEntries failed") }
+                .getOrNull() ?: return@launch
+            allEntries.update { current ->
+                mergeCameraEntries(current, cameraEntries)
             }
         }
     }
@@ -269,6 +295,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         private const val KEY_PENDING_EXPORT_IS_WATCH = "pending_export_is_watch"
         private const val WATCH_REPORT_SYNC_TIMEOUT_MS = 6_000L
         private const val VIDEO_ENTRY_PREFIX = "video_"
+        private const val CAMERA_ENTRY_PREFIX = "camera_"
         private const val XR_ENTRY_PREFIX = "xr_"
         private const val WEAR_ENTRY_PREFIX = "wear_"
 
@@ -323,15 +350,37 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         ): List<SpecEntry> {
             val withoutVideo = currentEntries.filterNot { it.id.startsWith(VIDEO_ENTRY_PREFIX) }
             if (videoEntries.isEmpty()) return withoutVideo
-            val insertIndex = withoutVideo.indexOfFirst { it.id.startsWith(XR_ENTRY_PREFIX) || it.id.startsWith(WEAR_ENTRY_PREFIX) }
-            return if (insertIndex == -1) {
-                withoutVideo + videoEntries
-            } else {
-                buildList(withoutVideo.size + videoEntries.size) {
-                    addAll(withoutVideo.subList(0, insertIndex))
-                    addAll(videoEntries)
-                    addAll(withoutVideo.subList(insertIndex, withoutVideo.size))
-                }
+            val insertIndex = withoutVideo.indexOfFirst {
+                it.id.startsWith(CAMERA_ENTRY_PREFIX) ||
+                    it.id.startsWith(XR_ENTRY_PREFIX) ||
+                    it.id.startsWith(WEAR_ENTRY_PREFIX)
+            }
+            return insertAtIndex(withoutVideo, videoEntries, insertIndex)
+        }
+
+        fun mergeCameraEntries(
+            currentEntries: List<SpecEntry>,
+            cameraEntries: List<SpecEntry>,
+        ): List<SpecEntry> {
+            val withoutCameras = currentEntries.filterNot { it.id.startsWith(CAMERA_ENTRY_PREFIX) }
+            if (cameraEntries.isEmpty()) return withoutCameras
+            val insertIndex = withoutCameras.indexOfFirst {
+                it.id.startsWith(XR_ENTRY_PREFIX) || it.id.startsWith(WEAR_ENTRY_PREFIX)
+            }
+            return insertAtIndex(withoutCameras, cameraEntries, insertIndex)
+        }
+
+        private fun insertAtIndex(
+            base: List<SpecEntry>,
+            additions: List<SpecEntry>,
+            insertIndex: Int,
+        ): List<SpecEntry> = if (insertIndex == -1) {
+            base + additions
+        } else {
+            buildList(base.size + additions.size) {
+                addAll(base.subList(0, insertIndex))
+                addAll(additions)
+                addAll(base.subList(insertIndex, base.size))
             }
         }
 

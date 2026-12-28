@@ -2,8 +2,11 @@ package com.harrikirik.rescheck.util
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.FoldablePosture
@@ -46,18 +49,26 @@ object DeviceHighlightsAnalyzer {
     private const val MULTI_MODE_MIN_COUNT = 2
     private const val WEAR_RICH_SENSOR_MIN_COUNT = 3
     private const val WEAR_SENSOR_PREVIEW_COUNT = 3
-    private const val MIN_HW_VIDEO_CODECS_HIGHLIGHT = 2
-    private const val MAX_HIGHLIGHT_CODEC_NAMES = 2
     private const val OPENGL_3 = 3.0f
     private val FIRST_NUMBER_REGEX = Regex("""\d+(?:\.\d+)?""")
+
+    data class CameraHighlightLabels(val raw: String = "RAW", val tenBitHdr: String = "10-bit HDR", val ois: String = "OIS")
 
     data class HighlightSpec(
         val category: HighlightCategory,
         @param:StringRes val titleRes: Int,
         val titleArgs: List<Any> = emptyList(),
-        @param:StringRes val subtitleRes: Int,
+        @param:StringRes val subtitleRes: Int = 0,
+        @param:PluralsRes val subtitlePluralsRes: Int? = null,
+        val subtitleQuantity: Int? = null,
         val subtitleArgs: List<Any> = emptyList(),
-    )
+    ) {
+        init {
+            require(subtitleRes != 0 || (subtitlePluralsRes != null && subtitleQuantity != null)) {
+                "HighlightSpec requires either subtitleRes or subtitlePluralsRes with subtitleQuantity"
+            }
+        }
+    }
 
     data class ResolvedHighlights(val modelName: String, @param:StringRes val funFactRes: Int?, val specs: List<HighlightSpec>)
 
@@ -81,13 +92,23 @@ object DeviceHighlightsAnalyzer {
             yesLabel = context.getString(R.string.text_yes),
             noTouchLabel = context.getString(R.string.touchscreen_no_touch),
             formatRamLabel = { bytes -> InfoUtil.formatByteSize(context, bytes) },
+            cameraLabels = CameraHighlightLabels(
+                raw = context.getString(R.string.camera_cap_raw),
+                tenBitHdr = context.getString(R.string.camera_cap_10bit_hdr),
+                ois = context.getString(R.string.camera_cap_ois),
+            ),
         )
         val funFact = resolved.funFactRes?.let { context.getString(it) }
         val highlights = resolved.specs.map { spec ->
+            val subtitle = if (spec.subtitlePluralsRes != null && spec.subtitleQuantity != null) {
+                formatQuantityString(context, spec.subtitlePluralsRes, spec.subtitleQuantity, spec.subtitleArgs)
+            } else {
+                formatString(context, spec.subtitleRes, spec.subtitleArgs)
+            }
             DeviceHighlight(
                 category = spec.category,
                 title = formatString(context, spec.titleRes, spec.titleArgs),
-                subtitle = formatString(context, spec.subtitleRes, spec.subtitleArgs),
+                subtitle = subtitle,
             )
         }
         return DeviceOverviewHighlights(
@@ -105,6 +126,7 @@ object DeviceHighlightsAnalyzer {
         yesLabel: String = "Yes",
         noTouchLabel: String = "No touch",
         formatRamLabel: (Long) -> String = InfoUtil::formatBytesGb,
+        cameraLabels: CameraHighlightLabels = CameraHighlightLabels(),
     ): ResolvedHighlights {
         val byId = entries.associateBy { it.id }
         val modelName = byId["device_model"]?.value?.ifBlank { identity.model } ?: identity.model
@@ -139,6 +161,7 @@ object DeviceHighlightsAnalyzer {
             isXrDevice = isXrDevice,
             isWatchDevice = isWatchDevice,
             formatRamLabel = formatRamLabel,
+            cameraLabels = cameraLabels,
             out = candidates,
         )
         return ResolvedHighlights(
@@ -396,78 +419,16 @@ object DeviceHighlightsAnalyzer {
         isXrDevice: Boolean,
         isWatchDevice: Boolean,
         formatRamLabel: (Long) -> String,
+        cameraLabels: CameraHighlightLabels,
         out: MutableList<HighlightSpec>,
     ) {
         if (!isWatchDevice) {
-            addVideoPlaybackHighlight(byId, out)
+            MediaAndCameraHighlights.resolveVideo(byId)?.let { out.add(it) }
+            MediaAndCameraHighlights.resolveCamera(byId.values.mapNotNull { it.cameraDetail }, cameraLabels)
+                ?.let { out.add(it) }
         }
         addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
         addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, out)
-    }
-
-    private fun addVideoPlaybackHighlight(
-        byId: Map<String, SpecEntry>,
-        out: MutableList<HighlightSpec>,
-    ) {
-        val highlight = resolveVideoPlaybackHighlight(byId)
-        if (highlight != null) {
-            out.add(highlight)
-        }
-    }
-
-    private fun resolveVideoPlaybackHighlight(byId: Map<String, SpecEntry>): HighlightSpec? {
-        val av1Detail = byId["video_codec_av1"]?.videoCodecDetail
-        val hwDetails = listOfNotNull(
-            av1Detail,
-            byId["video_codec_hevc"]?.videoCodecDetail,
-            byId["video_codec_vp9"]?.videoCodecDetail,
-            byId["video_codec_avc"]?.videoCodecDetail,
-        ).filter { it.isHardwareAccelerated }
-        if (hwDetails.isEmpty()) return null
-
-        val av1Res = av1Detail?.takeIf { it.isHardwareAccelerated }?.maxResolutionFps
-        val hasWidevineL1 = byId["video_widevine_drm"]?.value?.contains("L1", ignoreCase = true) == true
-        val fourKCodecs = hwDetails.filter { is4kOrHigherLabel(it.maxResolutionFps) }
-        val topRes = hwDetails.firstNotNullOfOrNull { it.maxResolutionFps }
-
-        return when {
-            av1Res != null && is4kOrHigherLabel(av1Res) -> HighlightSpec(
-                category = HighlightCategory.VIDEO_PLAYBACK,
-                titleRes = R.string.highlight_video_av1_4k_title,
-                subtitleRes = R.string.highlight_video_av1_4k_sub,
-                subtitleArgs = listOf(av1Res),
-            )
-            fourKCodecs.isNotEmpty() && hasWidevineL1 -> HighlightSpec(
-                category = HighlightCategory.VIDEO_PLAYBACK,
-                titleRes = R.string.highlight_video_4k_drm_title,
-                subtitleRes = R.string.highlight_video_4k_drm_sub,
-                subtitleArgs = listOf(formatHighlightCodecSummary(fourKCodecs)),
-            )
-            hwDetails.size >= MIN_HW_VIDEO_CODECS_HIGHLIGHT && topRes != null -> HighlightSpec(
-                category = HighlightCategory.VIDEO_PLAYBACK,
-                titleRes = R.string.highlight_video_hw_codecs_title,
-                titleArgs = listOf(formatHighlightCodecSummary(hwDetails)),
-                subtitleRes = R.string.highlight_video_hw_codecs_sub,
-                subtitleArgs = listOf(topRes),
-            )
-            else -> null
-        }
-    }
-
-    private fun formatHighlightCodecSummary(details: List<VideoCodecDetail>): String =
-        details.take(MAX_HIGHLIGHT_CODEC_NAMES).joinToString(" / ") { shortCodecLabel(it.mimeType, it.codecTitle) }
-
-    private fun is4kOrHigherLabel(label: String?): Boolean {
-        if (label.isNullOrBlank()) return false
-        return label.contains("4K", ignoreCase = true) || label.contains("8K", ignoreCase = true)
-    }
-
-    private fun shortCodecLabel(mimeType: String, fallback: String): String = when (mimeType) {
-        VideoCodecProfileFormatter.MIME_AV1 -> "AV1"
-        VideoCodecProfileFormatter.MIME_HEVC -> "HEVC"
-        VideoCodecProfileFormatter.MIME_VP9 -> "VP9"
-        VideoCodecProfileFormatter.MIME_AVC -> "H.264"
-        else -> fallback
     }
 
     private fun addMemoryAndArchitectureHighlights(
@@ -594,6 +555,17 @@ object DeviceHighlightsAnalyzer {
         else -> context.getString(resId, args[0], args[1])
     }
 
+    private fun formatQuantityString(
+        context: Context,
+        @PluralsRes resId: Int,
+        quantity: Int,
+        args: List<Any>,
+    ): String = when (args.size) {
+        0 -> context.resources.getQuantityString(resId, quantity)
+        1 -> context.resources.getQuantityString(resId, quantity, args[0])
+        else -> context.resources.getQuantityString(resId, quantity, args[0], args[1])
+    }
+
     private fun parseFirstFloat(text: String?): Float? =
         text?.let { FIRST_NUMBER_REGEX.find(it)?.value?.toFloatOrNull() }
 
@@ -606,4 +578,114 @@ object DeviceHighlightsAnalyzer {
 
     private fun encodeQueryParam(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
+}
+
+private object MediaAndCameraHighlights {
+
+    private const val MIN_HW_VIDEO_CODECS_HIGHLIGHT = 2
+    private const val MAX_HIGHLIGHT_CODEC_NAMES = 2
+    private const val MIN_MULTI_LENS_HIGHLIGHT = 2
+    private const val MAX_CAMERA_HIGHLIGHT_TAGS = 3
+
+    fun resolveCamera(
+        cameras: List<CameraDetail>,
+        cameraLabels: DeviceHighlightsAnalyzer.CameraHighlightLabels,
+    ): DeviceHighlightsAnalyzer.HighlightSpec? {
+        if (cameras.isEmpty()) return null
+        val hasLevel3 = cameras.any { it.hardwareLevel == CameraHardwareLevel.LEVEL_3 }
+        val fullCount = cameras.count { it.hardwareLevel.isHighCapability }
+        val hasRaw = cameras.any { it.supportsRaw }
+        val hasTenBitHdr = cameras.any { it.supportsTenBitHdr }
+        val hasMultiLens = cameras.any { it.physicalLenses.size >= MIN_MULTI_LENS_HIGHLIGHT }
+        val isProCamera = hasLevel3 || (fullCount > 0 && (hasRaw || hasTenBitHdr || hasMultiLens))
+
+        return when {
+            isProCamera -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.CAMERA_SYSTEM,
+                titleRes = R.string.highlight_camera_pro_title,
+                subtitleRes = R.string.highlight_camera_pro_sub,
+                subtitleArgs = listOf(buildProCameraTags(cameras, hasLevel3, hasRaw, hasTenBitHdr, cameraLabels)),
+            )
+            fullCount > 0 -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.CAMERA_SYSTEM,
+                titleRes = R.string.highlight_camera_capable_title,
+                subtitlePluralsRes = R.plurals.highlight_camera_capable_sub,
+                subtitleQuantity = fullCount,
+                subtitleArgs = listOf(fullCount),
+            )
+            else -> null
+        }
+    }
+
+    private fun buildProCameraTags(
+        cameras: List<CameraDetail>,
+        hasLevel3: Boolean,
+        hasRaw: Boolean,
+        hasTenBitHdr: Boolean,
+        cameraLabels: DeviceHighlightsAnalyzer.CameraHighlightLabels,
+    ): String {
+        val hasOis = cameras.any { it.hasOis }
+        val topLevel = if (hasLevel3) CameraHardwareLevel.LEVEL_3.label else CameraHardwareLevel.FULL.label
+        return buildList {
+            add(topLevel)
+            if (hasRaw) add(cameraLabels.raw)
+            if (hasTenBitHdr) add(cameraLabels.tenBitHdr)
+            if (hasOis) add(cameraLabels.ois)
+        }.take(MAX_CAMERA_HIGHLIGHT_TAGS).joinToString(", ")
+    }
+
+    fun resolveVideo(byId: Map<String, SpecEntry>): DeviceHighlightsAnalyzer.HighlightSpec? {
+        val av1Detail = byId["video_codec_av1"]?.videoCodecDetail
+        val hwDetails = listOfNotNull(
+            av1Detail,
+            byId["video_codec_hevc"]?.videoCodecDetail,
+            byId["video_codec_vp9"]?.videoCodecDetail,
+            byId["video_codec_avc"]?.videoCodecDetail,
+        ).filter { it.isHardwareAccelerated }
+        if (hwDetails.isEmpty()) return null
+
+        val av1Res = av1Detail?.takeIf { it.isHardwareAccelerated }?.maxResolutionFps
+        val hasWidevineL1 = byId["video_widevine_drm"]?.value?.contains("L1", ignoreCase = true) == true
+        val fourKCodecs = hwDetails.filter { is4kOrHigherLabel(it.maxResolutionFps) }
+        val topRes = hwDetails.firstNotNullOfOrNull { it.maxResolutionFps }
+
+        return when {
+            av1Res != null && is4kOrHigherLabel(av1Res) -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_av1_4k_title,
+                subtitleRes = R.string.highlight_video_av1_4k_sub,
+                subtitleArgs = listOf(av1Res),
+            )
+            fourKCodecs.isNotEmpty() && hasWidevineL1 -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_4k_drm_title,
+                subtitleRes = R.string.highlight_video_4k_drm_sub,
+                subtitleArgs = listOf(formatHighlightCodecSummary(fourKCodecs)),
+            )
+            hwDetails.size >= MIN_HW_VIDEO_CODECS_HIGHLIGHT && topRes != null -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.VIDEO_PLAYBACK,
+                titleRes = R.string.highlight_video_hw_codecs_title,
+                titleArgs = listOf(formatHighlightCodecSummary(hwDetails)),
+                subtitleRes = R.string.highlight_video_hw_codecs_sub,
+                subtitleArgs = listOf(topRes),
+            )
+            else -> null
+        }
+    }
+
+    private fun formatHighlightCodecSummary(details: List<VideoCodecDetail>): String =
+        details.take(MAX_HIGHLIGHT_CODEC_NAMES).joinToString(" / ") { shortCodecLabel(it.mimeType, it.codecTitle) }
+
+    private fun is4kOrHigherLabel(label: String?): Boolean {
+        if (label.isNullOrBlank()) return false
+        return label.contains("4K", ignoreCase = true) || label.contains("8K", ignoreCase = true)
+    }
+
+    private fun shortCodecLabel(mimeType: String, fallback: String): String = when (mimeType) {
+        VideoCodecProfileFormatter.MIME_AV1 -> "AV1"
+        VideoCodecProfileFormatter.MIME_HEVC -> "HEVC"
+        VideoCodecProfileFormatter.MIME_VP9 -> "VP9"
+        VideoCodecProfileFormatter.MIME_AVC -> "H.264"
+        else -> fallback
+    }
 }

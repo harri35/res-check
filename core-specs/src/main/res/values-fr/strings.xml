@@ -514,4 +514,81 @@
     <string name="highlight_video_4k_drm_sub">Décodage matériel %1$s associé à Widevine L1 pour le streaming protégé HD/4K.</string>
     <string name="highlight_video_hw_codecs_title">Décodage vidéo matériel %1$s</string>
     <string name="highlight_video_hw_codecs_sub">Lecture fluide et économe en énergie dans les applis Android jusqu\'à %1$s.</string>
+
+    <string name="text_cameras">Caméras</string>
+    <string name="text_camera_overview">Aperçu des caméras</string>
+    <string name="desc_camera_overview">Résumé des caméras exposées par Android Camera2, incluant l\'orientation, le niveau matériel maximal et les capacités clés consultées sans aucune autorisation.</string>
+    <string name="tip_camera_zero_permission">Lu via CameraManager sans demander l\'autorisation CAMERA. Sous Android 10+, les clés privées de calibration et de pose restent masquées.</string>
+    <plurals name="camera_count">
+        <item quantity="one">%1$d caméra</item>
+        <item quantity="other">%1$d caméras</item>
+    </plurals>
+    <string name="camera_count_facing">%1$d %2$s</string>
+    <string name="camera_up_to_level">Jusqu\'à %1$s</string>
+    <string name="camera_facing_back">Arrière</string>
+    <string name="camera_facing_front">Avant</string>
+    <string name="camera_facing_external">Externe</string>
+    <string name="camera_facing_unknown">Inconnue</string>
+    <string name="text_camera_back">Caméra arrière (ID %1$s)</string>
+    <string name="text_camera_back_logical">Caméra arrière logique (ID %1$s)</string>
+    <string name="text_camera_front">Caméra avant (ID %1$s)</string>
+    <string name="text_camera_front_logical">Caméra avant logique (ID %1$s)</string>
+    <string name="text_camera_external">Caméra externe (ID %1$s)</string>
+    <string name="text_camera_generic">Caméra (ID %1$s)</string>
+    <string name="desc_camera_sensor">Métadonnées statiques Camera2 sur le capteur, l\'optique, les tailles de capture maximales, le niveau matériel et les capacités rapportées par CameraCharacteristics.</string>
+    <string name="camera_focal_eq_short">éq.</string>
+    <string name="camera_zoom_up_to">Jusqu\'à %1$s</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="one">%1$d objectif</item>
+        <item quantity="other">%1$d objectifs</item>
+    </plurals>
+    <string name="camera_chip_multi_camera">Multi-caméra</string>
+    <string name="camera_cap_raw">RAW</string>
+    <string name="camera_cap_ois">OIS</string>
+    <string name="camera_cap_eis">EIS</string>
+    <string name="camera_cap_10bit_hdr">HDR 10 bits</string>
+    <string name="camera_cap_10bit_hdr_formats">HDR 10 bits (%1$s)</string>
+    <string name="camera_cap_flash">Flash</string>
+    <string name="camera_cap_manual">Contrôles manuels</string>
+    <string name="camera_cap_burst">Rafale</string>
+    <string name="camera_cap_ultra_high_res">Ultra haute résolution</string>
+    <string name="camera_cap_depth">Profondeur</string>
+    <string name="camera_cap_motion_tracking">Suivi de mouvement</string>
+    <string name="camera_cap_concurrent">Capture simultanée</string>
+    <string name="camera_ext_night">Nuit</string>
+    <string name="camera_ext_hdr">HDR</string>
+    <string name="camera_ext_bokeh">Bokeh</string>
+    <string name="camera_ext_face_retouch">Retouche visage</string>
+    <string name="camera_ext_auto">Auto</string>
+    <string name="tip_camera_level_3">LEVEL_3 est le plus haut niveau Camera2 : prend en charge la capture RAW, le retraitement YUV, la sortie multi-flux et les contrôles manuels image par image.</string>
+    <string name="tip_camera_level_full">FULL offre des contrôles manuels complets du capteur, de l\'objectif et du post-traitement image par image à haute cadence.</string>
+    <string name="tip_camera_level_limited">LIMITED expose une partie des fonctions Camera2 ; vérifiez chaque drapeau avant de compter sur le contrôle manuel ou le RAW.</string>
+    <string name="tip_camera_level_legacy">LEGACY s\'appuie sur l\'ancienne couche de compatibilité Camera1 sans vrais contrôles manuels Camera2 image par image.</string>
+    <string name="tip_camera_level_external">EXTERNAL représente une webcam USB / UVC connectée aux capacités proches de LIMITED.</string>
+    <string name="camera_detail_logical_badge">Multi-caméra logique</string>
+    <string name="camera_detail_capabilities_label">Capacités</string>
+    <string name="camera_detail_extensions_label">Extensions Camera2</string>
+    <string name="camera_detail_physical_lenses_label">Objectifs physiques</string>
+    <string name="camera_detail_lens_id">Objectif %1$s</string>
+    <string name="camera_metric_photo">Photo : %1$s</string>
+    <string name="camera_metric_video">Vidéo : %1$s</string>
+    <string name="camera_metric_slow_mo">Ralenti : %1$s</string>
+    <string name="camera_metric_zoom">Zoom : %1$s</string>
+    <string name="camera_metric_sensor">Capteur : %1$s</string>
+    <string name="camera_metric_orientation">Orientation : %1$d°</string>
+    <string name="highlight_camera_pro_title">Matériel Camera2 pro</string>
+    <string name="highlight_camera_pro_sub">Prend en charge %1$s pour les contrôles manuels et la capture photo/vidéo avancée.</string>
+    <string name="highlight_camera_capable_title">Contrôle Camera2 complet</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="one">Expose %1$d caméra avec contrôles Camera2 complets pour une capture polyvalente.</item>
+        <item quantity="other">Expose %1$d caméras avec contrôles Camera2 complets pour une capture polyvalente.</item>
+    </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="one">%1$d ID Camera2</item>
+        <item quantity="other">%1$d IDs Camera2</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="one">+%1$d sous-ID de recadrage/zoom HAL (%2$s)</item>
+        <item quantity="other">+%1$d sous-IDs de recadrage/zoom HAL (%2$s)</item>
+    </plurals>
 </resources>

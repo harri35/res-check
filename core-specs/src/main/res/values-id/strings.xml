@@ -514,4 +514,76 @@
     <string name="highlight_video_4k_drm_sub">Dekode %1$s berakselerasi perangkat keras bersama Widevine L1 untuk streaming HD/4K terlindungi.</string>
     <string name="highlight_video_hw_codecs_title">Dekode video %1$s perangkat keras</string>
     <string name="highlight_video_hw_codecs_sub">Pemutaran mulus dan hemat daya di aplikasi Android hingga %1$s.</string>
+
+    <string name="text_cameras">Kamera</string>
+    <string name="text_camera_overview">Ringkasan kamera</string>
+    <string name="desc_camera_overview">Ringkasan kamera yang dilaporkan Android Camera2, termasuk arah lensa, tingkat perangkat keras tertinggi, dan kemampuan utama tanpa izin apa pun.</string>
+    <string name="tip_camera_zero_permission">Dibaca melalui CameraManager tanpa meminta izin CAMERA. Di Android 10+, kunci kalibrasi dan pose yang sensitif tetap tersembunyi.</string>
+    <plurals name="camera_count">
+        <item quantity="other">%1$d kamera</item>
+    </plurals>
+    <string name="camera_count_facing">%1$d %2$s</string>
+    <string name="camera_up_to_level">Hingga %1$s</string>
+    <string name="camera_facing_back">Belakang</string>
+    <string name="camera_facing_front">Depan</string>
+    <string name="camera_facing_external">Eksternal</string>
+    <string name="camera_facing_unknown">Tidak diketahui</string>
+    <string name="text_camera_back">Kamera belakang (ID %1$s)</string>
+    <string name="text_camera_back_logical">Kamera belakang logis (ID %1$s)</string>
+    <string name="text_camera_front">Kamera depan (ID %1$s)</string>
+    <string name="text_camera_front_logical">Kamera depan logis (ID %1$s)</string>
+    <string name="text_camera_external">Kamera eksternal (ID %1$s)</string>
+    <string name="text_camera_generic">Kamera (ID %1$s)</string>
+    <string name="desc_camera_sensor">Metadata statis Camera2 untuk sensor, optik lensa, ukuran tangkapan maksimum, tingkat perangkat keras, dan kemampuan yang dilaporkan CameraCharacteristics.</string>
+    <string name="camera_focal_eq_short">ekiv.</string>
+    <string name="camera_zoom_up_to">Hingga %1$s</string>
+    <plurals name="camera_lenses_count">
+        <item quantity="other">%1$d lensa</item>
+    </plurals>
+    <string name="camera_chip_multi_camera">Multi-kamera</string>
+    <string name="camera_cap_raw">RAW</string>
+    <string name="camera_cap_ois">OIS</string>
+    <string name="camera_cap_eis">EIS</string>
+    <string name="camera_cap_10bit_hdr">HDR 10-bit</string>
+    <string name="camera_cap_10bit_hdr_formats">HDR 10-bit (%1$s)</string>
+    <string name="camera_cap_flash">Flash</string>
+    <string name="camera_cap_manual">Kontrol manual</string>
+    <string name="camera_cap_burst">Foto beruntun</string>
+    <string name="camera_cap_ultra_high_res">Resolusi ultra tinggi</string>
+    <string name="camera_cap_depth">Kedalaman</string>
+    <string name="camera_cap_motion_tracking">Pelacakan gerak</string>
+    <string name="camera_cap_concurrent">Tangkapan bersamaan</string>
+    <string name="camera_ext_night">Malam</string>
+    <string name="camera_ext_hdr">HDR</string>
+    <string name="camera_ext_bokeh">Bokeh</string>
+    <string name="camera_ext_face_retouch">Perhalus wajah</string>
+    <string name="camera_ext_auto">Otomatis</string>
+    <string name="tip_camera_level_3">LEVEL_3 adalah tingkatan tertinggi Camera2: mendukung tangkapan RAW, pemrosesan ulang YUV, keluaran multi-stream, dan kontrol manual penuh per frame.</string>
+    <string name="tip_camera_level_full">FULL mendukung kontrol manual sensor, lensa, dan pascapemrosesan per frame pada frame rate tinggi.</string>
+    <string name="tip_camera_level_limited">LIMITED menyediakan sebagian fitur Camera2; periksa flag kemampuan masing-masing sebelum mengandalkan kontrol manual atau RAW.</string>
+    <string name="tip_camera_level_legacy">LEGACY berjalan melalui lapisan kompatibilitas Camera1 lama tanpa kontrol manual Camera2 sejati per frame.</string>
+    <string name="tip_camera_level_external">EXTERNAL mewakili webcam USB / UVC yang terhubung dengan kemampuan setara LIMITED.</string>
+    <string name="camera_detail_logical_badge">Multi-kamera logis</string>
+    <string name="camera_detail_capabilities_label">Kemampuan</string>
+    <string name="camera_detail_extensions_label">Ekstensi Camera2</string>
+    <string name="camera_detail_physical_lenses_label">Lensa fisik</string>
+    <string name="camera_detail_lens_id">Lensa %1$s</string>
+    <string name="camera_metric_photo">Foto: %1$s</string>
+    <string name="camera_metric_video">Video: %1$s</string>
+    <string name="camera_metric_slow_mo">Gerak lambat: %1$s</string>
+    <string name="camera_metric_zoom">Zoom: %1$s</string>
+    <string name="camera_metric_sensor">Sensor: %1$s</string>
+    <string name="camera_metric_orientation">Orientasi: %1$d°</string>
+    <string name="highlight_camera_pro_title">Perangkat keras Camera2 pro</string>
+    <string name="highlight_camera_pro_sub">Mendukung %1$s untuk kontrol manual serta tangkapan foto/video kelas atas.</string>
+    <string name="highlight_camera_capable_title">Kontrol Camera2 penuh</string>
+    <plurals name="highlight_camera_capable_sub">
+        <item quantity="other">Menyediakan %1$d kamera dengan kontrol Camera2 penuh untuk pemotretan serbaguna.</item>
+    </plurals>
+    <plurals name="camera_chip_camera2_ids">
+        <item quantity="other">%1$d ID Camera2</item>
+    </plurals>
+    <plurals name="camera_detail_sub_ids_footnote">
+        <item quantity="other">+%1$d sub-ID crop/zoom HAL (%2$s)</item>
+    </plurals>
 </resources>

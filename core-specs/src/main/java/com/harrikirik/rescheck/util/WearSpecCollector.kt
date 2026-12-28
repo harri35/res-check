@@ -31,9 +31,13 @@ object WearSpecCollector {
     )
 
     private const val VIDEO_SPEC_ID_PREFIX = "video_"
+    private const val CAMERA_SPEC_ID_PREFIX = "camera_"
 
-    fun filterForWear(entries: List<SpecEntry>): List<SpecEntry> =
-        entries.filterNot { it.id in WEAR_EXCLUDED_SPEC_IDS || it.id.startsWith(VIDEO_SPEC_ID_PREFIX) }
+    fun filterForWear(entries: List<SpecEntry>): List<SpecEntry> = entries.filterNot {
+        it.id in WEAR_EXCLUDED_SPEC_IDS ||
+            it.id.startsWith(VIDEO_SPEC_ID_PREFIX) ||
+            it.id.startsWith(CAMERA_SPEC_ID_PREFIX)
+    }
 
     data class WearCapabilities(
         val isRound: Boolean,
