@@ -161,10 +161,10 @@ object SensorSpecCollector {
             if (chips.size >= maxChips) break
             val cleanName = stripWakeUpSuffix(sensor.name)
             if (cleanName.isEmpty()) continue
-            val dedupKey = "${sensor.type}:${cleanName.lowercase(Locale.ROOT)}"
+            val cleanVendor = sensor.vendor.trim()
+            val dedupKey = "${sensor.type}:${cleanName.lowercase(Locale.ROOT)}:${cleanVendor.lowercase(Locale.ROOT)}"
             if (!seenKeys.add(dedupKey)) continue
 
-            val cleanVendor = sensor.vendor.trim()
             val formatted = if (cleanVendor.isNotEmpty() && !cleanName.contains(cleanVendor, ignoreCase = true)) {
                 "$cleanName · $cleanVendor"
             } else {

@@ -46,4 +46,23 @@ class SensorSpecCollectorTest {
         assertEquals("Sensor 1 · Vendor 1", capped.first())
         assertEquals("Sensor 5 · Vendor 5", capped.last())
     }
+
+    @Test
+    fun formatHardwareSensorChips_preservesDistinctVendorsSharingSensorTypeAndName() {
+        val raw = listOf(
+            RawHardwareSensor(Sensor.TYPE_ACCELEROMETER, "Accelerometer", "Bosch", isWakeUp = false),
+            RawHardwareSensor(Sensor.TYPE_ACCELEROMETER, "Accelerometer Wakeup", "Bosch", isWakeUp = true),
+            RawHardwareSensor(Sensor.TYPE_ACCELEROMETER, "Accelerometer", "STMicro", isWakeUp = false),
+        )
+
+        val chips = SensorSpecCollector.formatHardwareSensorChips(raw)
+
+        assertEquals(
+            listOf(
+                "Accelerometer · Bosch",
+                "Accelerometer · STMicro",
+            ),
+            chips,
+        )
+    }
 }
