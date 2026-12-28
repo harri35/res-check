@@ -592,4 +592,50 @@
         <item quantity="one">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
         <item quantity="other">+%1$d HAL crop/zoom sub-IDs (%2$s)</item>
     </plurals>
+
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Active WebView implementation package and version responsible for rendering embedded web content inside Android apps.</string>
+    <string name="tip_webview_active">Android System WebView updates independently via Google Play / Trichrome; verify this version when debugging web rendering or JS issues.</string>
+    <string name="tip_webview_unavailable">No active WebView package was reported; apps displaying web content should fall back to Chrome Custom Tabs or an external browser.</string>
+    <string name="webview_chip_package">Package: %1$s</string>
+    <string name="webview_chip_version">Version: %1$s</string>
+    <string name="webview_chip_version_code">Version code: %1$s</string>
+    <string name="text_not_available">Not available</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">Hardware GPU renderer, silicon vendor, OpenGL ES driver build, and maximum texture size queried via a lightweight offscreen EGL context.</string>
+    <string name="gpu_chip_renderer">Renderer: %1$s</string>
+    <string name="gpu_chip_vendor">Vendor: %1$s</string>
+    <string name="gpu_chip_max_texture">Max texture: %1$s</string>
+    <string name="gpu_chip_gl_driver">GL driver: %1$s</string>
+
+    <string name="text_memory_page_size">Memory page size</string>
+    <string name="desc_memory_page_size">Linux kernel virtual memory page size (4 KB or 16 KB) controlling native library ELF alignment on Android 15+ devices.</string>
+    <string name="tip_memory_page_size_16kb">16 KB page-size kernel active: native NDK libraries (.so) must use 16 KB ELF segment alignment to load on this device (Android 15+ Google Play requirement).</string>
+    <string name="tip_memory_page_size_4kb">Standard 4 KB page-size kernel: apps targeting Android 15+ on Google Play still require 16 KB ELF alignment for native libraries to support 16 KB devices.</string>
+
+    <string name="text_sensors_section">Sensors</string>
+    <string name="text_sensors_summary">Key sensors</string>
+    <string name="desc_sensors_summary">Standard motion, position, environment, and body sensors detected on this device using zero-permission inventory checks.</string>
+    <string name="text_sensors_count">Total sensors</string>
+    <string name="desc_sensors_count">Total hardware and composite sensors exposed by Android SensorManager, along with deduplicated standard sensor hardware chips.</string>
+    <string name="tip_sensors_count">Querying sensor inventory requires zero permissions; runtime permissions are only needed when registering listeners for body or activity sensors.</string>
+    <string name="sensor_accelerometer">Accelerometer</string>
+    <string name="sensor_proximity">Proximity</string>
+    <string name="sensor_step_detector">Step detector</string>
+    <string name="sensor_rotation_vector">Rotation vector</string>
+    <string name="sensor_gravity">Gravity</string>
+    <string name="sensor_linear_acceleration">Linear acceleration</string>
+    <string name="sensor_hinge_angle">Hinge angle</string>
+    <string name="sensor_head_tracker">Head tracker</string>
+    <string name="sensor_ambient_temperature">Ambient temperature</string>
+    <string name="sensor_relative_humidity">Relative humidity</string>
+    <plurals name="sensors_count_label">
+        <item quantity="one">%1$d sensor</item>
+        <item quantity="other">%1$d sensors</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="one">%1$d wake-up</item>
+        <item quantity="other">%1$d wake-up</item>
+    </plurals>
 </resources>

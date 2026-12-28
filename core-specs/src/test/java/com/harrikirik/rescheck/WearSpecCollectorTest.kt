@@ -92,22 +92,30 @@ class WearSpecCollectorTest {
     }
 
     @Test
-    fun filterForWear_excludesFoldableWindowClassVideoAndCameraEntries() {
+    fun filterForWear_excludesFoldableWindowClassVideoCameraWebViewAndPhoneSensors() {
         val entries = listOf(
             SpecEntry("screen_foldable_posture", SpecCategoryType.SCREEN, "Screen", "Foldable", "Flat", ""),
             SpecEntry("screen_window_size_class", SpecCategoryType.SCREEN, "Screen", "Class", "Compact", ""),
+            SpecEntry("device_webview", SpecCategoryType.DEVICE, "Device", "WebView", "134.0", ""),
             SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "HEVC", ""),
             SpecEntry("video_codec_hevc", SpecCategoryType.HARDWARE, "Video playback", "H.265 (HEVC)", "Hardware", ""),
             SpecEntry("video_widevine_drm", SpecCategoryType.HARDWARE, "Video playback", "Widevine DRM", "L1", ""),
             SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "2 cameras", ""),
             SpecEntry("camera_id_0", SpecCategoryType.HARDWARE, "Cameras", "Back camera (ID 0)", "50 MP", ""),
+            SpecEntry("hw_sensors_summary", SpecCategoryType.HARDWARE, "Sensors", "Key sensors", "Gyroscope", ""),
+            SpecEntry("hw_sensors_count", SpecCategoryType.HARDWARE, "Sensors", "Total sensors", "20 sensors", ""),
             SpecEntry("hw_total_ram", SpecCategoryType.HARDWARE, "Memory", "RAM", "2.0 GB", ""),
+            SpecEntry("hw_memory_page_size", SpecCategoryType.HARDWARE, "Memory", "Memory page size", "4 KB", ""),
+            SpecEntry("hw_gpu_renderer", SpecCategoryType.HARDWARE, "Graphics", "GPU", "Adreno · Qualcomm", ""),
             SpecEntry("wear_screen_shape", SpecCategoryType.SCREEN, "Screen", "Shape", "Round", ""),
         )
 
         val filteredIds = WearSpecCollector.filterForWear(entries).map { it.id }
 
-        assertEquals(listOf("hw_total_ram", "wear_screen_shape"), filteredIds)
+        assertEquals(
+            listOf("hw_total_ram", "hw_memory_page_size", "hw_gpu_renderer", "wear_screen_shape"),
+            filteredIds,
+        )
     }
 
     @Test

@@ -2,6 +2,7 @@
 
 package com.harrikirik.rescheck.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.ui.components.DeviceHighlightRow
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
+import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 import com.harrikirik.rescheck.util.CameraSpecCollector
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraExtension
@@ -46,6 +48,9 @@ import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHdrFormat
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraSnapshot
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawCameraInfo
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawPhysicalLensInfo
+import com.harrikirik.rescheck.util.GpuSpecCollector
+import com.harrikirik.rescheck.util.SensorSpecCollector
+import com.harrikirik.rescheck.util.WebViewSpecCollector
 
 @Preview(name = "Phone", device = Devices.PHONE, showBackground = true)
 @Preview(name = "Phone Landscape", device = "spec:width=891dp,height=411dp,dpi=420", showBackground = true)
@@ -801,3 +806,129 @@ private fun localizedFallbackHighlights(): List<DeviceHighlight> = listOf(
         stringResource(R.string.highlight_reliable_sub),
     ),
 )
+
+@Preview(name = "Quick Wins (Dark)", showBackground = true, widthDp = 412, heightDp = 1280)
+@Composable
+fun QuickWinsDetailDarkPreview() {
+    QuickWinsDetailGalleryContent(themeMode = ThemeMode.DARK)
+}
+
+@Preview(name = "Quick Wins (Light)", showBackground = true, widthDp = 412, heightDp = 1280)
+@Composable
+fun QuickWinsDetailLightPreview() {
+    QuickWinsDetailGalleryContent(themeMode = ThemeMode.LIGHT)
+}
+
+@Preview(name = "Quick Wins (Estonian)", locale = "et", showBackground = true, widthDp = 412, heightDp = 1280)
+@Composable
+fun QuickWinsDetailEstonianPreview() {
+    QuickWinsDetailGalleryContent(themeMode = ThemeMode.LIGHT)
+}
+
+@Suppress("MagicNumber")
+@Composable
+private fun QuickWinsDetailGalleryContent(themeMode: ThemeMode) {
+    val context = LocalContext.current
+    val entries = sampleLocalizedQuickWinsEntries(context)
+    val snapshot = LiveEnvironmentSnapshot(windowWidthDp = 412, windowHeightDp = 915)
+    ResCheckTheme(themeMode = themeMode, dynamicColor = false) {
+        Surface {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                entries.forEach { entry ->
+                    ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = "${entry.sectionTitle} · ${entry.key}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = entry.value,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            entry.developerTip?.let { tip ->
+                                Text(
+                                    text = tip,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            SpecVisualizerSection(
+                                entry = entry,
+                                snapshot = snapshot,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+private fun sampleLocalizedQuickWinsEntries(context: Context): List<SpecEntry> {
+    val webViewEntries = WebViewSpecCollector.buildEntries(
+        context,
+        WebViewSpecCollector.WebViewSnapshot(
+            hasWebViewFeature = true,
+            webView = WebViewSpecCollector.RawWebViewInfo(
+                packageName = "com.google.android.webview",
+                versionName = "134.0.6998.135",
+                versionCode = 699813533L,
+            ),
+        ),
+    )
+    val gpuEntries = GpuSpecCollector.buildEntries(
+        context,
+        GpuSpecCollector.GpuSnapshot(
+            gpu = GpuSpecCollector.RawGpuInfo(
+                renderer = "Mali-G715",
+                vendor = "ARM",
+                glVersion = "OpenGL ES 3.2 v1.r44p0-01eac0",
+                maxTextureSize = 16384,
+            ),
+        ),
+    )
+    val pageSizeEntry = SpecEntry(
+        id = "hw_memory_page_size",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = context.getString(R.string.text_device_memory),
+        key = context.getString(R.string.text_memory_page_size),
+        value = "16 KB",
+        description = context.getString(R.string.desc_memory_page_size),
+        apiReference = "Os.sysconf(OsConstants._SC_PAGESIZE)",
+        developerTip = context.getString(R.string.tip_memory_page_size_16kb),
+    )
+    val sensorEntries = SensorSpecCollector.buildEntries(
+        context,
+        SensorSpecCollector.RawSensorSnapshot(
+            detectedCapabilities = listOf(
+                SensorSpecCollector.StandardSensorKind.ACCELEROMETER,
+                SensorSpecCollector.StandardSensorKind.GYROSCOPE,
+                SensorSpecCollector.StandardSensorKind.MAGNETOMETER,
+                SensorSpecCollector.StandardSensorKind.BAROMETER,
+                SensorSpecCollector.StandardSensorKind.PROXIMITY,
+                SensorSpecCollector.StandardSensorKind.AMBIENT_LIGHT,
+                SensorSpecCollector.StandardSensorKind.STEP_COUNTER,
+            ),
+            hardwareSensors = listOf(
+                SensorSpecCollector.RawHardwareSensor(1, "BMI320 Accelerometer", "Bosch"),
+                SensorSpecCollector.RawHardwareSensor(4, "BMI320 Gyroscope", "Bosch"),
+                SensorSpecCollector.RawHardwareSensor(6, "LPS22DF Pressure", "STMicro"),
+                SensorSpecCollector.RawHardwareSensor(5, "TMD3719 Light", "AMS"),
+            ),
+            totalSensorCount = 47,
+            wakeUpSensorCount = 12,
+        ),
+    )
+    return webViewEntries + gpuEntries + pageSizeEntry + sensorEntries
+}

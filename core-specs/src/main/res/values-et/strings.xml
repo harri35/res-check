@@ -592,4 +592,49 @@
         <item quantity="one">+%1$d HAL kärpe-/suumi alam-ID (%2$s)</item>
         <item quantity="other">+%1$d HAL kärpe-/suumi alam-ID-d (%2$s)</item>
     </plurals>
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Aktiivne WebView teostuse pakett ja versioon, mis kuvab veebisisu Androidi rakendustes.</string>
+    <string name="tip_webview_active">Android System WebView uueneb operatsioonisüsteemist sõltumatult Google Play / Trichrome kaudu; kontrolli versiooni veebisisu või JS-vigade silumisel.</string>
+    <string name="tip_webview_unavailable">Aktiivset WebView paketti ei tuvastatud; veebisisu kuvavad rakendused peaksid kasutama Chrome Custom Tabsi või välist brauserit.</string>
+    <string name="webview_chip_package">Pakett: %1$s</string>
+    <string name="webview_chip_version">Versioon: %1$s</string>
+    <string name="webview_chip_version_code">Versioonikood: %1$s</string>
+    <string name="text_not_available">Pole saadaval</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">Riistvaralise graafikaprotsessori (GPU) renderdaja, tootja, OpenGL ES draiveri versioon ja maksimaalne tekstuuri suurus, päritud ekraanivälise EGL-konteksti kaudu.</string>
+    <string name="gpu_chip_renderer">Renderdaja: %1$s</string>
+    <string name="gpu_chip_vendor">Tootja: %1$s</string>
+    <string name="gpu_chip_max_texture">Maks. tekstuur: %1$s</string>
+    <string name="gpu_chip_gl_driver">GL-draiver: %1$s</string>
+
+    <string name="text_memory_page_size">Mälulehe suurus</string>
+    <string name="desc_memory_page_size">Linuxi tuuma virtuaalmälu lehe suurus (4 KB või 16 KB), mis määrab natiivsete teekide ELF-joonduse Android 15+ seadmetes.</string>
+    <string name="tip_memory_page_size_16kb">Aktiivne on 16 KB mälulehega tuum: natiivsed NDK teegid (.so) peavad selles seadmes laadimiseks kasutama 16 KB ELF-segmentide joondust (Android 15+ Google Play nõue).</string>
+    <string name="tip_memory_page_size_4kb">Tavaline 4 KB mälulehega tuum: Android 15+ sihtivad rakendused Google Plays vajavad sellegipoolest 16 KB ELF-joondust 16 KB seadmete toetamiseks.</string>
+
+    <string name="text_sensors_section">Sensorid</string>
+    <string name="text_sensors_summary">Peamised sensorid</string>
+    <string name="desc_sensors_summary">Selles seadmes ilma käitusaja lubadeta tuvastatud standardsed liikumis-, asendi-, keskkonna- ja tervisesensorid.</string>
+    <string name="text_sensors_count">Sensoreid kokku</string>
+    <string name="desc_sensors_count">Android SensorManageri kaudu kättesaadavate riistvaraliste ja virtuaalsete sensorite koguarv koos unikaalsete riistvarasensorite loendiga.</string>
+    <string name="tip_sensors_count">Sensorite loendi pärimine ei vaja lubasid; käitusaja load on vajalikud ainult kehasensorite või aktiivsusandmete reaalajas lugemisel.</string>
+    <string name="sensor_accelerometer">Kiirendusandur</string>
+    <string name="sensor_proximity">Lähedusandur</string>
+    <string name="sensor_step_detector">Sammutuvastus</string>
+    <string name="sensor_rotation_vector">Pöördevektor</string>
+    <string name="sensor_gravity">Gravitatsioon</string>
+    <string name="sensor_linear_acceleration">Lineaarne kiirendus</string>
+    <string name="sensor_hinge_angle">Hingenurk</string>
+    <string name="sensor_head_tracker">Pea jälgimine</string>
+    <string name="sensor_ambient_temperature">Ümbritsev temperatuur</string>
+    <string name="sensor_relative_humidity">Suhteline õhuniiskus</string>
+    <plurals name="sensors_count_label">
+        <item quantity="one">%1$d sensor</item>
+        <item quantity="other">%1$d sensorit</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="one">%1$d äratav</item>
+        <item quantity="other">%1$d äratavat</item>
+    </plurals>
 </resources>

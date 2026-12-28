@@ -15,11 +15,13 @@ import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.util.CameraSpecCollector
+import com.harrikirik.rescheck.util.GpuSpecCollector
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
 import com.harrikirik.rescheck.util.VideoPlaybackSpecCollector
 import com.harrikirik.rescheck.util.WearSpecCollector
+import com.harrikirik.rescheck.util.WebViewSpecCollector
 import com.harrikirik.rescheck.wear.WatchReportPayload
 import com.harrikirik.rescheck.wear.WatchReportUpdate
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,8 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     private var watchReportTimeoutJob: Job? = null
     private var videoProbeJob: Job? = null
     private var cameraProbeJob: Job? = null
+    private var gpuProbeJob: Job? = null
+    private var webViewProbeJob: Job? = null
 
     val watchReportState: StateFlow<WatchReportUiState> = _watchReportState.asStateFlow()
 
@@ -113,14 +117,53 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
 
     init {
         allEntries.value = InfoUtil.getSpecEntries(getApplication(), environmentSnapshot.value)
+        probeGpuAsync(forceRefresh = false)
+        probeWebViewAsync(forceRefresh = false)
         probeVideoPlaybackAsync(forceRefresh = false)
         probeCamerasAsync(forceRefresh = false)
     }
 
     fun refreshInfo(context: Context = getApplication()) {
         allEntries.value = InfoUtil.getSpecEntries(context, environmentSnapshot.value)
+        probeGpuAsync(forceRefresh = true)
+        probeWebViewAsync(forceRefresh = true)
         probeVideoPlaybackAsync(forceRefresh = true)
         probeCamerasAsync(forceRefresh = true)
+    }
+
+    private fun probeGpuAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        gpuProbeJob?.cancel()
+        gpuProbeJob = viewModelScope.launch {
+            val gpuSnapshot = withContext(Dispatchers.IO) {
+                GpuSpecCollector.probe(forceRefresh = forceRefresh)
+            }
+            val gpuEntries = runCatching {
+                GpuSpecCollector.buildEntries(appContext, gpuSnapshot)
+            }.onFailure { Timber.w(it, "SpecViewModel -> buildGpuEntries failed") }
+                .getOrNull() ?: return@launch
+            allEntries.update { current ->
+                mergeGpuEntries(current, gpuEntries)
+            }
+        }
+    }
+
+    private fun probeWebViewAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        if (WearSpecCollector.isWatchDevice(appContext)) return
+        webViewProbeJob?.cancel()
+        webViewProbeJob = viewModelScope.launch {
+            val webViewSnapshot = withContext(Dispatchers.IO) {
+                WebViewSpecCollector.probe(appContext, forceRefresh = forceRefresh)
+            }
+            val webViewEntries = runCatching {
+                WebViewSpecCollector.buildEntries(appContext, webViewSnapshot)
+            }.onFailure { Timber.w(it, "SpecViewModel -> buildWebViewEntries failed") }
+                .getOrNull() ?: return@launch
+            allEntries.update { current ->
+                mergeWebViewEntries(current, webViewEntries)
+            }
+        }
     }
 
     private fun probeVideoPlaybackAsync(forceRefresh: Boolean) {
@@ -343,6 +386,16 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
             incoming.timestampMs >= current.timestampMs -> incoming
             else -> current
         }
+
+        fun mergeGpuEntries(
+            currentEntries: List<SpecEntry>,
+            gpuEntries: List<SpecEntry>,
+        ): List<SpecEntry> = GpuSpecCollector.mergeInto(currentEntries, gpuEntries)
+
+        fun mergeWebViewEntries(
+            currentEntries: List<SpecEntry>,
+            webViewEntries: List<SpecEntry>,
+        ): List<SpecEntry> = WebViewSpecCollector.mergeInto(currentEntries, webViewEntries)
 
         fun mergeVideoEntries(
             currentEntries: List<SpecEntry>,

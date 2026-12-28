@@ -586,4 +586,47 @@
     <plurals name="camera_detail_sub_ids_footnote">
         <item quantity="other">+%1$d sub-ID crop/zoom HAL (%2$s)</item>
     </plurals>
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Paket implementasi dan versi WebView aktif yang menangani perenderan konten web tersemat di dalam aplikasi Android.</string>
+    <string name="tip_webview_active">Android System WebView diperbarui secara terpisah melalui Google Play / Trichrome; periksa versi ini saat men-debug masalah web atau JS.</string>
+    <string name="tip_webview_unavailable">Tidak ada paket WebView aktif yang dilaporkan; aplikasi yang menampilkan konten web sebaiknya beralih ke Chrome Custom Tabs atau browser eksternal.</string>
+    <string name="webview_chip_package">Paket: %1$s</string>
+    <string name="webview_chip_version">Versi: %1$s</string>
+    <string name="webview_chip_version_code">Kode versi: %1$s</string>
+    <string name="text_not_available">Tidak tersedia</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">Perender GPU perangkat keras, vendor, build driver OpenGL ES, dan ukuran tekstur maksimum yang dikueri lewat konteks EGL offscreen ringan.</string>
+    <string name="gpu_chip_renderer">Perender: %1$s</string>
+    <string name="gpu_chip_vendor">Vendor: %1$s</string>
+    <string name="gpu_chip_max_texture">Tekstur maks: %1$s</string>
+    <string name="gpu_chip_gl_driver">Driver GL: %1$s</string>
+
+    <string name="text_memory_page_size">Ukuran halaman memori</string>
+    <string name="desc_memory_page_size">Ukuran halaman memori virtual kernel Linux (4 KB atau 16 KB) yang menentukan perataan ELF pustaka native di perangkat Android 15+.</string>
+    <string name="tip_memory_page_size_16kb">Kernel halaman 16 KB aktif: pustaka NDK native (.so) harus menggunakan perataan segmen ELF 16 KB agar dapat dimuat di perangkat ini (persyaratan Google Play Android 15+).</string>
+    <string name="tip_memory_page_size_4kb">Kernel halaman standar 4 KB: aplikasi yang menargetkan Android 15+ di Google Play tetap memerlukan perataan ELF 16 KB untuk mendukung perangkat 16 KB.</string>
+
+    <string name="text_sensors_section">Sensor</string>
+    <string name="text_sensors_summary">Sensor utama</string>
+    <string name="desc_sensors_summary">Sensor gerak, posisi, lingkungan, dan tubuh standar yang terdeteksi pada perangkat ini tanpa izin runtime.</string>
+    <string name="text_sensors_count">Total sensor</string>
+    <string name="desc_sensors_count">Jumlah total sensor perangkat keras dan komposit yang dilaporkan Android SensorManager beserta daftar sensor perangkat keras standar yang dideduplikasi.</string>
+    <string name="tip_sensors_count">Memeriksa inventaris sensor tidak memerlukan izin; izin runtime hanya dibutuhkan saat mendaftarkan listener untuk sensor tubuh atau aktivitas.</string>
+    <string name="sensor_accelerometer">Akselerometer</string>
+    <string name="sensor_proximity">Jarak</string>
+    <string name="sensor_step_detector">Detektor langkah</string>
+    <string name="sensor_rotation_vector">Vektor rotasi</string>
+    <string name="sensor_gravity">Gravitasi</string>
+    <string name="sensor_linear_acceleration">Akselerasi linier</string>
+    <string name="sensor_hinge_angle">Sudut engsel</string>
+    <string name="sensor_head_tracker">Pelacak kepala</string>
+    <string name="sensor_ambient_temperature">Suhu sekitar</string>
+    <string name="sensor_relative_humidity">Kelembapan relatif</string>
+    <plurals name="sensors_count_label">
+        <item quantity="other">%1$d sensor</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="other">%1$d wake-up</item>
+    </plurals>
 </resources>
