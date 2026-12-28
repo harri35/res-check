@@ -105,14 +105,23 @@ object InfoUtil {
         Build.VERSION_CODES.CUR_DEVELOPMENT to "DEVELOPMENT",
     )
 
+    data class CachedProbeSnapshots(
+        val videoPlayback: VideoPlaybackSpecCollector.VideoPlaybackSnapshot? = VideoPlaybackSpecCollector.cachedSnapshot(),
+        val camera: CameraSpecCollector.CameraSnapshot? = CameraSpecCollector.cachedSnapshot(),
+        val gpu: GpuSpecCollector.GpuSnapshot? = GpuSpecCollector.cachedSnapshot(),
+        val webView: WebViewSpecCollector.WebViewSnapshot? = WebViewSpecCollector.cachedSnapshot(),
+    )
+
     fun getSpecEntries(
         context: Context,
         snapshot: LiveEnvironmentSnapshot = LiveEnvironmentSnapshot(),
-        videoPlaybackSnapshot: VideoPlaybackSpecCollector.VideoPlaybackSnapshot? = VideoPlaybackSpecCollector.cachedSnapshot(),
-        cameraSnapshot: CameraSpecCollector.CameraSnapshot? = CameraSpecCollector.cachedSnapshot(),
+        cachedProbes: CachedProbeSnapshots = CachedProbeSnapshots(),
     ): List<SpecEntry> {
         val entries = ArrayList<SpecEntry>()
-        collectSafely("getGeneralDeviceInfo") { entries.addAll(getGeneralDeviceInfo(context)) }
+        val isWatch = WearSpecCollector.isWatchDevice(context)
+        collectSafely("getGeneralDeviceInfo") {
+            entries.addAll(getGeneralDeviceInfo(context, cachedProbes.webView.takeUnless { isWatch }))
+        }
         collectSafely("getDisplayEntries") { entries.addAll(getAllDisplayInfo(context)) }
         collectSafely("getScreenInfo") { entries.addAll(getScreenInfo(context, snapshot)) }
         collectSafely("getHardwareInfo") {
@@ -120,20 +129,21 @@ object InfoUtil {
             entries.addAll(getProcessorInfo(context))
             entries.addAll(getStorageInfo(context))
             entries.addAll(getAbiInfo(context))
-            entries.addAll(getGraphicsInfo(context))
-            if (!WearSpecCollector.isWatchDevice(context)) {
-                if (videoPlaybackSnapshot != null) {
+            entries.addAll(getGraphicsInfo(context, cachedProbes.gpu))
+            if (!isWatch) {
+                entries.addAll(SensorSpecCollector.collect(context))
+                if (cachedProbes.videoPlayback != null) {
                     val displayHdrTypes = entries.firstOrNull { it.id == "display_0_hdr" }?.chipValues.orEmpty()
                     entries.addAll(
                         VideoPlaybackSpecCollector.buildEntries(
                             context = context,
-                            snapshot = videoPlaybackSnapshot,
+                            snapshot = cachedProbes.videoPlayback,
                             displayHdrTypes = displayHdrTypes,
                         ),
                     )
                 }
-                if (cameraSnapshot != null) {
-                    entries.addAll(CameraSpecCollector.buildEntries(context, cameraSnapshot))
+                if (cachedProbes.camera != null) {
+                    entries.addAll(CameraSpecCollector.buildEntries(context, cachedProbes.camera))
                 }
             }
             entries.addAll(XrSpecCollector.collect(context, snapshot.xrSnapshot))
@@ -233,7 +243,10 @@ object InfoUtil {
         }
     }
 
-    private fun getGeneralDeviceInfo(context: Context): List<SpecEntry> {
+    private fun getGeneralDeviceInfo(
+        context: Context,
+        webViewSnapshot: WebViewSpecCollector.WebViewSnapshot? = null,
+    ): List<SpecEntry> {
         val section = context.getString(R.string.text_device_general_info)
         val entries = ArrayList<SpecEntry>()
 
@@ -285,6 +298,9 @@ object InfoUtil {
         addHardwareIdentityEntries(context, section, entries)
         addRemainingBuildEntries(context, section, entries)
         addRuntimeBuildEntries(context, section, entries)
+        if (webViewSnapshot != null) {
+            entries.addAll(WebViewSpecCollector.buildEntries(context, webViewSnapshot))
+        }
         return entries
     }
 
@@ -895,6 +911,7 @@ object InfoUtil {
                 developerTip = context.getString(if (isLowRam) R.string.tip_low_ram_true else R.string.tip_low_ram_false),
                 related = relatedMem - "hw_low_ram",
             ),
+            MemoryPageSizeSpecCollector.collectEntry(context, section),
         )
     }
 
@@ -977,14 +994,20 @@ object InfoUtil {
                 apiRef = "android.os.Build.SUPPORTED_ABIS",
                 visualKind = if (abis.isNotEmpty()) SpecVisualKind.CHIP_LIST else SpecVisualKind.NONE,
                 chipValues = abis,
-                related = listOf("device_hardware", "hw_soc_model"),
+                related = listOf("device_hardware", "hw_soc_model", "hw_memory_page_size"),
             ),
         )
     }
 
-    private fun getGraphicsInfo(context: Context): List<SpecEntry> {
+    private fun getGraphicsInfo(
+        context: Context,
+        gpuSnapshot: GpuSpecCollector.GpuSnapshot? = null,
+    ): List<SpecEntry> {
         val section = context.getString(R.string.text_graphics)
         val entries = ArrayList<SpecEntry>()
+        if (gpuSnapshot != null) {
+            entries.addAll(GpuSpecCollector.buildEntries(context, gpuSnapshot))
+        }
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         if (am != null) {
             val info = am.deviceConfigurationInfo
@@ -996,7 +1019,7 @@ object InfoUtil {
                     value = context.getString(R.string.text_opengl_es, info.glEsVersion),
                     description = context.getString(R.string.desc_opengl_version),
                     apiRef = "ActivityManager.deviceConfigurationInfo.glEsVersion",
-                    related = listOf("hw_vulkan_version", "display_0_hdr", "display_0_wide_color_gamut"),
+                    related = listOf("hw_gpu_renderer", "hw_vulkan_version", "display_0_hdr", "display_0_wide_color_gamut"),
                 ),
             )
         }
@@ -1022,7 +1045,7 @@ object InfoUtil {
                 value = vulkanValue,
                 description = context.getString(R.string.desc_vulkan_version),
                 apiRef = "PackageManager.FEATURE_VULKAN_HARDWARE_VERSION / LEVEL",
-                related = listOf("hw_opengl_version", "xr_platform_apis"),
+                related = listOf("hw_gpu_renderer", "hw_opengl_version", "xr_platform_apis"),
             ),
         )
         return entries

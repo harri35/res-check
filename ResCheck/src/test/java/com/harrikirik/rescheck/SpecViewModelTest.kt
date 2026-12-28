@@ -164,6 +164,35 @@ class SpecViewModelTest {
     }
 
     @Test
+    fun mergeGpuAndWebViewEntries_placeEntriesInExpectedSections() {
+        val base = listOf(
+            SpecEntry("device_model", SpecCategoryType.DEVICE, "Device", "Model", "Pixel 8 Pro", ""),
+            SpecEntry("device_java_vm", SpecCategoryType.DEVICE, "Device", "Java VM", "2.1.0", ""),
+            SpecEntry("hw_opengl_version", SpecCategoryType.HARDWARE, "Graphics", "OpenGL ES", "3.2", ""),
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+        )
+        val gpu = listOf(SpecEntry("hw_gpu_renderer", SpecCategoryType.HARDWARE, "Graphics", "GPU", "Mali-G715 · ARM", ""))
+        val webView = listOf(
+            SpecEntry(
+                "device_webview",
+                SpecCategoryType.DEVICE,
+                "Device",
+                "Android System WebView",
+                "134.0 (com.google.android.webview)",
+                "",
+            ),
+        )
+
+        val withGpu = SpecViewModel.mergeGpuEntries(base, gpu)
+        val withBoth = SpecViewModel.mergeWebViewEntries(withGpu, webView)
+
+        assertEquals(
+            listOf("device_model", "device_java_vm", "device_webview", "hw_gpu_renderer", "hw_opengl_version", "hw_vulkan_version"),
+            withBoth.map { it.id },
+        )
+    }
+
+    @Test
     fun selectionHelpers_supportCtrlToggleAndShiftRange() {
         var selection = SpecViewModel.SelectionState()
         selection = SpecViewModel.updateToggleSelection(selection, "a")

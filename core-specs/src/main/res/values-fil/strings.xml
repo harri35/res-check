@@ -591,4 +591,49 @@
         <item quantity="one">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
         <item quantity="other">+%1$d HAL crop/zoom sub-ID (%2$s)</item>
     </plurals>
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Aktibong WebView implementation package at bersyon na responsable sa pag-render ng naka-embed na web content sa loob ng mga Android app.</string>
+    <string name="tip_webview_active">Hiwalay na nag-a-update ang Android System WebView sa pamamagitan ng Google Play / Trichrome; tingnan ang bersyong ito kapag nagde-debug ng web o JS issue.</string>
+    <string name="tip_webview_unavailable">Walang iniulat na aktibong WebView package; dapat gumamit ng Chrome Custom Tabs o external browser ang mga app na nagpapakita ng web content.</string>
+    <string name="webview_chip_package">Package: %1$s</string>
+    <string name="webview_chip_version">Bersyon: %1$s</string>
+    <string name="webview_chip_version_code">Version code: %1$s</string>
+    <string name="text_not_available">Hindi available</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">Hardware GPU renderer, vendor, bersyon ng OpenGL ES driver, at pinakamalaking sukat ng texture na sinuri gamit ang magaan na offscreen EGL context.</string>
+    <string name="gpu_chip_renderer">Renderer: %1$s</string>
+    <string name="gpu_chip_vendor">Vendor: %1$s</string>
+    <string name="gpu_chip_max_texture">Max texture: %1$s</string>
+    <string name="gpu_chip_gl_driver">GL driver: %1$s</string>
+
+    <string name="text_memory_page_size">Laki ng memory page</string>
+    <string name="desc_memory_page_size">Laki ng virtual memory page ng Linux kernel (4 KB o 16 KB) na kumokontrol sa ELF alignment ng native library sa mga Android 15+ device.</string>
+    <string name="tip_memory_page_size_16kb">Aktibo ang 16 KB page-size kernel: kailangang gumamit ng 16 KB ELF segment alignment ang mga native NDK library (.so) para mag-load dito (kinakailangan sa Google Play para sa Android 15+).</string>
+    <string name="tip_memory_page_size_4kb">Standard 4 KB page-size kernel: kailangan pa rin ng 16 KB ELF alignment para sa native libraries ang mga app na nagta-target ng Android 15+ sa Google Play upang suportahan ang mga 16 KB device.</string>
+
+    <string name="text_sensors_section">Mga Sensor</string>
+    <string name="text_sensors_summary">Mga pangunahing sensor</string>
+    <string name="desc_sensors_summary">Mga karaniwang motion, position, environment, at body sensor na natukoy sa device na ito nang walang kinakailangang pahintulot.</string>
+    <string name="text_sensors_count">Kabuuang sensor</string>
+    <string name="desc_sensors_count">Kabuuang bilang ng hardware at composite sensor na iniuulat ng Android SensorManager, kasama ang mga natatanging standard hardware sensor.</string>
+    <string name="tip_sensors_count">Walang pahintulot na kailangan upang suriin ang listahan ng sensor; kailangan lamang ng runtime permission kapag nagbabasa ng live na data ng body o activity sensor.</string>
+    <string name="sensor_accelerometer">Accelerometer</string>
+    <string name="sensor_proximity">Proximity</string>
+    <string name="sensor_step_detector">Step detector</string>
+    <string name="sensor_rotation_vector">Rotation vector</string>
+    <string name="sensor_gravity">Gravity</string>
+    <string name="sensor_linear_acceleration">Linear acceleration</string>
+    <string name="sensor_hinge_angle">Hinge angle</string>
+    <string name="sensor_head_tracker">Head tracker</string>
+    <string name="sensor_ambient_temperature">Temperatura ng paligid</string>
+    <string name="sensor_relative_humidity">Halumigmig ng paligid</string>
+    <plurals name="sensors_count_label">
+        <item quantity="one">%1$d sensor</item>
+        <item quantity="other">%1$d sensor</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="one">%1$d wake-up</item>
+        <item quantity="other">%1$d wake-up</item>
+    </plurals>
 </resources>

@@ -1,7 +1,9 @@
 package com.harrikirik.rescheck
 
 import android.util.DisplayMetrics
+import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.util.InfoUtil
+import com.harrikirik.rescheck.util.MemoryPageSizeSpecCollector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -60,5 +62,24 @@ class InfoUtilTest {
         assertEquals("1.3.0", InfoUtil.formatVulkanVersion(0x403000))
         assertEquals("1.3.275", InfoUtil.formatVulkanVersion((1 shl 22) or (3 shl 12) or 275))
         assertEquals("1.4.2", InfoUtil.formatVulkanVersion((1 shl 22) or (4 shl 12) or 2))
+    }
+
+    @Test
+    fun formatMemoryPageSize_formatsStandard4Kb16Kb64KbAndEdgeValues() {
+        assertEquals("4 KB", MemoryPageSizeSpecCollector.formatPageSize(4096L))
+        assertEquals("16 KB", MemoryPageSizeSpecCollector.formatPageSize(16384L))
+        assertEquals("64 KB", MemoryPageSizeSpecCollector.formatPageSize(65536L))
+        assertEquals("512 B", MemoryPageSizeSpecCollector.formatPageSize(512L))
+        assertNull(MemoryPageSizeSpecCollector.formatPageSize(0L))
+        assertNull(MemoryPageSizeSpecCollector.formatPageSize(-4096L))
+    }
+
+    @Test
+    fun resolveTipRes_returnsTipsOnlyForExact4KbAnd16KbSizes() {
+        assertEquals(R.string.tip_memory_page_size_4kb, MemoryPageSizeSpecCollector.resolveTipRes(4096L))
+        assertEquals(R.string.tip_memory_page_size_16kb, MemoryPageSizeSpecCollector.resolveTipRes(16384L))
+        assertNull(MemoryPageSizeSpecCollector.resolveTipRes(8192L))
+        assertNull(MemoryPageSizeSpecCollector.resolveTipRes(65536L))
+        assertNull(MemoryPageSizeSpecCollector.resolveTipRes(0L))
     }
 }

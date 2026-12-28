@@ -11,17 +11,22 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import com.harrikirik.rescheck.util.GpuSpecCollector
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.WearSpecCollector
 import com.harrikirik.rescheck.wear.WatchReportPayload
 import com.harrikirik.rescheck.wear.handoff.PhoneHandoffResult
 import com.harrikirik.rescheck.wear.handoff.WearPhoneHandoffClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import com.harrikirik.rescheck.core.R as CoreR
 
 @Immutable
@@ -58,9 +63,11 @@ class WearSpecViewModel(application: Application) : AndroidViewModel(application
     private val handoffClient = WearPhoneHandoffClient(application)
     private val _uiState = MutableStateFlow(WearUiState())
     val uiState: StateFlow<WearUiState> = _uiState.asStateFlow()
+    private var gpuProbeJob: Job? = null
 
     init {
-        refreshSpecs()
+        updateEnvironmentSnapshot(_uiState.value.snapshot)
+        probeGpuAsync(forceRefresh = false)
     }
 
     fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
@@ -77,6 +84,24 @@ class WearSpecViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshSpecs(context: Context = getApplication()) {
         updateEnvironmentSnapshot(_uiState.value.snapshot, context)
+        probeGpuAsync(forceRefresh = true)
+    }
+
+    private fun probeGpuAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        gpuProbeJob?.cancel()
+        gpuProbeJob = viewModelScope.launch {
+            val gpuSnapshot = withContext(Dispatchers.IO) {
+                GpuSpecCollector.probe(forceRefresh = forceRefresh)
+            }
+            val gpuEntries = runCatching {
+                GpuSpecCollector.buildEntries(appContext, gpuSnapshot)
+            }.onFailure { Timber.w(it, "WearSpecViewModel -> buildGpuEntries failed") }
+                .getOrNull() ?: return@launch
+            _uiState.update { current ->
+                current.copy(entries = GpuSpecCollector.mergeInto(current.entries, gpuEntries))
+            }
+        }
     }
 
     fun sendReportToPhone() {

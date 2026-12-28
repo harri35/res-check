@@ -592,4 +592,49 @@
         <item quantity="one">+%1$d HAL-Crop-/Zoom-Sub-ID (%2$s)</item>
         <item quantity="other">+%1$d HAL-Crop-/Zoom-Sub-IDs (%2$s)</item>
     </plurals>
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Aktives WebView-Implementierungspaket und Version zum Rendern eingebetteter Webinhalte in Android-Apps.</string>
+    <string name="tip_webview_active">Android System WebView wird unabhängig über Google Play / Trichrome aktualisiert; prüfe diese Version bei Web-Rendering- oder JS-Problemen.</string>
+    <string name="tip_webview_unavailable">Kein aktives WebView-Paket gemeldet; Apps für Webinhalte sollten auf Chrome Custom Tabs oder einen externen Browser ausweichen.</string>
+    <string name="webview_chip_package">Paket: %1$s</string>
+    <string name="webview_chip_version">Version: %1$s</string>
+    <string name="webview_chip_version_code">Versionscode: %1$s</string>
+    <string name="text_not_available">Nicht verfügbar</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">Hardware-GPU-Renderer, Hersteller, OpenGL-ES-Treiberversion und maximale Texturgröße, abgefragt über einen leichtgewichtigen Offscreen-EGL-Kontext.</string>
+    <string name="gpu_chip_renderer">Renderer: %1$s</string>
+    <string name="gpu_chip_vendor">Hersteller: %1$s</string>
+    <string name="gpu_chip_max_texture">Max. Textur: %1$s</string>
+    <string name="gpu_chip_gl_driver">GL-Treiber: %1$s</string>
+
+    <string name="text_memory_page_size">Speicherseitengröße</string>
+    <string name="desc_memory_page_size">Virtuelle Speicherseitengröße des Linux-Kernels (4 KB oder 16 KB), maßgeblich für die ELF-Ausrichtung nativer Bibliotheken ab Android 15.</string>
+    <string name="tip_memory_page_size_16kb">16-KB-Seitengrößen-Kernel aktiv: Native NDK-Bibliotheken (.so) benötigen 16-KB-ELF-Segmentausrichtung, um auf diesem Gerät zu laden (Google-Play-Anforderung ab Android 15).</string>
+    <string name="tip_memory_page_size_4kb">Standard-4-KB-Kernel: Apps mit Ziel-API Android 15+ bei Google Play benötigen dennoch 16-KB-ELF-Ausrichtung für native Bibliotheken zur Unterstützung von 16-KB-Geräten.</string>
+
+    <string name="text_sensors_section">Sensoren</string>
+    <string name="text_sensors_summary">Wichtige Sensoren</string>
+    <string name="desc_sensors_summary">Standard-Bewegungs-, Positions-, Umgebungs- und Körpersensoren, die ohne Laufzeitberechtigungen auf diesem Gerät erkannt wurden.</string>
+    <string name="text_sensors_count">Sensoren gesamt</string>
+    <string name="desc_sensors_count">Gesamtanzahl der Hardware- und Kompositsensoren von Android SensorManager sowie deduplizierte Standard-Hardwaresensoren.</string>
+    <string name="tip_sensors_count">Die Abfrage der Sensorliste erfordert keine Berechtigungen; Laufzeitberechtigungen werden erst beim Registrieren von Listenern für Körper- oder Aktivitätssensoren benötigt.</string>
+    <string name="sensor_accelerometer">Beschleunigungssensor</string>
+    <string name="sensor_proximity">Näherungssensor</string>
+    <string name="sensor_step_detector">Schrittdetektor</string>
+    <string name="sensor_rotation_vector">Rotationsvektor</string>
+    <string name="sensor_gravity">Schwerkraft</string>
+    <string name="sensor_linear_acceleration">Lineare Beschleunigung</string>
+    <string name="sensor_hinge_angle">Scharnierwinkel</string>
+    <string name="sensor_head_tracker">Kopf-Tracking</string>
+    <string name="sensor_ambient_temperature">Umgebungstemperatur</string>
+    <string name="sensor_relative_humidity">Relative Luftfeuchtigkeit</string>
+    <plurals name="sensors_count_label">
+        <item quantity="one">%1$d Sensor</item>
+        <item quantity="other">%1$d Sensoren</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="one">%1$d Wake-up</item>
+        <item quantity="other">%1$d Wake-up</item>
+    </plurals>
 </resources>

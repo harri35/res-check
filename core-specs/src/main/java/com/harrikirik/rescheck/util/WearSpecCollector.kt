@@ -28,15 +28,18 @@ object WearSpecCollector {
     private val WEAR_EXCLUDED_SPEC_IDS = setOf(
         "screen_foldable_posture",
         "screen_window_size_class",
+        "device_webview",
     )
 
     private const val VIDEO_SPEC_ID_PREFIX = "video_"
     private const val CAMERA_SPEC_ID_PREFIX = "camera_"
+    private const val SENSORS_SPEC_ID_PREFIX = "hw_sensors_"
 
     fun filterForWear(entries: List<SpecEntry>): List<SpecEntry> = entries.filterNot {
         it.id in WEAR_EXCLUDED_SPEC_IDS ||
             it.id.startsWith(VIDEO_SPEC_ID_PREFIX) ||
-            it.id.startsWith(CAMERA_SPEC_ID_PREFIX)
+            it.id.startsWith(CAMERA_SPEC_ID_PREFIX) ||
+            it.id.startsWith(SENSORS_SPEC_ID_PREFIX)
     }
 
     data class WearCapabilities(
@@ -63,7 +66,7 @@ object WearSpecCollector {
             hasRotaryInput = detectRotaryInput(),
             hardwareFeatures = collectHardwareFeatures(context),
             sensors = collectSensorSummary(context),
-            totalSensorCount = countTotalSensors(context),
+            totalSensorCount = SensorSpecCollector.countTotalSensors(context),
         )
         return buildEntries(context, capabilities)
     }
@@ -250,44 +253,29 @@ object WearSpecCollector {
         val pm = context.packageManager
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         return buildList {
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_HEART_RATE, PackageManager.FEATURE_SENSOR_HEART_RATE)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_HEART_RATE, PackageManager.FEATURE_SENSOR_HEART_RATE)) {
                 add(context.getString(R.string.wear_sensor_heart_rate))
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                hasSensor(sm, Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT)
+                SensorSpecCollector.hasSensor(sm, Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT)
             ) {
                 add(context.getString(R.string.wear_sensor_off_body))
             }
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_PRESSURE, PackageManager.FEATURE_SENSOR_BAROMETER)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_PRESSURE, PackageManager.FEATURE_SENSOR_BAROMETER)) {
                 add(context.getString(R.string.wear_sensor_barometer))
             }
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_STEP_COUNTER, PackageManager.FEATURE_SENSOR_STEP_COUNTER)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_STEP_COUNTER, PackageManager.FEATURE_SENSOR_STEP_COUNTER)) {
                 add(context.getString(R.string.wear_sensor_step_counter))
             }
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_MAGNETIC_FIELD, PackageManager.FEATURE_SENSOR_COMPASS)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_MAGNETIC_FIELD, PackageManager.FEATURE_SENSOR_COMPASS)) {
                 add(context.getString(R.string.wear_sensor_compass))
             }
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_GYROSCOPE, PackageManager.FEATURE_SENSOR_GYROSCOPE)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_GYROSCOPE, PackageManager.FEATURE_SENSOR_GYROSCOPE)) {
                 add(context.getString(R.string.wear_sensor_gyroscope))
             }
-            if (hasSensorOrFeature(sm, pm, Sensor.TYPE_LIGHT, PackageManager.FEATURE_SENSOR_LIGHT)) {
+            if (SensorSpecCollector.hasSensorOrFeature(sm, pm, Sensor.TYPE_LIGHT, PackageManager.FEATURE_SENSOR_LIGHT)) {
                 add(context.getString(R.string.wear_sensor_ambient_light))
             }
         }
     }
-
-    private fun hasSensorOrFeature(
-        sm: SensorManager?,
-        pm: PackageManager,
-        sensorType: Int,
-        featureName: String,
-    ): Boolean = hasSensor(sm, sensorType) || runCatching { pm.hasSystemFeature(featureName) }.getOrDefault(false)
-
-    private fun hasSensor(sm: SensorManager?, sensorType: Int): Boolean =
-        runCatching { sm?.getDefaultSensor(sensorType) != null }.getOrDefault(false)
-
-    private fun countTotalSensors(context: Context): Int = runCatching {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        sm?.getSensorList(Sensor.TYPE_ALL)?.size ?: 0
-    }.getOrDefault(0)
 }

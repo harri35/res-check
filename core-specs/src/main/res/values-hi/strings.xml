@@ -591,4 +591,49 @@
         <item quantity="one">+%1$d HAL क्रॉप/ज़ूम सब-ID (%2$s)</item>
         <item quantity="other">+%1$d HAL क्रॉप/ज़ूम सब-IDs (%2$s)</item>
     </plurals>
+    <string name="text_webview">Android System WebView</string>
+    <string name="desc_webview">Android ऐप्स के भीतर एम्बेडेड वेब सामग्री रेंडर करने के लिए जिम्मेदार सक्रिय WebView पैकेज और संस्करण।</string>
+    <string name="tip_webview_active">Android System WebView Google Play / Trichrome के माध्यम से स्वतंत्र रूप से अपडेट होता है; वेब रेंडरिंग या JS समस्याओं की जांच करते समय इस संस्करण को देखें।</string>
+    <string name="tip_webview_unavailable">कोई सक्रिय WebView पैकेज नहीं मिला; वेब सामग्री दिखाने वाले ऐप्स को Chrome Custom Tabs या बाहरी ब्राउज़र का उपयोग करना चाहिए।</string>
+    <string name="webview_chip_package">पैकेज: %1$s</string>
+    <string name="webview_chip_version">संस्करण: %1$s</string>
+    <string name="webview_chip_version_code">वर्ज़न कोड: %1$s</string>
+    <string name="text_not_available">उपलब्ध नहीं</string>
+
+    <string name="text_gpu_renderer">GPU</string>
+    <string name="desc_gpu_renderer">हल्के ऑफ़स्क्रीन EGL संदर्भ के माध्यम से प्राप्त हार्डवेयर GPU रेंडरर, निर्माता, OpenGL ES ड्राइवर बिल्ड और अधिकतम टेक्सचर आकार।</string>
+    <string name="gpu_chip_renderer">रेंडरर: %1$s</string>
+    <string name="gpu_chip_vendor">निर्माता: %1$s</string>
+    <string name="gpu_chip_max_texture">अधिकतम टेक्सचर: %1$s</string>
+    <string name="gpu_chip_gl_driver">GL ड्राइवर: %1$s</string>
+
+    <string name="text_memory_page_size">मेमोरी पेज आकार</string>
+    <string name="desc_memory_page_size">Linux कर्नेल वर्चुअल मेमोरी पेज आकार (4 KB या 16 KB) जो Android 15+ डिवाइस पर नेटिव लाइब्रेरी ELF अलाइनमेंट निर्धारित करता है।</string>
+    <string name="tip_memory_page_size_16kb">16 KB पेज-साइज़ कर्नेल सक्रिय है: इस डिवाइस पर लोड होने के लिए नेटिव NDK लाइब्रेरी (.so) में 16 KB ELF सेगमेंट अलाइनमेंट आवश्यक है (Android 15+ Google Play आवश्यकता)।</string>
+    <string name="tip_memory_page_size_4kb">मानक 4 KB पेज-साइज़ कर्नेल: Google Play पर Android 15+ लक्षित ऐप्स को 16 KB डिवाइस के समर्थन के लिए फिर भी 16 KB ELF अलाइनमेंट की आवश्यकता होती है।</string>
+
+    <string name="text_sensors_section">सेंसर</string>
+    <string name="text_sensors_summary">प्रमुख सेंसर</string>
+    <string name="desc_sensors_summary">बिना किसी अनुमति के इस डिवाइस पर पहचाने गए मानक गति, स्थिति, पर्यावरण और स्वास्थ्य सेंसर।</string>
+    <string name="text_sensors_count">कुल सेंसर</string>
+    <string name="desc_sensors_count">Android SensorManager द्वारा दिखाए गए कुल हार्डवेयर और कंपोज़िट सेंसर, साथ ही अद्वितीय मानक हार्डवेयर सेंसर की सूची।</string>
+    <string name="tip_sensors_count">सेंसर सूची देखने के लिए किसी अनुमति की आवश्यकता नहीं है; रनटाइम अनुमतियाँ केवल बॉडी या एक्टिविटी सेंसर डेटा पढ़ने पर चाहिए।</string>
+    <string name="sensor_accelerometer">एक्सेलेरोमीटर</string>
+    <string name="sensor_proximity">प्रॉक्सिमिटी</string>
+    <string name="sensor_step_detector">स्टेप डिटेक्टर</string>
+    <string name="sensor_rotation_vector">रोटेशन वेक्टर</string>
+    <string name="sensor_gravity">ग्रेविटी</string>
+    <string name="sensor_linear_acceleration">लीनियर एक्सेलेरेशन</string>
+    <string name="sensor_hinge_angle">हिंज एंगल</string>
+    <string name="sensor_head_tracker">हेड ट्रैकर</string>
+    <string name="sensor_ambient_temperature">परिवेश तापमान</string>
+    <string name="sensor_relative_humidity">सापेक्ष आर्द्रता</string>
+    <plurals name="sensors_count_label">
+        <item quantity="one">%1$d सेंसर</item>
+        <item quantity="other">%1$d सेंसर</item>
+    </plurals>
+    <plurals name="sensors_wakeup_suffix">
+        <item quantity="one">%1$d वेक-अप</item>
+        <item quantity="other">%1$d वेक-अप</item>
+    </plurals>
 </resources>
