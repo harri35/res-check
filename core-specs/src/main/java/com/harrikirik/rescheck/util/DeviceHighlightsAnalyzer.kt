@@ -172,7 +172,9 @@ object DeviceHighlightsAnalyzer {
         )
     }
 
-    fun formatEmailOsSummary(releaseOrCodename: String?, sdkInt: Int): String {
+    data class EmailOsSummarySpec(@param:StringRes val templateRes: Int, val args: List<Any> = emptyList())
+
+    fun resolveEmailOsSummary(releaseOrCodename: String?, sdkInt: Int): EmailOsSummarySpec {
         val cleanRelease = releaseOrCodename
             ?.trim()
             ?.removePrefix("Android ")
@@ -180,11 +182,25 @@ object DeviceHighlightsAnalyzer {
             ?.trim()
             ?.takeUnless { it.isEmpty() || it.equals("unknown", ignoreCase = true) }
         return when {
-            cleanRelease != null && sdkInt > 0 -> "Android $cleanRelease, API $sdkInt"
-            cleanRelease != null -> "Android $cleanRelease"
-            sdkInt > 0 -> "API $sdkInt"
-            else -> "Android"
+            cleanRelease != null && sdkInt > 0 -> EmailOsSummarySpec(
+                R.string.email_os_summary_release_and_api,
+                listOf(cleanRelease, sdkInt),
+            )
+            cleanRelease != null -> EmailOsSummarySpec(
+                R.string.email_os_summary_release_only,
+                listOf(cleanRelease),
+            )
+            sdkInt > 0 -> EmailOsSummarySpec(
+                R.string.email_os_summary_api_only,
+                listOf(sdkInt),
+            )
+            else -> EmailOsSummarySpec(R.string.email_os_summary_fallback)
         }
+    }
+
+    fun formatEmailOsSummary(context: Context, releaseOrCodename: String?, sdkInt: Int): String {
+        val spec = resolveEmailOsSummary(releaseOrCodename, sdkInt)
+        return formatString(context, spec.templateRes, spec.args)
     }
 
     fun formatEmailDeviceName(manufacturer: String?, modelName: String?): String {

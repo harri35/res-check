@@ -2,6 +2,7 @@
 
 package com.harrikirik.rescheck.ui.components
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -192,9 +193,10 @@ private fun DeviceOverviewBody(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
     val densityEntry = entries.firstOrNull { it.id == "screen_density" }
     val resolutionEntry = entries.firstOrNull { it.id == "display_0_resolution_px" }
-    val (shareDeviceName, emailOsSummary) = resolveShareDeviceInfo(entries, highlights.modelName)
+    val (shareDeviceName, emailOsSummary) = resolveShareDeviceInfo(context, entries, highlights.modelName)
     val densityLabel = if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
         "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
     } else {
@@ -538,6 +540,7 @@ private fun AboutResCheckCard(onOpenUrl: (String) -> Unit) {
 }
 
 private fun resolveShareDeviceInfo(
+    context: Context,
     entries: List<SpecEntry>,
     modelName: String,
 ): Pair<String, String> {
@@ -546,6 +549,7 @@ private fun resolveShareDeviceInfo(
         modelName = modelName,
     )
     val osSummary = DeviceHighlightsAnalyzer.formatEmailOsSummary(
+        context = context,
         releaseOrCodename = entries.firstOrNull { it.id == "device_build_version" }?.value ?: Build.VERSION.RELEASE,
         sdkInt = Build.VERSION.SDK_INT,
     )

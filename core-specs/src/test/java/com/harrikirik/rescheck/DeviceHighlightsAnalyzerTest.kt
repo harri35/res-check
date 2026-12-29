@@ -410,13 +410,31 @@ class DeviceHighlightsAnalyzerTest {
     }
 
     @Test
-    fun formatEmailOsSummary_avoidsNestedParenthesesAndHandlesPreviews() {
-        assertEquals("Android 16, API 36", DeviceHighlightsAnalyzer.formatEmailOsSummary("16", 36))
-        assertEquals("Android Baklava, API 36", DeviceHighlightsAnalyzer.formatEmailOsSummary("Baklava", 36))
-        assertEquals("Android 15, API 35", DeviceHighlightsAnalyzer.formatEmailOsSummary("Android 15", 35))
-        assertEquals("API 34", DeviceHighlightsAnalyzer.formatEmailOsSummary("", 34))
-        assertEquals("Android 14", DeviceHighlightsAnalyzer.formatEmailOsSummary("14", 0))
-        assertEquals("Android", DeviceHighlightsAnalyzer.formatEmailOsSummary("unknown", 0))
+    fun resolveEmailOsSummary_selectsLocalizedResourceWithoutNestedParentheses() {
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("16", 36)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("16", 36),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("Baklava", 36)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("Baklava", 36),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("15", 35)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("Android 15", 35),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_api_only, listOf(34)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("", 34),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_only, listOf("14")),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("14", 0),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_fallback),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("unknown", 0),
+        )
     }
 
     @Test
