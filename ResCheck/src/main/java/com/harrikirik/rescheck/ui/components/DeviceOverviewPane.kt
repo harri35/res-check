@@ -2,6 +2,7 @@
 
 package com.harrikirik.rescheck.ui.components
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -192,8 +193,10 @@ private fun DeviceOverviewBody(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
     val densityEntry = entries.firstOrNull { it.id == "screen_density" }
     val resolutionEntry = entries.firstOrNull { it.id == "display_0_resolution_px" }
+    val (shareDeviceName, emailOsSummary) = resolveShareDeviceInfo(context, entries, highlights.modelName)
     val densityLabel = if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
         "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
     } else {
@@ -233,7 +236,8 @@ private fun DeviceOverviewBody(
 
                 DeveloperConnectCard(
                     highlights = highlights,
-                    apiLabel = apiLabel,
+                    deviceName = shareDeviceName,
+                    osSummary = emailOsSummary,
                     connectActions = connectActions,
                 )
 
@@ -535,10 +539,28 @@ private fun AboutResCheckCard(onOpenUrl: (String) -> Unit) {
     }
 }
 
+private fun resolveShareDeviceInfo(
+    context: Context,
+    entries: List<SpecEntry>,
+    modelName: String,
+): Pair<String, String> {
+    val deviceName = DeviceHighlightsAnalyzer.formatEmailDeviceName(
+        manufacturer = entries.firstOrNull { it.id == "device_manufacturer" }?.value ?: Build.MANUFACTURER,
+        modelName = modelName,
+    )
+    val osSummary = DeviceHighlightsAnalyzer.formatEmailOsSummary(
+        context = context,
+        releaseOrCodename = entries.firstOrNull { it.id == "device_build_version" }?.value ?: Build.VERSION.RELEASE,
+        sdkInt = Build.VERSION.SDK_INT,
+    )
+    return deviceName to osSummary
+}
+
 @Composable
 private fun DeveloperConnectCard(
     highlights: DeviceOverviewHighlights,
-    apiLabel: String,
+    deviceName: String,
+    osSummary: String,
     connectActions: OverviewConnectActions,
 ) {
     ElevatedCard(
@@ -560,7 +582,8 @@ private fun DeveloperConnectCard(
             )
             DeveloperShareActionsRow(
                 highlights = highlights,
-                apiLabel = apiLabel,
+                deviceName = deviceName,
+                osSummary = osSummary,
                 connectActions = connectActions,
             )
             DeveloperProfileLinksRow(onOpenUrl = connectActions.onOpenUrl)
@@ -572,7 +595,8 @@ private fun DeveloperConnectCard(
 @Composable
 private fun DeveloperShareActionsRow(
     highlights: DeviceOverviewHighlights,
-    apiLabel: String,
+    deviceName: String,
+    osSummary: String,
     connectActions: OverviewConnectActions,
 ) {
     val context = LocalContext.current
@@ -584,8 +608,13 @@ private fun DeveloperShareActionsRow(
             icon = ResCheckIcons.Mail,
             label = stringResource(R.string.action_email_developer),
             onClick = {
-                val subject = DeviceHighlightsAnalyzer.buildDeveloperEmailSubject(context, highlights.modelName)
-                val body = DeviceHighlightsAnalyzer.buildDeveloperEmailBody(context, highlights, apiLabel)
+                val subject = DeviceHighlightsAnalyzer.buildDeveloperEmailSubject(context, deviceName)
+                val body = DeviceHighlightsAnalyzer.buildDeveloperEmailBody(
+                    context = context,
+                    highlights = highlights,
+                    osSummary = osSummary,
+                    deviceName = deviceName,
+                )
                 connectActions.onEmailDeveloper(subject, body)
             },
             primary = true,
@@ -598,6 +627,7 @@ private fun DeveloperShareActionsRow(
                     context = context,
                     highlights = highlights,
                     mentionHandle = DeviceHighlightsAnalyzer.THREADS_HANDLE,
+                    deviceName = deviceName,
                 )
                 connectActions.onShareToSocial("Threads", DeviceHighlightsAnalyzer.buildThreadsComposeUrl(text), text)
             },
@@ -610,6 +640,7 @@ private fun DeveloperShareActionsRow(
                     context = context,
                     highlights = highlights,
                     mentionHandle = DeviceHighlightsAnalyzer.BLUESKY_HANDLE,
+                    deviceName = deviceName,
                 )
                 connectActions.onShareToSocial("Bluesky", DeviceHighlightsAnalyzer.buildBlueskyComposeUrl(text), text)
             },

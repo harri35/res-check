@@ -16,6 +16,7 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.VideoCodecDetail
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -171,15 +172,58 @@ object DeviceHighlightsAnalyzer {
         )
     }
 
+    data class EmailOsSummarySpec(@param:StringRes val templateRes: Int, val args: List<Any> = emptyList())
+
+    fun resolveEmailOsSummary(releaseOrCodename: String?, sdkInt: Int): EmailOsSummarySpec {
+        val cleanRelease = releaseOrCodename
+            ?.trim()
+            ?.removePrefix("Android ")
+            ?.removePrefix("android ")
+            ?.trim()
+            ?.takeUnless { it.isEmpty() || it.equals("unknown", ignoreCase = true) }
+        return when {
+            cleanRelease != null && sdkInt > 0 -> EmailOsSummarySpec(
+                R.string.email_os_summary_release_and_api,
+                listOf(cleanRelease, sdkInt),
+            )
+            cleanRelease != null -> EmailOsSummarySpec(
+                R.string.email_os_summary_release_only,
+                listOf(cleanRelease),
+            )
+            sdkInt > 0 -> EmailOsSummarySpec(
+                R.string.email_os_summary_api_only,
+                listOf(sdkInt),
+            )
+            else -> EmailOsSummarySpec(R.string.email_os_summary_fallback)
+        }
+    }
+
+    fun formatEmailOsSummary(context: Context, releaseOrCodename: String?, sdkInt: Int): String {
+        val spec = resolveEmailOsSummary(releaseOrCodename, sdkInt)
+        return formatString(context, spec.templateRes, spec.args)
+    }
+
+    fun formatEmailDeviceName(manufacturer: String?, modelName: String?): String {
+        val cleanModel = modelName?.trim()?.takeUnless { it.isEmpty() || it.equals("unknown", ignoreCase = true) }
+        val cleanManufacturer = normalizeManufacturer(manufacturer)
+        return when {
+            cleanModel == null -> cleanManufacturer.orEmpty()
+            cleanManufacturer == null -> cleanModel
+            cleanModel.contains(cleanManufacturer, ignoreCase = true) -> cleanModel
+            else -> "$cleanManufacturer $cleanModel"
+        }
+    }
+
     fun buildDeveloperEmailSubject(context: Context, modelName: String): String =
         context.getString(R.string.email_developer_subject, modelName)
 
     fun buildDeveloperEmailBody(
         context: Context,
         highlights: DeviceOverviewHighlights,
-        apiSummary: String,
+        osSummary: String,
+        deviceName: String = highlights.modelName,
     ): String = buildString {
-        append(context.getString(R.string.email_developer_body_intro, highlights.modelName, apiSummary))
+        append(context.getString(R.string.email_developer_body_intro, deviceName, osSummary))
         append("\n\n")
         append(context.getString(R.string.email_developer_body_highlights_header))
         highlights.funFact?.let {
@@ -199,16 +243,26 @@ object DeviceHighlightsAnalyzer {
         context: Context,
         highlights: DeviceOverviewHighlights,
         mentionHandle: String,
+        deviceName: String = highlights.modelName,
     ): String {
         val leadHighlight = highlights.funFact
             ?: highlights.highlights.firstOrNull()?.title
-            ?: highlights.modelName
+            ?: deviceName
         return context.getString(
             R.string.social_share_template,
-            highlights.modelName,
+            deviceName,
             leadHighlight,
             mentionHandle,
         )
+    }
+
+    private fun normalizeManufacturer(raw: String?): String? {
+        val trimmed = raw?.trim()?.takeUnless { it.isEmpty() || it.equals("unknown", ignoreCase = true) } ?: return null
+        return if (trimmed.all { it.isLowerCase() || !it.isLetter() }) {
+            trimmed.replaceFirstChar { it.titlecase(Locale.ROOT) }
+        } else {
+            trimmed
+        }
     }
 
     fun buildThreadsComposeUrl(postText: String): String = THREADS_INTENT_BASE + encodeQueryParam(postText)

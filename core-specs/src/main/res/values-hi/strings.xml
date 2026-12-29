@@ -273,6 +273,10 @@
     <string name="action_about_story_website">कहानी और वेबसाइट पढ़ें</string>
     <string name="email_developer_subject">%1$s पर ResCheck — यह क्यों शानदार है!</string>
     <string name="email_developer_body_intro">नमस्ते Harri!\n\nमैंने अपने %1$s (%2$s) पर ResCheck का उपयोग किया।</string>
+    <string name="email_os_summary_release_and_api">Android %1$s, API %2$d</string>
+    <string name="email_os_summary_release_only">Android %1$s</string>
+    <string name="email_os_summary_api_only">API %1$d</string>
+    <string name="email_os_summary_fallback">Android</string>
     <string name="email_developer_body_highlights_header">यह डिवाइस क्यों शानदार है:</string>
     <string name="email_developer_body_feedback_prompt">फ़ीचर सुझाव या फ़ीडबैक (वैकल्पिक):</string>
     <string name="social_share_template">अभी ResCheck के साथ अपने %1$s की जाँच की! %2$s %3$s</string>

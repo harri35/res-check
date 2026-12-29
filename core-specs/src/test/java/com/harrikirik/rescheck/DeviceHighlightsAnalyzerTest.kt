@@ -410,6 +410,48 @@ class DeviceHighlightsAnalyzerTest {
     }
 
     @Test
+    fun resolveEmailOsSummary_selectsLocalizedResourceWithoutNestedParentheses() {
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("16", 36)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("16", 36),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("Baklava", 36)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("Baklava", 36),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_and_api, listOf("15", 35)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("Android 15", 35),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_api_only, listOf(34)),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("", 34),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_release_only, listOf("14")),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("14", 0),
+        )
+        assertEquals(
+            DeviceHighlightsAnalyzer.EmailOsSummarySpec(R.string.email_os_summary_fallback),
+            DeviceHighlightsAnalyzer.resolveEmailOsSummary("unknown", 0),
+        )
+    }
+
+    @Test
+    fun formatEmailDeviceName_prefixesAndNormalizesManufacturerWithoutDuplication() {
+        assertEquals("Samsung SM-A266B", DeviceHighlightsAnalyzer.formatEmailDeviceName("samsung", "SM-A266B"))
+        assertEquals("Google Pixel 8 Pro", DeviceHighlightsAnalyzer.formatEmailDeviceName("Google", "Pixel 8 Pro"))
+        assertEquals(
+            "Google Pixel Watch 3",
+            DeviceHighlightsAnalyzer.formatEmailDeviceName("Google", "Google Pixel Watch 3"),
+        )
+        assertEquals("ONEPLUS A6013", DeviceHighlightsAnalyzer.formatEmailDeviceName("OnePlus", "ONEPLUS A6013"))
+        assertEquals("HMD Global Nokia G60", DeviceHighlightsAnalyzer.formatEmailDeviceName("HMD Global", "Nokia G60"))
+        assertEquals("Pixel 8 Pro", DeviceHighlightsAnalyzer.formatEmailDeviceName("unknown", "Pixel 8 Pro"))
+        assertEquals("Pixel 8 Pro", DeviceHighlightsAnalyzer.formatEmailDeviceName(null, "Pixel 8 Pro"))
+    }
+
+    @Test
     fun buildSocialComposeUrls_encodePostTextProperly() {
         val post = "Checked my Pixel 8 Pro! @harrikirik"
         val threadsUrl = DeviceHighlightsAnalyzer.buildThreadsComposeUrl(post)
