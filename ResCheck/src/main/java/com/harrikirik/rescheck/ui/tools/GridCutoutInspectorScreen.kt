@@ -15,11 +15,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
@@ -50,9 +55,12 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import com.harrikirik.rescheck.core.R
@@ -93,28 +101,22 @@ fun GridCutoutInspectorScreen(
 ) {
     var unitMode by rememberSaveable { mutableStateOf(GridUnitMode.DP) }
     var showHud by rememberSaveable { mutableStateOf(true) }
-    val density = LocalDensity.current.density
+    val composeDensity = LocalDensity.current
+    val density = composeDensity.density
     val densityDpi = LocalConfiguration.current.densityDpi
     val view = LocalView.current
+    val insetKey = rememberObservedGridInsets(composeDensity, LocalLayoutDirection.current)
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(GRID_BG_COLOR)
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.Spacebar -> {
-                        unitMode = if (unitMode == GridUnitMode.DP) GridUnitMode.PX else GridUnitMode.DP
-                        true
-                    }
-                    Key.H -> {
-                        showHud = !showHud
-                        true
-                    }
-                    else -> {
-                        false
-                    }
+                if (event.type == KeyEventType.KeyDown && event.key == Key.H) {
+                    showHud = !showHud
+                    true
+                } else {
+                    false
                 }
             }
             .clickable(
@@ -123,9 +125,9 @@ fun GridCutoutInspectorScreen(
                 onClick = { showHud = !showHud },
             ),
     ) {
-        val widthPx = with(LocalDensity.current) { maxWidth.toPx().roundToInt() }
-        val heightPx = with(LocalDensity.current) { maxHeight.toPx().roundToInt() }
-        val snapshot = previewSnapshot ?: remember(view, widthPx, heightPx, density, densityDpi) {
+        val widthPx = with(composeDensity) { maxWidth.toPx().roundToInt() }
+        val heightPx = with(composeDensity) { maxHeight.toPx().roundToInt() }
+        val snapshot = previewSnapshot ?: remember(view, widthPx, heightPx, density, densityDpi, insetKey) {
             readGridInspectorSnapshot(view, widthPx, heightPx, density, densityDpi)
         }
 
@@ -153,6 +155,17 @@ fun GridCutoutInspectorScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun rememberObservedGridInsets(
+    density: Density,
+    layoutDirection: LayoutDirection,
+): Triple<InsetEdgesPx, InsetEdgesPx, InsetEdgesPx> = Triple(
+    WindowInsets.statusBarsIgnoringVisibility.toInsetEdgesPx(density, layoutDirection),
+    WindowInsets.navigationBarsIgnoringVisibility.toInsetEdgesPx(density, layoutDirection),
+    WindowInsets.displayCutout.toInsetEdgesPx(density, layoutDirection),
+)
+
 @Composable
 private fun GridInspectorCanvas(
     snapshot: GridInspectorSnapshot,
@@ -173,41 +186,38 @@ private fun GridInspectorCanvas(
 }
 
 private fun DrawScope.drawGridAndRulers(density: Float, unitMode: GridUnitMode) {
-    val safeDensity = density.coerceAtLeast(1f)
+    val safeDensity = if (density > 0f) density else 1f
     val minorStepPx = if (unitMode == GridUnitMode.DP) DP_MINOR_STEP * safeDensity else PX_MINOR_STEP.toFloat()
     val majorEvery = if (unitMode == GridUnitMode.DP) DP_MAJOR_STEP / DP_MINOR_STEP else PX_MAJOR_STEP / PX_MINOR_STEP
     if (minorStepPx < 2f) return
 
-    var xIndex = 0
-    var x = 0f
-    while (x <= size.width) {
-        val isMajor = xIndex % majorEvery == 0
-        drawLine(
-            color = if (isMajor) GRID_MAJOR_COLOR else GRID_MINOR_COLOR,
-            start = Offset(x, 0f),
-            end = Offset(x, size.height),
-            strokeWidth = if (isMajor) 1.5f else 1f,
-        )
-        val tick = if (isMajor) RULER_MAJOR_TICK_PX else RULER_MINOR_TICK_PX
-        drawLine(RULER_TICK_COLOR, Offset(x, 0f), Offset(x, tick), strokeWidth = if (isMajor) 2f else 1f)
-        x += minorStepPx
-        xIndex++
-    }
+    drawAxisGridLines(vertical = true, limit = size.width, minorStepPx = minorStepPx, majorEvery = majorEvery)
+    drawAxisGridLines(vertical = false, limit = size.height, minorStepPx = minorStepPx, majorEvery = majorEvery)
+}
 
-    var yIndex = 0
-    var y = 0f
-    while (y <= size.height) {
-        val isMajor = yIndex % majorEvery == 0
-        drawLine(
-            color = if (isMajor) GRID_MAJOR_COLOR else GRID_MINOR_COLOR,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = if (isMajor) 1.5f else 1f,
-        )
-        val tick = if (isMajor) RULER_MAJOR_TICK_PX else RULER_MINOR_TICK_PX
-        drawLine(RULER_TICK_COLOR, Offset(0f, y), Offset(tick, y), strokeWidth = if (isMajor) 2f else 1f)
-        y += minorStepPx
-        yIndex++
+private fun DrawScope.drawAxisGridLines(
+    vertical: Boolean,
+    limit: Float,
+    minorStepPx: Float,
+    majorEvery: Int,
+) {
+    var index = 0
+    var pos = 0f
+    while (pos <= limit) {
+        val isMajor = index % majorEvery == 0
+        val lineColor = if (isMajor) GRID_MAJOR_COLOR else GRID_MINOR_COLOR
+        val lineWidth = if (isMajor) 1.5f else 1f
+        val tickLen = if (isMajor) RULER_MAJOR_TICK_PX else RULER_MINOR_TICK_PX
+        val tickWidth = if (isMajor) 2f else 1f
+        if (vertical) {
+            drawLine(lineColor, Offset(pos, 0f), Offset(pos, size.height), strokeWidth = lineWidth)
+            drawLine(RULER_TICK_COLOR, Offset(pos, 0f), Offset(pos, tickLen), strokeWidth = tickWidth)
+        } else {
+            drawLine(lineColor, Offset(0f, pos), Offset(size.width, pos), strokeWidth = lineWidth)
+            drawLine(RULER_TICK_COLOR, Offset(0f, pos), Offset(tickLen, pos), strokeWidth = tickWidth)
+        }
+        pos += minorStepPx
+        index++
     }
 }
 
@@ -457,6 +467,13 @@ private fun GridUnitOptionButton(
         }
     }
 }
+
+private fun WindowInsets.toInsetEdgesPx(density: Density, layoutDirection: LayoutDirection): InsetEdgesPx = InsetEdgesPx(
+    left = getLeft(density, layoutDirection),
+    top = getTop(density),
+    right = getRight(density, layoutDirection),
+    bottom = getBottom(density),
+)
 
 private fun readGridInspectorSnapshot(
     view: View,

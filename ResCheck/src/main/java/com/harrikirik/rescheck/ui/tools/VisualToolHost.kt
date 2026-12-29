@@ -33,28 +33,14 @@ fun VisualToolHost(
     modifier: Modifier = Modifier,
     isTvMode: Boolean = false,
 ) {
-    val view = LocalView.current
-    val context = LocalContext.current
     val useImmersiveBars = tool == VisualToolType.UNIFORMITY_TEST || tool == VisualToolType.GRID_CUTOUT_INSPECTOR
 
     BackHandler(onBack = onClose)
-
-    DisposableEffect(view, tool, wasAppFullscreen) {
-        val previousKeepScreenOn = view.keepScreenOn
-        view.keepScreenOn = true
-        val window = context.findHostActivity()?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (useImmersiveBars && controller != null) {
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            view.keepScreenOn = previousKeepScreenOn
-            if (useImmersiveBars && controller != null && !wasAppFullscreen) {
-                controller.show(WindowInsetsCompat.Type.systemBars())
-            }
-        }
-    }
+    VisualToolSystemBarsEffect(
+        tool = tool,
+        useImmersiveBars = useImmersiveBars,
+        wasAppFullscreen = wasAppFullscreen,
+    )
 
     Box(
         modifier = modifier
@@ -81,6 +67,37 @@ fun VisualToolHost(
                 onClose = onClose,
                 isTvMode = isTvMode,
             )
+        }
+    }
+}
+
+@Composable
+private fun VisualToolSystemBarsEffect(
+    tool: VisualToolType,
+    useImmersiveBars: Boolean,
+    wasAppFullscreen: Boolean,
+) {
+    val view = LocalView.current
+    val context = LocalContext.current
+
+    DisposableEffect(view, tool, wasAppFullscreen) {
+        val previousKeepScreenOn = view.keepScreenOn
+        view.keepScreenOn = true
+        val window = context.findHostActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val rootCompat = view.rootWindowInsets?.let { WindowInsetsCompat.toWindowInsetsCompat(it, view) }
+        val hadStatusBar = rootCompat?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: !wasAppFullscreen
+        val hadNavBar = rootCompat?.isVisible(WindowInsetsCompat.Type.navigationBars()) ?: !wasAppFullscreen
+        if (useImmersiveBars && controller != null) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            view.keepScreenOn = previousKeepScreenOn
+            if (useImmersiveBars && controller != null) {
+                if (hadStatusBar) controller.show(WindowInsetsCompat.Type.statusBars())
+                if (hadNavBar) controller.show(WindowInsetsCompat.Type.navigationBars())
+            }
         }
     }
 }

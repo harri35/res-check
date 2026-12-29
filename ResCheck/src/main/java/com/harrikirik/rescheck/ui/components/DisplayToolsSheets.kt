@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
@@ -70,6 +75,7 @@ fun DisplayToolsSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
             .padding(bottom = 24.dp),
@@ -170,6 +176,7 @@ fun ExportOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
@@ -232,6 +239,7 @@ fun ThemeBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
@@ -248,16 +256,24 @@ fun ThemeBottomSheet(
                 ThemeMode.DARK to R.string.theme_dark,
                 ThemeMode.LIGHT to R.string.theme_light,
             )
-            themeOptions.forEach { (mode, labelRes) ->
-                SheetActionRow(
-                    icon = ResCheckIcons.Contrast,
-                    label = stringResource(labelRes),
-                    selected = currentMode == mode,
-                    onClick = {
-                        onDismiss()
-                        onSelectTheme(mode)
-                    },
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                themeOptions.forEach { (mode, labelRes) ->
+                    SheetActionRow(
+                        icon = ResCheckIcons.Contrast,
+                        label = stringResource(labelRes),
+                        selected = currentMode == mode,
+                        isRadioOption = true,
+                        onClick = {
+                            onDismiss()
+                            onSelectTheme(mode)
+                        },
+                    )
+                }
             }
         }
     }
@@ -269,6 +285,7 @@ private fun SheetActionRow(
     label: String,
     onClick: () -> Unit,
     selected: Boolean = false,
+    isRadioOption: Boolean = false,
 ) {
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -280,6 +297,15 @@ private fun SheetActionRow(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    val interactionModifier = if (isRadioOption) {
+        Modifier.selectable(
+            selected = selected,
+            role = Role.RadioButton,
+            onClick = onClick,
+        )
+    } else {
+        Modifier.clickable(onClick = onClick)
+    }
     Surface(
         color = containerColor,
         contentColor = contentColor,
@@ -288,7 +314,7 @@ private fun SheetActionRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(onClick = onClick),
+            .then(interactionModifier),
     ) {
         Row(
             modifier = Modifier

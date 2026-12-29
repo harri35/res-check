@@ -7,6 +7,7 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -61,8 +62,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -288,23 +291,48 @@ private fun rememberLiveDisplayRates(previewData: VrrPreviewData?): Pair<Float, 
         return previewData.reportedHz to previewData.supportedRates
     }
     val context = LocalContext.current
-    var reportedHz by remember { mutableFloatStateOf(readDefaultDisplayHz(context)) }
-    var supportedRates by remember { mutableStateOf(readSupportedRates(context)) }
+    val view = LocalView.current
+    val configuration = LocalConfiguration.current
+    val initialDisplayId = view.display?.displayId ?: Display.DEFAULT_DISPLAY
+    var reportedHz by remember(initialDisplayId, configuration) {
+        mutableFloatStateOf(readDisplayHz(context, view.display, initialDisplayId))
+    }
+    var supportedRates by remember(initialDisplayId, configuration) {
+        mutableStateOf(readSupportedRates(context, view.display, initialDisplayId))
+    }
 
-    DisposableEffect(context) {
+    DisposableEffect(context, view) {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        var trackedDisplayId = view.display?.displayId ?: Display.DEFAULT_DISPLAY
+        fun refreshForCurrentDisplay() {
+            val currentDisplay = view.display
+            val activeId = currentDisplay?.displayId ?: Display.DEFAULT_DISPLAY
+            trackedDisplayId = activeId
+            reportedHz = readDisplayHz(context, currentDisplay, activeId)
+            supportedRates = readSupportedRates(context, currentDisplay, activeId)
+        }
         val listener = object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(displayId: Int) = Unit
-            override fun onDisplayRemoved(displayId: Int) = Unit
-            override fun onDisplayChanged(displayId: Int) {
-                if (displayId == Display.DEFAULT_DISPLAY) {
-                    reportedHz = readDefaultDisplayHz(context)
-                    supportedRates = readSupportedRates(context)
+            override fun onDisplayAdded(changedId: Int) = Unit
+            override fun onDisplayRemoved(changedId: Int) = Unit
+            override fun onDisplayChanged(changedId: Int) {
+                val activeId = view.display?.displayId ?: trackedDisplayId
+                if (changedId == activeId || activeId != trackedDisplayId) {
+                    refreshForCurrentDisplay()
                 }
             }
         }
+        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val activeId = view.display?.displayId ?: Display.DEFAULT_DISPLAY
+            if (activeId != trackedDisplayId) {
+                refreshForCurrentDisplay()
+            }
+        }
         dm?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
-        onDispose { dm?.unregisterDisplayListener(listener) }
+        view.addOnLayoutChangeListener(layoutListener)
+        onDispose {
+            dm?.unregisterDisplayListener(listener)
+            view.removeOnLayoutChangeListener(layoutListener)
+        }
     }
     return reportedHz to supportedRates
 }
@@ -665,15 +693,18 @@ private fun VrrSupportedModesCard(supportedRates: List<Int>) {
     }
 }
 
-private fun readDefaultDisplayHz(context: Context): Float = runCatching {
+private fun resolveTargetDisplay(context: Context, hostDisplay: Display?, displayId: Int): Display? {
     val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-    val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+    return dm?.getDisplay(displayId) ?: hostDisplay ?: dm?.getDisplay(Display.DEFAULT_DISPLAY)
+}
+
+private fun readDisplayHz(context: Context, hostDisplay: Display?, displayId: Int): Float = runCatching {
+    val display = resolveTargetDisplay(context, hostDisplay, displayId)
     display?.refreshRate?.takeIf { it > 0f } ?: 60f
 }.getOrDefault(60f)
 
-private fun readSupportedRates(context: Context): List<Int> = runCatching {
-    val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-    val display = dm?.getDisplay(Display.DEFAULT_DISPLAY) ?: return@runCatching emptyList()
+private fun readSupportedRates(context: Context, hostDisplay: Display?, displayId: Int): List<Int> = runCatching {
+    val display = resolveTargetDisplay(context, hostDisplay, displayId) ?: return@runCatching emptyList()
     display.supportedModes
         .map { it.refreshRate.roundToInt() }
         .filter { it > 0 }

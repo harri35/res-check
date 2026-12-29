@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.harrikirik.rescheck.model.GridUnitMode
 import com.harrikirik.rescheck.model.UniformityPattern
@@ -91,10 +93,16 @@ fun WearVisualToolScreen(tool: VisualToolType) {
         onDispose { view.keepScreenOn = previous }
     }
 
-    when (tool) {
-        VisualToolType.UNIFORMITY_TEST -> WearUniformityTestScreen()
-        VisualToolType.REFRESH_RATE_TESTER -> WearRefreshRateTestScreen()
-        VisualToolType.GRID_CUTOUT_INSPECTOR -> WearRoundGridInspectorScreen()
+    ScreenScaffold(
+        timeText = {},
+        scrollIndicator = null,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        when (tool) {
+            VisualToolType.UNIFORMITY_TEST -> WearUniformityTestScreen()
+            VisualToolType.REFRESH_RATE_TESTER -> WearRefreshRateTestScreen()
+            VisualToolType.GRID_CUTOUT_INSPECTOR -> WearRoundGridInspectorScreen()
+        }
     }
 }
 
