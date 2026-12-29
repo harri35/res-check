@@ -28,8 +28,7 @@ enum class GridUnitMode {
 
 enum class VrrMotionMode(@param:StringRes val labelRes: Int) {
     CONTINUOUS(R.string.tool_vrr_mode_continuous),
-    TOUCH_DRIVEN(R.string.tool_vrr_mode_touch),
-    IDLE(R.string.tool_vrr_mode_idle),
+    TOUCH_OR_IDLE(R.string.tool_vrr_mode_touch_idle),
 }
 
 @Suppress("MagicNumber")

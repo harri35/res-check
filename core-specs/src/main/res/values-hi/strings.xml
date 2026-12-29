@@ -695,7 +695,7 @@
     <string name="tool_uniformity_wear_hint">अगले के लिए टैप करें · बाहर निकलने के लिए दाएँ स्वाइप करें</string>
 
     <string name="tool_vrr_mode_continuous">मोशन</string>
-    <string name="tool_vrr_mode_touch">टच</string>
+    <string name="tool_vrr_mode_touch_idle">टच / निष्क्रिय</string>
     <string name="tool_vrr_mode_idle">निष्क्रिय</string>
     <string name="tool_vrr_reported_label">डिस्प्ले मोड</string>
     <string name="tool_vrr_measured_label">मापा गया</string>
@@ -703,7 +703,7 @@
     <string name="tool_vrr_jitter_label">न्यूनतम / अधिकतम</string>
     <string name="tool_vrr_supported_modes_label">समर्थित मोड</string>
     <string name="tool_vrr_hint_continuous">निरंतर गति डिस्प्ले को उसके अधिकतम रिफ्रेश रेट पर रखती है।</string>
-    <string name="tool_vrr_hint_touch">रिफ्रेश रेट बढ़ाने के लिए स्पर्श या ड्रैग करें, फिर LTPO गिरावट देखने के लिए छोड़ दें।</string>
+    <string name="tool_vrr_hint_touch">रिफ्रेश रेट बढ़ाने के लिए स्लाइडर खींचें, फिर LTPO को निष्क्रिय स्थिति में गिरते देखने के लिए छोड़ दें।</string>
     <string name="tool_vrr_hint_idle">स्थिर स्क्रीन — देखें कि डिस्प्ले किस न्यूनतम निष्क्रिय रिफ्रेश रेट पर आता है।</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

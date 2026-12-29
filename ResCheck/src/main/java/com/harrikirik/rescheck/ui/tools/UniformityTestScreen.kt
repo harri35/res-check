@@ -67,30 +67,22 @@ fun UniformityTestScreen(
 ) {
     var patternOrdinal by rememberSaveable { mutableIntStateOf(0) }
     var showOverlay by remember { mutableStateOf(true) }
-    var overlayTrigger by remember { mutableIntStateOf(0) }
     val pattern = UniformityPattern.entries[patternOrdinal]
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
-    }
-
-    LaunchedEffect(patternOrdinal, overlayTrigger) {
-        if (showOverlay) {
-            delay(HUD_AUTO_HIDE_DELAY_MS)
-            showOverlay = false
-        }
+        delay(HUD_AUTO_HIDE_DELAY_MS)
+        showOverlay = false
     }
 
     val advance: () -> Unit = {
         patternOrdinal = pattern.next().ordinal
-        showOverlay = true
-        overlayTrigger++
+        showOverlay = false
     }
     val retreat: () -> Unit = {
         patternOrdinal = pattern.previous().ordinal
-        showOverlay = true
-        overlayTrigger++
+        showOverlay = false
     }
 
     Box(
@@ -103,10 +95,7 @@ fun UniformityTestScreen(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = advance,
-                onLongClick = {
-                    showOverlay = !showOverlay
-                    overlayTrigger++
-                },
+                onLongClick = { showOverlay = !showOverlay },
             ),
     ) {
         UniformityPatternSurface(pattern = pattern)

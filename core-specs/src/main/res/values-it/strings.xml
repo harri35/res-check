@@ -695,7 +695,7 @@
     <string name="tool_uniformity_wear_hint">Tocca per avanti · Scorri a destra per uscire</string>
 
     <string name="tool_vrr_mode_continuous">Movimento</string>
-    <string name="tool_vrr_mode_touch">Tocco</string>
+    <string name="tool_vrr_mode_touch_idle">Tocco / Inattivo</string>
     <string name="tool_vrr_mode_idle">Inattivo</string>
     <string name="tool_vrr_reported_label">Modalità display</string>
     <string name="tool_vrr_measured_label">Misurato</string>
@@ -703,7 +703,7 @@
     <string name="tool_vrr_jitter_label">Min / Max</string>
     <string name="tool_vrr_supported_modes_label">Modalità supportate</string>
     <string name="tool_vrr_hint_continuous">Il movimento continuo mantiene il display alla frequenza massima.</string>
-    <string name="tool_vrr_hint_touch">Tocca o trascina per alzare la frequenza, poi rilascia per vedere scendere LTPO.</string>
+    <string name="tool_vrr_hint_touch">Trascina il cursore per alzare la frequenza, poi rilascia per vedere LTPO scendere a riposo.</string>
     <string name="tool_vrr_hint_idle">Schermo statico — osserva la frequenza minima a riposo del display.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

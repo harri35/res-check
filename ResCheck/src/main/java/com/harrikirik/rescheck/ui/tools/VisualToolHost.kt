@@ -79,6 +79,7 @@ fun VisualToolHost(
             )
             VisualToolType.REFRESH_RATE_TESTER -> RefreshRateTesterScreen(
                 onClose = onClose,
+                isTvMode = isTvMode,
             )
         }
     }

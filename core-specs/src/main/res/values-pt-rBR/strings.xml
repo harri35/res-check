@@ -695,7 +695,7 @@
     <string name="tool_uniformity_wear_hint">Toque para próximo · Deslize para a direita para sair</string>
 
     <string name="tool_vrr_mode_continuous">Movimento</string>
-    <string name="tool_vrr_mode_touch">Toque</string>
+    <string name="tool_vrr_mode_touch_idle">Toque / Ocioso</string>
     <string name="tool_vrr_mode_idle">Ocioso</string>
     <string name="tool_vrr_reported_label">Modo da tela</string>
     <string name="tool_vrr_measured_label">Medido</string>
@@ -703,7 +703,7 @@
     <string name="tool_vrr_jitter_label">Mín / Máx</string>
     <string name="tool_vrr_supported_modes_label">Modos suportados</string>
     <string name="tool_vrr_hint_continuous">O movimento contínuo mantém a tela na taxa de atualização máxima.</string>
-    <string name="tool_vrr_hint_touch">Toque ou arraste para subir a taxa e solte para ver o LTPO reduzir.</string>
+    <string name="tool_vrr_hint_touch">Arraste o controle para subir a taxa de atualização e solte para ver o LTPO cair em repouso.</string>
     <string name="tool_vrr_hint_idle">Tela estática — observe a taxa mínima em repouso escolhida pela tela.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

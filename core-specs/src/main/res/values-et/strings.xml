@@ -696,7 +696,7 @@
     <string name="tool_uniformity_wear_hint">Puuduta järgmiseks · Pühi paremale sulgemiseks</string>
 
     <string name="tool_vrr_mode_continuous">Liikumine</string>
-    <string name="tool_vrr_mode_touch">Puudutus</string>
+    <string name="tool_vrr_mode_touch_idle">Puudutus / Ootel</string>
     <string name="tool_vrr_mode_idle">Ootel</string>
     <string name="tool_vrr_reported_label">Ekraani režiim</string>
     <string name="tool_vrr_measured_label">Mõõdetud</string>
@@ -704,7 +704,7 @@
     <string name="tool_vrr_jitter_label">Min / Maks</string>
     <string name="tool_vrr_supported_modes_label">Toetatud režiimid</string>
     <string name="tool_vrr_hint_continuous">Pidev liikumine hoiab ekraani maksimaalsel värskendussagedusel.</string>
-    <string name="tool_vrr_hint_touch">Puuduta või lohista sageduse tõstmiseks, seejärel vabasta LTPO languse nägemiseks.</string>
+    <string name="tool_vrr_hint_touch">Lohista liugurit sageduse tõstmiseks ja vabasta, et näha LTPO langemist ooterežiimi.</string>
     <string name="tool_vrr_hint_idle">Staatiline ekraan — vaata, millisele madalaimale ootesagedusele ekraan langeb.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

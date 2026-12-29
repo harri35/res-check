@@ -695,7 +695,7 @@
     <string name="tool_uniformity_wear_hint">Toca para siguiente · Desliza a la derecha para salir</string>
 
     <string name="tool_vrr_mode_continuous">Movimiento</string>
-    <string name="tool_vrr_mode_touch">Toque</string>
+    <string name="tool_vrr_mode_touch_idle">Toque / Reposo</string>
     <string name="tool_vrr_mode_idle">Reposo</string>
     <string name="tool_vrr_reported_label">Modo de pantalla</string>
     <string name="tool_vrr_measured_label">Medido</string>
@@ -703,7 +703,7 @@
     <string name="tool_vrr_jitter_label">Mín / Máx</string>
     <string name="tool_vrr_supported_modes_label">Modos compatibles</string>
     <string name="tool_vrr_hint_continuous">El movimiento continuo mantiene la pantalla en su frecuencia máxima.</string>
-    <string name="tool_vrr_hint_touch">Toca o arrastra para subir la frecuencia y suelta para ver bajar LTPO.</string>
+    <string name="tool_vrr_hint_touch">Arrastra el control para subir la frecuencia y suelta para ver cómo baja LTPO en reposo.</string>
     <string name="tool_vrr_hint_idle">Pantalla estática — observa la frecuencia mínima en reposo del panel.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

@@ -44,6 +44,7 @@ import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 import com.harrikirik.rescheck.ui.tools.GridCutoutInspectorScreen
 import com.harrikirik.rescheck.ui.tools.RefreshRateTesterScreen
+import com.harrikirik.rescheck.ui.tools.VrrPreviewData
 import com.harrikirik.rescheck.util.CameraSpecCollector
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraExtension
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraFacing
@@ -989,15 +990,17 @@ fun RefreshRateTesterPreview() {
     ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         RefreshRateTesterScreen(
             onClose = {},
-            previewReportedHz = 120f,
-            previewSupportedRates = listOf(120, 60),
-            previewSnapshot = FrameRateSnapshot(
-                measuredFps = 119.8f,
-                avgFrameMs = 8.35f,
-                minFrameMs = 8.1f,
-                maxFrameMs = 8.9f,
-                recentFrameMs = List(45) { idx -> if (idx % 9 == 0) 8.8f else 8.3f },
-                sampleCount = 45,
+            previewData = VrrPreviewData(
+                reportedHz = 120f,
+                supportedRates = listOf(120, 60),
+                snapshot = FrameRateSnapshot(
+                    measuredFps = 119.8f,
+                    avgFrameMs = 8.35f,
+                    minFrameMs = 8.1f,
+                    maxFrameMs = 8.9f,
+                    recentFrameMs = List(45) { idx -> if (idx % 9 == 0) 8.8f else 8.3f },
+                    sampleCount = 45,
+                ),
             ),
         )
     }

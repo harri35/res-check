@@ -2,6 +2,7 @@ package com.harrikirik.rescheck
 
 import com.harrikirik.rescheck.model.UniformityPattern
 import com.harrikirik.rescheck.model.VisualToolType
+import com.harrikirik.rescheck.model.VrrMotionMode
 import com.harrikirik.rescheck.model.recommendedVisualToolForSpec
 import com.harrikirik.rescheck.util.CutoutRectPx
 import com.harrikirik.rescheck.util.DisplayCutoutGeometry
@@ -15,6 +16,11 @@ import org.junit.Test
 
 @Suppress("MagicNumber")
 class VisualToolModelsTest {
+
+    @Test
+    fun vrrMotionMode_exposesContinuousAndTouchOrIdleOnly() {
+        assertEquals(listOf(VrrMotionMode.CONTINUOUS, VrrMotionMode.TOUCH_OR_IDLE), VrrMotionMode.entries)
+    }
 
     @Test
     fun recommendedVisualToolForSpec_mapsRelevantSpecsOnly() {

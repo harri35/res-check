@@ -695,7 +695,7 @@
     <string name="tool_uniformity_wear_hint">I-tap para sa susunod · Mag-swipe pakanan para lumabas</string>
 
     <string name="tool_vrr_mode_continuous">Galaw</string>
-    <string name="tool_vrr_mode_touch">Pindot</string>
+    <string name="tool_vrr_mode_touch_idle">Pindot / Idle</string>
     <string name="tool_vrr_mode_idle">Idle</string>
     <string name="tool_vrr_reported_label">Display mode</string>
     <string name="tool_vrr_measured_label">Nasusukat</string>
@@ -703,7 +703,7 @@
     <string name="tool_vrr_jitter_label">Min / Max</string>
     <string name="tool_vrr_supported_modes_label">Mga suportadong mode</string>
     <string name="tool_vrr_hint_continuous">Pinapanatili ng tuloy-tuloy na galaw ang pinakamataas na refresh rate.</string>
-    <string name="tool_vrr_hint_touch">Pindutin o i-drag para itaas ang refresh rate, saka bitawan para makita ang LTPO drop.</string>
+    <string name="tool_vrr_hint_touch">I-drag ang slider para itaas ang refresh rate, saka bitawan para makita ang LTPO drop sa idle.</string>
     <string name="tool_vrr_hint_idle">Static screen — tingnan ang pinakamababang idle refresh rate ng display.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

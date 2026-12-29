@@ -11,8 +11,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,14 +98,14 @@ fun WearVisualToolScreen(tool: VisualToolType) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WearUniformityTestScreen() {
     var patternOrdinal by rememberSaveable { mutableIntStateOf(0) }
     var showHint by remember { mutableStateOf(true) }
     val pattern = UniformityPattern.entries[patternOrdinal]
 
-    LaunchedEffect(patternOrdinal) {
-        showHint = true
+    LaunchedEffect(Unit) {
         delay(WEAR_HUD_HIDE_MS)
         showHint = false
     }
@@ -111,10 +113,14 @@ fun WearUniformityTestScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { patternOrdinal = pattern.next().ordinal },
+                onClick = {
+                    patternOrdinal = pattern.next().ordinal
+                    showHint = false
+                },
+                onLongClick = { showHint = !showHint },
             ),
     ) {
         WearUniformitySurface(pattern = pattern)
@@ -184,15 +190,14 @@ fun WearRefreshRateTestScreen(
 ) {
     var mode by rememberSaveable { mutableStateOf(VrrMotionMode.CONTINUOUS) }
     var sweepAngle by remember { mutableFloatStateOf(0f) }
-    val tracker = remember { FrameRateTracker() }
     var frameSnapshot by remember { mutableStateOf(previewSnapshot ?: FrameRateSnapshot()) }
     val isInspection = LocalInspectionMode.current
     val reportedHz = rememberWearDisplayHz(previewReportedHz)
 
     LaunchedEffect(mode, isInspection) {
         if (isInspection) return@LaunchedEffect
-        tracker.reset()
-        if (mode == VrrMotionMode.IDLE) {
+        val tracker = FrameRateTracker()
+        if (mode == VrrMotionMode.TOUCH_OR_IDLE) {
             frameSnapshot = FrameRateSnapshot()
             return@LaunchedEffect
         }
@@ -213,7 +218,7 @@ fun WearRefreshRateTestScreen(
         mode = mode,
         sweepAngle = sweepAngle,
         onToggleMode = {
-            mode = if (mode == VrrMotionMode.CONTINUOUS) VrrMotionMode.IDLE else VrrMotionMode.CONTINUOUS
+            mode = if (mode == VrrMotionMode.CONTINUOUS) VrrMotionMode.TOUCH_OR_IDLE else VrrMotionMode.CONTINUOUS
         },
     )
 }
@@ -228,7 +233,7 @@ private fun WearRefreshRateContent(
 ) {
     val arcColor = MaterialTheme.colorScheme.primary
     val dash = stringResource(CoreR.string.tool_vrr_idle_dash)
-    val measuredText = if (mode != VrrMotionMode.IDLE && frameSnapshot.sampleCount > 0) {
+    val measuredText = if (mode != VrrMotionMode.TOUCH_OR_IDLE && frameSnapshot.sampleCount > 0) {
         stringResource(CoreR.string.tool_vrr_fmt_fps, frameSnapshot.measuredFps)
     } else {
         dash
@@ -240,7 +245,7 @@ private fun WearRefreshRateContent(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        WearVrrSweepRingCanvas(arcColor = arcColor, isAnimating = mode != VrrMotionMode.IDLE, sweepAngle = sweepAngle)
+        WearVrrSweepRingCanvas(arcColor = arcColor, isAnimating = mode != VrrMotionMode.TOUCH_OR_IDLE, sweepAngle = sweepAngle)
         Column(
             modifier = Modifier.padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

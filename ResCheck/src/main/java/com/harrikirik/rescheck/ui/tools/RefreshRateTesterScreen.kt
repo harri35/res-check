@@ -76,7 +76,8 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val TOUCH_COOLDOWN_NANOS = 1_200_000_000L
+private const val TOUCH_COOLDOWN_NANOS = 1_000_000_000L
+private const val PUCK_WIDTH_FRACTION = 0.14f
 private const val MOTION_CYCLE_SECONDS = 1.6f
 private const val NANOS_PER_SECOND = 1_000_000_000f
 private const val MAX_GRAPH_FRAME_MS = 34f
@@ -84,35 +85,92 @@ private const val FRAME_MS_60HZ = 16.67f
 private const val FRAME_MS_120HZ = 8.33f
 private const val TWO_PI = (2.0 * PI).toFloat()
 
+data class VrrPreviewData(
+    val snapshot: FrameRateSnapshot = FrameRateSnapshot(),
+    val reportedHz: Float = 120f,
+    val supportedRates: List<Int> = listOf(120, 60),
+    val initialMode: VrrMotionMode = VrrMotionMode.CONTINUOUS,
+)
+
+private data class VrrTrackUiState(
+    val motionMode: VrrMotionMode,
+    val motionPhase: Float,
+    val touchPuckPosition: Float,
+    val isTouchDragging: Boolean,
+    val isTouchSampling: Boolean,
+    val isTvMode: Boolean,
+)
+
+private class VrrInteractionController(initialMode: VrrMotionMode, initialSnapshot: FrameRateSnapshot) {
+    var motionMode by mutableStateOf(initialMode)
+    var motionPhase by mutableFloatStateOf(0f)
+    var touchPuckPosition by mutableFloatStateOf(0.5f)
+    var isTouchDragging by mutableStateOf(false)
+    var isTouchSampling by mutableStateOf(false)
+    var touchActiveUntilNanos by mutableLongStateOf(0L)
+    var frameSnapshot by mutableStateOf(initialSnapshot)
+
+    fun selectMode(selected: VrrMotionMode) {
+        motionMode = selected
+        isTouchDragging = false
+        isTouchSampling = false
+        if (selected == VrrMotionMode.TOUCH_OR_IDLE) {
+            frameSnapshot = FrameRateSnapshot()
+        }
+    }
+
+    fun onDragStart(pos: Float) {
+        touchPuckPosition = pos
+        isTouchDragging = true
+        touchActiveUntilNanos = System.nanoTime() + TOUCH_COOLDOWN_NANOS
+        isTouchSampling = true
+    }
+
+    fun onDragMove(pos: Float) {
+        touchPuckPosition = pos
+        touchActiveUntilNanos = System.nanoTime() + TOUCH_COOLDOWN_NANOS
+    }
+
+    fun onDragEnd() {
+        isTouchDragging = false
+        touchActiveUntilNanos = System.nanoTime() + TOUCH_COOLDOWN_NANOS
+    }
+
+    fun endTouchSampling() {
+        isTouchSampling = false
+        frameSnapshot = FrameRateSnapshot()
+    }
+}
+
 @Composable
 fun RefreshRateTesterScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    previewSnapshot: FrameRateSnapshot? = null,
-    previewReportedHz: Float? = null,
-    previewSupportedRates: List<Int>? = null,
+    isTvMode: Boolean = false,
+    previewData: VrrPreviewData? = null,
 ) {
-    var motionMode by rememberSaveable { mutableStateOf(VrrMotionMode.CONTINUOUS) }
-    var touchActiveUntilNanos by remember { mutableLongStateOf(0L) }
-    var touchPulseTick by remember { mutableLongStateOf(0L) }
-    var motionPhase by remember { mutableFloatStateOf(0f) }
-    val tracker = remember { FrameRateTracker() }
-    var frameSnapshot by remember { mutableStateOf(previewSnapshot ?: FrameRateSnapshot()) }
-    val isInspection = LocalInspectionMode.current
+    var savedMode by rememberSaveable { mutableStateOf(previewData?.initialMode ?: VrrMotionMode.CONTINUOUS) }
+    val controller = remember(previewData) {
+        VrrInteractionController(
+            initialMode = savedMode,
+            initialSnapshot = previewData?.snapshot ?: FrameRateSnapshot(),
+        )
+    }
+    val (reportedHz, supportedRates) = rememberLiveDisplayRates(previewData = previewData)
+    val onSelectMode: (VrrMotionMode) -> Unit = { selected ->
+        savedMode = selected
+        controller.selectMode(selected)
+    }
 
-    val (reportedHz, supportedRates) = rememberLiveDisplayRates(
-        previewReportedHz = previewReportedHz,
-        previewSupportedRates = previewSupportedRates,
-    )
+    VrrFrameSamplerEffect(controller = controller, isInspection = LocalInspectionMode.current)
 
-    VrrFrameSamplerEffect(
-        motionMode = motionMode,
-        touchPulseTick = touchPulseTick,
-        touchActiveUntilNanosProvider = { touchActiveUntilNanos },
-        isInspection = isInspection,
-        tracker = tracker,
-        onPhaseUpdate = { motionPhase = it },
-        onSnapshotUpdate = { frameSnapshot = it },
+    val trackState = VrrTrackUiState(
+        motionMode = controller.motionMode,
+        motionPhase = controller.motionPhase,
+        touchPuckPosition = controller.touchPuckPosition,
+        isTouchDragging = controller.isTouchDragging,
+        isTouchSampling = controller.isTouchSampling,
+        isTvMode = isTvMode,
     )
 
     Surface(
@@ -120,59 +178,52 @@ fun RefreshRateTesterScreen(
         modifier = modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
-                handleVrrModeKey(event, motionMode) { motionMode = it }
-            }
-            .vrrTouchDetector(motionMode) {
-                touchActiveUntilNanos = System.nanoTime() + TOUCH_COOLDOWN_NANOS
-                touchPulseTick++
+                handleVrrModeKey(event, controller.motionMode, onSelectMode)
             },
     ) {
         RefreshRateTesterBody(
             reportedHz = reportedHz,
             supportedRates = supportedRates,
-            frameSnapshot = frameSnapshot,
-            motionMode = motionMode,
-            motionPhase = motionPhase,
-            onModeSelected = { selected ->
-                motionMode = selected
-                if (selected == VrrMotionMode.TOUCH_DRIVEN) {
-                    touchActiveUntilNanos = System.nanoTime() + TOUCH_COOLDOWN_NANOS
-                    touchPulseTick++
-                }
-            },
+            frameSnapshot = controller.frameSnapshot,
+            trackState = trackState,
+            onModeSelected = onSelectMode,
+            onDragStart = controller::onDragStart,
+            onDragMove = controller::onDragMove,
+            onDragEnd = controller::onDragEnd,
             onClose = onClose,
         )
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun VrrFrameSamplerEffect(
-    motionMode: VrrMotionMode,
-    touchPulseTick: Long,
-    touchActiveUntilNanosProvider: () -> Long,
+    controller: VrrInteractionController,
     isInspection: Boolean,
-    tracker: FrameRateTracker,
-    onPhaseUpdate: (Float) -> Unit,
-    onSnapshotUpdate: (FrameRateSnapshot) -> Unit,
 ) {
-    LaunchedEffect(motionMode, touchPulseTick, isInspection) {
+    val motionMode = controller.motionMode
+    val isTouchSampling = controller.isTouchSampling
+    LaunchedEffect(motionMode, isTouchSampling, isInspection) {
         if (isInspection) return@LaunchedEffect
-        tracker.reset()
-        if (motionMode == VrrMotionMode.IDLE) {
-            onSnapshotUpdate(FrameRateSnapshot())
+        val tracker = FrameRateTracker()
+        if (motionMode == VrrMotionMode.TOUCH_OR_IDLE && !isTouchSampling) {
+            controller.frameSnapshot = FrameRateSnapshot()
             return@LaunchedEffect
         }
         var startNanos = -1L
         while (isActive) {
-            val now = withFrameNanos { frameNanos ->
+            withFrameNanos { frameNanos ->
                 if (startNanos == -1L) startNanos = frameNanos
-                val elapsedSec = (frameNanos - startNanos) / NANOS_PER_SECOND
-                onPhaseUpdate((elapsedSec / MOTION_CYCLE_SECONDS) % 1f)
-                onSnapshotUpdate(tracker.onFrame(frameNanos))
-                frameNanos
+                if (motionMode == VrrMotionMode.CONTINUOUS) {
+                    val elapsedSec = (frameNanos - startNanos) / NANOS_PER_SECOND
+                    controller.motionPhase = (elapsedSec / MOTION_CYCLE_SECONDS) % 1f
+                }
+                controller.frameSnapshot = tracker.onFrame(frameNanos)
             }
-            if (motionMode == VrrMotionMode.TOUCH_DRIVEN && now > touchActiveUntilNanosProvider()) {
+            if (motionMode == VrrMotionMode.TOUCH_OR_IDLE &&
+                !controller.isTouchDragging &&
+                System.nanoTime() > controller.touchActiveUntilNanos
+            ) {
+                controller.endTouchSampling()
                 break
             }
         }
@@ -201,28 +252,40 @@ private fun handleVrrModeKey(
     }
 }
 
-private fun Modifier.vrrTouchDetector(
-    motionMode: VrrMotionMode,
-    onTouchPulse: () -> Unit,
-): Modifier = pointerInput(motionMode) {
-    if (motionMode != VrrMotionMode.TOUCH_DRIVEN) return@pointerInput
+private fun Modifier.vrrTrackDragGesture(
+    enabled: Boolean,
+    onDragStart: (Float) -> Unit,
+    onDragMove: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+): Modifier = pointerInput(enabled) {
+    if (!enabled) return@pointerInput
     awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        onTouchPulse()
+        val down = awaitFirstDown(requireUnconsumed = false)
+        down.consume()
+        onDragStart(normalizedTrackPosition(down.position.x, size.width.toFloat()))
         do {
             val event = awaitPointerEvent()
-            onTouchPulse()
+            val active = event.changes.firstOrNull { it.pressed }
+            if (active != null) {
+                active.consume()
+                onDragMove(normalizedTrackPosition(active.position.x, size.width.toFloat()))
+            }
         } while (event.changes.any { it.pressed })
+        onDragEnd()
     }
 }
 
+internal fun normalizedTrackPosition(touchX: Float, trackWidth: Float): Float {
+    if (trackWidth <= 0f) return 0.5f
+    val puckWidth = trackWidth * PUCK_WIDTH_FRACTION
+    val travel = (trackWidth - puckWidth).coerceAtLeast(1f)
+    return ((touchX - puckWidth / 2f) / travel).coerceIn(0f, 1f)
+}
+
 @Composable
-private fun rememberLiveDisplayRates(
-    previewReportedHz: Float?,
-    previewSupportedRates: List<Int>?,
-): Pair<Float, List<Int>> {
-    if (previewReportedHz != null || previewSupportedRates != null) {
-        return (previewReportedHz ?: 120f) to (previewSupportedRates ?: listOf(120, 60))
+private fun rememberLiveDisplayRates(previewData: VrrPreviewData?): Pair<Float, List<Int>> {
+    if (previewData != null) {
+        return previewData.reportedHz to previewData.supportedRates
     }
     val context = LocalContext.current
     var reportedHz by remember { mutableFloatStateOf(readDefaultDisplayHz(context)) }
@@ -252,9 +315,11 @@ private fun RefreshRateTesterBody(
     reportedHz: Float,
     supportedRates: List<Int>,
     frameSnapshot: FrameRateSnapshot,
-    motionMode: VrrMotionMode,
-    motionPhase: Float,
+    trackState: VrrTrackUiState,
     onModeSelected: (VrrMotionMode) -> Unit,
+    onDragStart: (Float) -> Unit,
+    onDragMove: (Float) -> Unit,
+    onDragEnd: () -> Unit,
     onClose: () -> Unit,
 ) {
     Column(
@@ -273,12 +338,15 @@ private fun RefreshRateTesterBody(
             VrrMetricsCard(
                 reportedHz = reportedHz,
                 frameSnapshot = frameSnapshot,
-                motionMode = motionMode,
+                hasActiveSamples = (trackState.motionMode == VrrMotionMode.CONTINUOUS || trackState.isTouchSampling) &&
+                    frameSnapshot.sampleCount > 0,
             )
             VrrMotionTrackCard(
-                motionMode = motionMode,
-                motionPhase = motionPhase,
+                state = trackState,
                 onModeSelected = onModeSelected,
+                onDragStart = onDragStart,
+                onDragMove = onDragMove,
+                onDragEnd = onDragEnd,
             )
             VrrFrameTimeGraphCard(frameSnapshot = frameSnapshot)
             if (supportedRates.isNotEmpty()) {
@@ -316,13 +384,12 @@ private fun VrrHeaderRow(onClose: () -> Unit) {
 private fun VrrMetricsCard(
     reportedHz: Float,
     frameSnapshot: FrameRateSnapshot,
-    motionMode: VrrMotionMode,
+    hasActiveSamples: Boolean,
 ) {
     val dash = stringResource(R.string.tool_vrr_idle_dash)
-    val hasSamples = motionMode != VrrMotionMode.IDLE && frameSnapshot.sampleCount > 0
-    val measuredText = if (hasSamples) stringResource(R.string.tool_vrr_fmt_fps, frameSnapshot.measuredFps) else dash
-    val avgMsText = if (hasSamples) stringResource(R.string.tool_vrr_fmt_ms, frameSnapshot.avgFrameMs) else dash
-    val minMaxText = if (hasSamples) {
+    val measuredText = if (hasActiveSamples) stringResource(R.string.tool_vrr_fmt_fps, frameSnapshot.measuredFps) else dash
+    val avgMsText = if (hasActiveSamples) stringResource(R.string.tool_vrr_fmt_ms, frameSnapshot.avgFrameMs) else dash
+    val minMaxText = if (hasActiveSamples) {
         stringResource(R.string.tool_vrr_fmt_min_max_ms, frameSnapshot.minFrameMs, frameSnapshot.maxFrameMs)
     } else {
         dash
@@ -390,16 +457,20 @@ private fun VrrSecondaryStat(
 
 @Composable
 private fun VrrMotionTrackCard(
-    motionMode: VrrMotionMode,
-    motionPhase: Float,
+    state: VrrTrackUiState,
     onModeSelected: (VrrMotionMode) -> Unit,
+    onDragStart: (Float) -> Unit,
+    onDragMove: (Float) -> Unit,
+    onDragEnd: () -> Unit,
 ) {
     val barColor = MaterialTheme.colorScheme.primary
+    val gripColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val hintRes = when (motionMode) {
-        VrrMotionMode.CONTINUOUS -> R.string.tool_vrr_hint_continuous
-        VrrMotionMode.TOUCH_DRIVEN -> R.string.tool_vrr_hint_touch
-        VrrMotionMode.IDLE -> R.string.tool_vrr_hint_idle
+    val isInteractiveDrag = state.motionMode == VrrMotionMode.TOUCH_OR_IDLE && !state.isTvMode
+    val hintRes = when {
+        state.motionMode == VrrMotionMode.CONTINUOUS -> R.string.tool_vrr_hint_continuous
+        state.isTvMode -> R.string.tool_vrr_hint_idle
+        else -> R.string.tool_vrr_hint_touch
     }
 
     ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -407,32 +478,28 @@ private fun VrrMotionTrackCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .background(trackColor, RoundedCornerShape(12.dp)),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val puckWidth = size.width * 0.14f
-                    val travel = (size.width - puckWidth).coerceAtLeast(0f)
-                    val normalized = 0.5f + 0.5f * sin(motionPhase * TWO_PI)
-                    val left = travel * normalized
-                    drawRoundRect(
-                        color = barColor,
-                        topLeft = Offset(left, size.height * 0.18f),
-                        size = Size(puckWidth, size.height * 0.64f),
-                        cornerRadius = CornerRadius(12f, 12f),
-                    )
-                }
-            }
+            VrrMotionTrackBar(
+                state = state,
+                isInteractiveDrag = isInteractiveDrag,
+                barColor = barColor,
+                gripColor = gripColor,
+                trackColor = trackColor,
+                onDragStart = onDragStart,
+                onDragMove = onDragMove,
+                onDragEnd = onDragEnd,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 VrrMotionMode.entries.forEach { mode ->
-                    val label = stringResource(mode.labelRes)
-                    if (mode == motionMode) {
+                    val labelRes = if (mode == VrrMotionMode.TOUCH_OR_IDLE && state.isTvMode) {
+                        R.string.tool_vrr_mode_idle
+                    } else {
+                        mode.labelRes
+                    }
+                    val label = stringResource(labelRes)
+                    if (mode == state.motionMode) {
                         FilledTonalButton(onClick = { onModeSelected(mode) }, modifier = Modifier.weight(1f)) {
                             Text(text = label, maxLines = 1)
                         }
@@ -448,6 +515,74 @@ private fun VrrMotionTrackCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun VrrMotionTrackBar(
+    state: VrrTrackUiState,
+    isInteractiveDrag: Boolean,
+    barColor: Color,
+    gripColor: Color,
+    trackColor: Color,
+    onDragStart: (Float) -> Unit,
+    onDragMove: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+) {
+    val activeBarColor = when {
+        state.motionMode == VrrMotionMode.TOUCH_OR_IDLE && state.isTvMode -> barColor.copy(alpha = 0.4f)
+        state.isTouchDragging -> barColor
+        isInteractiveDrag -> barColor.copy(alpha = 0.88f)
+        else -> barColor
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(trackColor, RoundedCornerShape(12.dp))
+            .vrrTrackDragGesture(
+                enabled = isInteractiveDrag,
+                onDragStart = onDragStart,
+                onDragMove = onDragMove,
+                onDragEnd = onDragEnd,
+            ),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val puckWidth = size.width * PUCK_WIDTH_FRACTION
+            val travel = (size.width - puckWidth).coerceAtLeast(0f)
+            val normalized = when {
+                state.motionMode == VrrMotionMode.CONTINUOUS -> 0.5f + 0.5f * sin(state.motionPhase * TWO_PI)
+                state.isTvMode -> 0.5f
+                else -> state.touchPuckPosition
+            }
+            val left = travel * normalized
+            val top = size.height * 0.18f
+            val puckHeight = size.height * 0.64f
+            drawRoundRect(
+                color = activeBarColor,
+                topLeft = Offset(left, top),
+                size = Size(puckWidth, puckHeight),
+                cornerRadius = CornerRadius(12f, 12f),
+            )
+            if (isInteractiveDrag) {
+                val centerX = left + puckWidth / 2f
+                val gripSpacing = (puckWidth * 0.18f).coerceAtLeast(4f)
+                val gripTop = top + puckHeight * 0.28f
+                val gripBottom = top + puckHeight * 0.72f
+                for (offsetIndex in -1..1) {
+                    val x = centerX + offsetIndex * gripSpacing
+                    drawLine(
+                        color = gripColor,
+                        start = Offset(x, gripTop),
+                        end = Offset(x, gripBottom),
+                        strokeWidth = 2.5f,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
         }
     }
 }

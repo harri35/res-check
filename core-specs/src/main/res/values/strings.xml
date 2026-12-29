@@ -697,7 +697,7 @@
     <string name="tool_uniformity_wear_hint">Tap for next · Swipe right to exit</string>
 
     <string name="tool_vrr_mode_continuous">Motion</string>
-    <string name="tool_vrr_mode_touch">Touch</string>
+    <string name="tool_vrr_mode_touch_idle">Touch / Idle</string>
     <string name="tool_vrr_mode_idle">Idle</string>
     <string name="tool_vrr_reported_label">Display mode</string>
     <string name="tool_vrr_measured_label">Measured</string>
@@ -705,7 +705,7 @@
     <string name="tool_vrr_jitter_label">Min / Max</string>
     <string name="tool_vrr_supported_modes_label">Supported modes</string>
     <string name="tool_vrr_hint_continuous">Continuous motion holds the display at its peak refresh rate.</string>
-    <string name="tool_vrr_hint_touch">Touch or drag to ramp refresh rate up, then release to watch LTPO step down.</string>
+    <string name="tool_vrr_hint_touch">Drag the slider to ramp refresh rate up, then release to watch LTPO settle to idle.</string>
     <string name="tool_vrr_hint_idle">Static screen — watch the display mode settle to its lowest idle refresh rate.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

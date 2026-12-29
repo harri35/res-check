@@ -696,7 +696,7 @@
     <string name="tool_uniformity_wear_hint">Tippen für weiter · Nach rechts wischen zum Beenden</string>
 
     <string name="tool_vrr_mode_continuous">Bewegung</string>
-    <string name="tool_vrr_mode_touch">Berührung</string>
+    <string name="tool_vrr_mode_touch_idle">Berührung / Ruhe</string>
     <string name="tool_vrr_mode_idle">Ruhe</string>
     <string name="tool_vrr_reported_label">Display-Modus</string>
     <string name="tool_vrr_measured_label">Gemessen</string>
@@ -704,7 +704,7 @@
     <string name="tool_vrr_jitter_label">Min / Max</string>
     <string name="tool_vrr_supported_modes_label">Unterstützte Modi</string>
     <string name="tool_vrr_hint_continuous">Kontinuierliche Bewegung hält das Display auf maximaler Bildwiederholrate.</string>
-    <string name="tool_vrr_hint_touch">Berühren oder ziehen zum Hochtakten, dann loslassen für LTPO-Absenkung.</string>
+    <string name="tool_vrr_hint_touch">Ziehe den Regler zum Hochtakten und lasse los, um die LTPO-Absenkung im Ruhezustand zu sehen.</string>
     <string name="tool_vrr_hint_idle">Statisches Bild — beobachte, auf welche Ruhe-Bildwiederholrate das Display fällt.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>

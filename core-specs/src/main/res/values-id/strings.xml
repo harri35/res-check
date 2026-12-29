@@ -688,7 +688,7 @@
     <string name="tool_uniformity_wear_hint">Ketuk untuk lanjut · Geser ke kanan untuk keluar</string>
 
     <string name="tool_vrr_mode_continuous">Gerak</string>
-    <string name="tool_vrr_mode_touch">Sentuh</string>
+    <string name="tool_vrr_mode_touch_idle">Sentuh / Diam</string>
     <string name="tool_vrr_mode_idle">Diam</string>
     <string name="tool_vrr_reported_label">Mode layar</string>
     <string name="tool_vrr_measured_label">Terukur</string>
@@ -696,7 +696,7 @@
     <string name="tool_vrr_jitter_label">Min / Maks</string>
     <string name="tool_vrr_supported_modes_label">Mode yang didukung</string>
     <string name="tool_vrr_hint_continuous">Gerakan terus-menerus menahan layar pada refresh rate maksimumnya.</string>
-    <string name="tool_vrr_hint_touch">Sentuh atau seret untuk menaikkan refresh rate, lalu lepas untuk melihat penurunan LTPO.</string>
+    <string name="tool_vrr_hint_touch">Seret penggeser untuk menaikkan refresh rate, lalu lepas untuk melihat LTPO turun ke mode diam.</string>
     <string name="tool_vrr_hint_idle">Layar statis — amati refresh rate diam terendah yang dipilih layar.</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
