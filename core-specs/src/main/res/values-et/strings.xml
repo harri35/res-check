@@ -641,4 +641,75 @@
         <item quantity="one">%1$d äratav</item>
         <item quantity="other">%1$d äratavat</item>
     </plurals>
+    <string name="action_display_tools">Ekraani tööriistad</string>
+    <string name="action_export_and_print">Ekspordi ja prindi</string>
+    <string name="action_appearance">Välimus</string>
+    <string name="sheet_display_tools_title">Interaktiivsed ekraani tööriistad</string>
+    <string name="sheet_display_tools_subtitle">Lubadeta täisekraani testid väljalõigete, pikslite ja värskendussageduse jaoks.</string>
+    <string name="sheet_export_title">Ekspordi ja prindi aruanne</string>
+    <string name="sheet_theme_title">Rakenduse välimus</string>
+    <string name="shortcut_display_tools">Ava ekraani tööriistad</string>
+    <string name="cd_close_tool">Sulge ekraani tööriist</string>
+    <string name="action_close">Sulge</string>
+
+    <string name="tool_grid_title">Väljalõigete ja ruudustiku inspektor</string>
+    <string name="tool_grid_subtitle">DP/PX joonlauad, süsteemiribade kõrgus, kaameraava piirid ja ümarad nurgad.</string>
+    <string name="tool_grid_detail_cta">Kontrolli väljalõikeid ja ruudustikku</string>
+    <string name="tool_uniformity_title">Surnud pikslite ja ühtluse test</string>
+    <string name="tool_uniformity_subtitle">Puudutusega vahetatavad täisvärvid, 5% tumehall OLED-test ja värviüleminekud.</string>
+    <string name="tool_uniformity_detail_cta">Testi surnud piksleid ja ühtlust</string>
+    <string name="tool_vrr_title">Reaalajas värskendussageduse (VRR) test</string>
+    <string name="tool_vrr_subtitle">Reaalajas Choreographer FPS, kaadriaja graafik ja LTPO liikumisrežiimid.</string>
+    <string name="tool_vrr_detail_cta">Testi värskendussagedust (VRR)</string>
+
+    <string name="tool_grid_unit_dp">DP ruudustik</string>
+    <string name="tool_grid_unit_px">PX ruudustik</string>
+    <string name="tool_grid_tap_hint">Puuduta tausta info peitmiseks või kuvamiseks</string>
+    <string name="tool_grid_window_label">Aken</string>
+    <string name="tool_grid_density_label">Tihedus</string>
+    <string name="tool_grid_status_bar_label">Olekuriba</string>
+    <string name="tool_grid_nav_bar_label">Navigeerimisriba</string>
+    <string name="tool_grid_cutouts_label">Väljalõiked</string>
+    <string name="tool_grid_corners_label">Nurga raadius</string>
+    <string name="tool_grid_none">Puudub</string>
+    <string name="tool_grid_tv_overscan_label">TV 5% turvaala</string>
+    <string name="tool_grid_wear_safe_square">Turvaruut: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">225 dp murdepunkt</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">Kuni %1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">Punane</string>
+    <string name="tool_uniformity_green">Roheline</string>
+    <string name="tool_uniformity_blue">Sinine</string>
+    <string name="tool_uniformity_white">Valge</string>
+    <string name="tool_uniformity_black">Must</string>
+    <string name="tool_uniformity_dark_gray_5">5% tumehall (OLED)</string>
+    <string name="tool_uniformity_gray_50">50% hall</string>
+    <string name="tool_uniformity_gradient">Värviüleminek</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">Puuduta järgmiseks · Hoia all juhtnuppude jaoks · Tagasi sulgemiseks</string>
+    <string name="tool_uniformity_tv_hint">Vasakule / Paremale värvideks · Tagasi sulgemiseks</string>
+    <string name="tool_uniformity_wear_hint">Puuduta järgmiseks · Pühi paremale sulgemiseks</string>
+
+    <string name="tool_vrr_mode_continuous">Liikumine</string>
+    <string name="tool_vrr_mode_touch">Puudutus</string>
+    <string name="tool_vrr_mode_idle">Ootel</string>
+    <string name="tool_vrr_reported_label">Ekraani režiim</string>
+    <string name="tool_vrr_measured_label">Mõõdetud</string>
+    <string name="tool_vrr_frame_time_label">Kaadriaeg</string>
+    <string name="tool_vrr_jitter_label">Min / Maks</string>
+    <string name="tool_vrr_supported_modes_label">Toetatud režiimid</string>
+    <string name="tool_vrr_hint_continuous">Pidev liikumine hoiab ekraani maksimaalsel värskendussagedusel.</string>
+    <string name="tool_vrr_hint_touch">Puuduta või lohista sageduse tõstmiseks, seejärel vabasta LTPO languse nägemiseks.</string>
+    <string name="tool_vrr_hint_idle">Staatiline ekraan — vaata, millisele madalaimale ootesagedusele ekraan langeb.</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

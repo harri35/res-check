@@ -80,18 +80,23 @@ import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.navigation.DeviceOverviewRoute
 import com.harrikirik.rescheck.navigation.SpecDetailRoute
 import com.harrikirik.rescheck.navigation.SpecListRoute
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
+import com.harrikirik.rescheck.ui.components.DisplayToolsBottomSheet
+import com.harrikirik.rescheck.ui.components.ExportOptionsBottomSheet
 import com.harrikirik.rescheck.ui.components.KeyboardShortcutHandlers
 import com.harrikirik.rescheck.ui.components.OverviewConnectActions
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.components.SpecListCallbacks
 import com.harrikirik.rescheck.ui.components.SpecListPane
+import com.harrikirik.rescheck.ui.components.ThemeBottomSheet
 import com.harrikirik.rescheck.ui.components.horizontalResizePointerIcon
 import com.harrikirik.rescheck.ui.components.resCheckShortcuts
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.tools.VisualToolHost
 import com.harrikirik.rescheck.ui.xr.XrEnvironmentObserver
 import com.harrikirik.rescheck.ui.xr.XrFullSpaceLayout
 import com.harrikirik.rescheck.ui.xr.XrSpaceControls
@@ -209,6 +214,8 @@ fun ResCheckContent(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
+    var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
+    var activeModalSheet by rememberSaveable { mutableStateOf<ResCheckModalSheet?>(null) }
 
     val listCallbacks = remember(
         onSearchQueryChanged,
@@ -253,6 +260,10 @@ fun ResCheckContent(
             onOpenNewWindow = onOpenNewWindow,
             onToggleFullscreen = onToggleFullscreen,
             onRefresh = onRefresh,
+            onOpenDisplayTools = { activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS },
+            onOpenVisualTool = { tool -> activeVisualTool = tool },
+            onOpenExportSheet = { activeModalSheet = ResCheckModalSheet.EXPORT },
+            onOpenThemeSheet = { activeModalSheet = ResCheckModalSheet.THEME },
             onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
         )
     }
@@ -281,6 +292,7 @@ fun ResCheckContent(
             onPrint = onPrint,
             onNewWindow = onOpenNewWindow,
             onRefresh = onRefresh,
+            onOpenDisplayTools = { activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS },
             onEscape = {
                 handleEscapeShortcut(
                     uiState = uiState,
@@ -302,6 +314,17 @@ fun ResCheckContent(
         uiState.allEntries.firstOrNull { it.id == selectedSpecId }
     }
 
+    val currentTool = activeVisualTool
+    if (currentTool != null) {
+        VisualToolHost(
+            tool = currentTool,
+            wasAppFullscreen = uiState.isFullscreen,
+            onClose = { activeVisualTool = null },
+            modifier = modifier,
+        )
+        return
+    }
+
     if (xrSpaceControls.isSpatialUiEnabled) {
         XrFullSpaceLayout(
             uiState = uiState,
@@ -317,6 +340,15 @@ fun ResCheckContent(
             onSelectRelated = { relatedId -> openSpecDetail(backStack, relatedId, isSinglePane = false) },
             onBack = { popBackStackSafely(backStack) },
             onRequestHomeSpace = xrSpaceControls.onRequestHomeSpace,
+        )
+        ResCheckModalSheetHost(
+            activeSheet = activeModalSheet,
+            themeMode = uiState.themeMode,
+            onSelectTool = { tool -> activeVisualTool = tool },
+            onExport = onExport,
+            onPrint = onPrint,
+            onSelectTheme = onSetThemeMode,
+            onDismiss = { activeModalSheet = null },
         )
         return
     }
@@ -344,6 +376,51 @@ fun ResCheckContent(
         onCategorySelected = onCategorySelected,
         modifier = modifier,
     )
+    ResCheckModalSheetHost(
+        activeSheet = activeModalSheet,
+        themeMode = uiState.themeMode,
+        onSelectTool = { tool -> activeVisualTool = tool },
+        onExport = onExport,
+        onPrint = onPrint,
+        onSelectTheme = onSetThemeMode,
+        onDismiss = { activeModalSheet = null },
+    )
+}
+
+private enum class ResCheckModalSheet {
+    DISPLAY_TOOLS,
+    EXPORT,
+    THEME,
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ResCheckModalSheetHost(
+    activeSheet: ResCheckModalSheet?,
+    themeMode: ThemeMode,
+    onSelectTool: (VisualToolType) -> Unit,
+    onExport: (ExportFormat) -> Unit,
+    onPrint: () -> Unit,
+    onSelectTheme: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (activeSheet) {
+        ResCheckModalSheet.DISPLAY_TOOLS -> DisplayToolsBottomSheet(
+            onSelectTool = onSelectTool,
+            onDismiss = onDismiss,
+        )
+        ResCheckModalSheet.EXPORT -> ExportOptionsBottomSheet(
+            onExport = onExport,
+            onPrint = onPrint,
+            onDismiss = onDismiss,
+        )
+        ResCheckModalSheet.THEME -> ThemeBottomSheet(
+            currentMode = themeMode,
+            onSelectTheme = onSelectTheme,
+            onDismiss = onDismiss,
+        )
+        null -> Unit
+    }
 }
 
 @Suppress("LongParameterList")
@@ -595,6 +672,7 @@ private fun AdaptiveListDetailNavHost(
                     onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                     onPrint = listCallbacks.onPrint,
                     onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                    onOpenVisualTool = listCallbacks.onOpenVisualTool,
                     connectActions = connectActions,
                 )
             }
@@ -652,6 +730,7 @@ private fun SpecDetailRouteContent(
             onSelectRelated = { relatedId ->
                 openSpecDetail(backStack, relatedId, isSinglePane)
             },
+            onOpenVisualTool = listCallbacks.onOpenVisualTool,
         )
     } else {
         OverviewPlaceholder(uiState, listCallbacks, connectActions)
@@ -671,6 +750,7 @@ private fun OverviewPlaceholder(
         onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
         onPrint = listCallbacks.onPrint,
         onOpenNewWindow = listCallbacks.onOpenNewWindow,
+        onOpenVisualTool = listCallbacks.onOpenVisualTool,
         connectActions = connectActions,
     )
 }
@@ -713,6 +793,7 @@ private fun TabletopPostureLayout(
                 onCopyText = listCallbacks.onCopyText,
                 onShareText = listCallbacks.onShareText,
                 onSelectRelated = onSelectRelated,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 modifier = topPaneModifier,
             )
         } else {
@@ -723,6 +804,7 @@ private fun TabletopPostureLayout(
                 onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 connectActions = connectActions,
                 modifier = topPaneModifier,
             )

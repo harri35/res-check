@@ -38,9 +38,12 @@ import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.ui.components.DeviceHighlightRow
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
+import com.harrikirik.rescheck.ui.components.DisplayToolsSheetContent
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
+import com.harrikirik.rescheck.ui.tools.GridCutoutInspectorScreen
+import com.harrikirik.rescheck.ui.tools.RefreshRateTesterScreen
 import com.harrikirik.rescheck.util.CameraSpecCollector
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraExtension
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraFacing
@@ -48,7 +51,12 @@ import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHdrFormat
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraSnapshot
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawCameraInfo
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawPhysicalLensInfo
+import com.harrikirik.rescheck.util.CutoutRectPx
+import com.harrikirik.rescheck.util.FrameRateSnapshot
 import com.harrikirik.rescheck.util.GpuSpecCollector
+import com.harrikirik.rescheck.util.GridInspectorSnapshot
+import com.harrikirik.rescheck.util.InsetEdgesPx
+import com.harrikirik.rescheck.util.RoundedCornerRadiiPx
 import com.harrikirik.rescheck.util.SensorSpecCollector
 import com.harrikirik.rescheck.util.WebViewSpecCollector
 
@@ -931,4 +939,66 @@ private fun sampleLocalizedQuickWinsEntries(context: Context): List<SpecEntry> {
         ),
     )
     return webViewEntries + gpuEntries + pageSizeEntry + sensorEntries
+}
+
+@Preview(name = "Display Tools Sheet (Light)", showBackground = true, widthDp = 412)
+@Composable
+fun DisplayToolsSheetLightPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        Surface {
+            DisplayToolsSheetContent(onSelectTool = {}, modifier = Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+@Preview(name = "Display Tools Sheet (Estonian)", locale = "et", showBackground = true, widthDp = 412)
+@Composable
+fun DisplayToolsSheetEstonianPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        Surface {
+            DisplayToolsSheetContent(onSelectTool = {}, modifier = Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+@Preview(name = "Grid & Cutout Inspector", showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun GridCutoutInspectorPreview() {
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        GridCutoutInspectorScreen(
+            onClose = {},
+            previewSnapshot = GridInspectorSnapshot(
+                widthPx = 1080,
+                heightPx = 2340,
+                density = 2.625f,
+                densityDpi = 420,
+                statusBar = InsetEdgesPx(top = 128),
+                navBar = InsetEdgesPx(bottom = 63),
+                cutouts = listOf(CutoutRectPx(left = 500, top = 28, right = 580, bottom = 108)),
+                roundedCorners = RoundedCornerRadiiPx(topLeft = 104, topRight = 104, bottomRight = 104, bottomLeft = 104),
+            ),
+        )
+    }
+}
+
+@Suppress("MagicNumber")
+@Preview(name = "Live VRR Tester", showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun RefreshRateTesterPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        RefreshRateTesterScreen(
+            onClose = {},
+            previewReportedHz = 120f,
+            previewSupportedRates = listOf(120, 60),
+            previewSnapshot = FrameRateSnapshot(
+                measuredFps = 119.8f,
+                avgFrameMs = 8.35f,
+                minFrameMs = 8.1f,
+                maxFrameMs = 8.9f,
+                recentFrameMs = List(45) { idx -> if (idx % 9 == 0) 8.8f else 8.3f },
+                sampleCount = 45,
+            ),
+        )
+    }
 }

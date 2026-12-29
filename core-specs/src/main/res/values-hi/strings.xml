@@ -640,4 +640,75 @@
         <item quantity="one">%1$d वेक-अप</item>
         <item quantity="other">%1$d वेक-अप</item>
     </plurals>
+    <string name="action_display_tools">डिस्प्ले टूल</string>
+    <string name="action_export_and_print">एक्सपोर्ट और प्रिंट</string>
+    <string name="action_appearance">रूप-रंग</string>
+    <string name="sheet_display_tools_title">इंटरैक्टिव डिस्प्ले टूल</string>
+    <string name="sheet_display_tools_subtitle">कटआउट, पिक्सेल और रिफ्रेश रेट के लिए बिना अनुमति फुलस्क्रीन जांच।</string>
+    <string name="sheet_export_title">रिपोर्ट एक्सपोर्ट और प्रिंट करें</string>
+    <string name="sheet_theme_title">ऐप थीम</string>
+    <string name="shortcut_display_tools">डिस्प्ले टूल खोलें</string>
+    <string name="cd_close_tool">डिस्प्ले टूल बंद करें</string>
+    <string name="action_close">बंद करें</string>
+
+    <string name="tool_grid_title">कटआउट और ग्रिड इंस्पेक्टर</string>
+    <string name="tool_grid_subtitle">लाइव DP/PX रूलर, सिस्टम बार ऊंचाई, पंच-होल सीमाएं और गोल कोने।</string>
+    <string name="tool_grid_detail_cta">कटआउट और ग्रिड जांचें</string>
+    <string name="tool_uniformity_title">डेड पिक्सेल और एकरूपता टेस्ट</string>
+    <string name="tool_uniformity_subtitle">सॉलिड रंग, 5% डार्क ग्रे OLED जांच और कलर ग्रेडिएंट बदलने के लिए टैप करें।</string>
+    <string name="tool_uniformity_detail_cta">डेड पिक्सेल और एकरूपता जांचें</string>
+    <string name="tool_vrr_title">लाइव रिफ्रेश-रेट (VRR) टेस्टर</string>
+    <string name="tool_vrr_subtitle">रीयल-टाइम Choreographer FPS, फ्रेम-टाइम ग्राफ और LTPO मोशन मोड।</string>
+    <string name="tool_vrr_detail_cta">लाइव रिफ्रेश रेट (VRR) जांचें</string>
+
+    <string name="tool_grid_unit_dp">DP ग्रिड</string>
+    <string name="tool_grid_unit_px">PX ग्रिड</string>
+    <string name="tool_grid_tap_hint">ओवरले छिपाने या दिखाने के लिए कैनवास टैप करें</string>
+    <string name="tool_grid_window_label">विंडो</string>
+    <string name="tool_grid_density_label">घनत्व</string>
+    <string name="tool_grid_status_bar_label">स्टेटस बार</string>
+    <string name="tool_grid_nav_bar_label">नेविगेशन बार</string>
+    <string name="tool_grid_cutouts_label">कटआउट</string>
+    <string name="tool_grid_corners_label">कोने की त्रिज्या</string>
+    <string name="tool_grid_none">कोई नहीं</string>
+    <string name="tool_grid_tv_overscan_label">TV 5% सुरक्षित क्षेत्र</string>
+    <string name="tool_grid_wear_safe_square">सुरक्षित वर्ग: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">225 dp ब्रेकपॉइंट</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">%1$d dp (%2$d px) तक</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">लाल</string>
+    <string name="tool_uniformity_green">हरा</string>
+    <string name="tool_uniformity_blue">नीला</string>
+    <string name="tool_uniformity_white">सफेद</string>
+    <string name="tool_uniformity_black">काला</string>
+    <string name="tool_uniformity_dark_gray_5">5% डार्क ग्रे (OLED)</string>
+    <string name="tool_uniformity_gray_50">50% ग्रे</string>
+    <string name="tool_uniformity_gradient">कलर ग्रेडिएंट</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">अगले के लिए टैप करें · नियंत्रण हेतु दबाकर रखें · बाहर निकलने के लिए बैक</string>
+    <string name="tool_uniformity_tv_hint">रंगों के लिए बाएँ / दाएँ · बाहर निकलने के लिए बैक</string>
+    <string name="tool_uniformity_wear_hint">अगले के लिए टैप करें · बाहर निकलने के लिए दाएँ स्वाइप करें</string>
+
+    <string name="tool_vrr_mode_continuous">मोशन</string>
+    <string name="tool_vrr_mode_touch">टच</string>
+    <string name="tool_vrr_mode_idle">निष्क्रिय</string>
+    <string name="tool_vrr_reported_label">डिस्प्ले मोड</string>
+    <string name="tool_vrr_measured_label">मापा गया</string>
+    <string name="tool_vrr_frame_time_label">फ्रेम समय</string>
+    <string name="tool_vrr_jitter_label">न्यूनतम / अधिकतम</string>
+    <string name="tool_vrr_supported_modes_label">समर्थित मोड</string>
+    <string name="tool_vrr_hint_continuous">निरंतर गति डिस्प्ले को उसके अधिकतम रिफ्रेश रेट पर रखती है।</string>
+    <string name="tool_vrr_hint_touch">रिफ्रेश रेट बढ़ाने के लिए स्पर्श या ड्रैग करें, फिर LTPO गिरावट देखने के लिए छोड़ दें।</string>
+    <string name="tool_vrr_hint_idle">स्थिर स्क्रीन — देखें कि डिस्प्ले किस न्यूनतम निष्क्रिय रिफ्रेश रेट पर आता है।</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

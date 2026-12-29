@@ -640,4 +640,75 @@
         <item quantity="one">%1$d wake-up</item>
         <item quantity="other">%1$d wake-up</item>
     </plurals>
+    <string name="action_display_tools">Mga tool sa display</string>
+    <string name="action_export_and_print">I-export at i-print</string>
+    <string name="action_appearance">Hitsura</string>
+    <string name="sheet_display_tools_title">Interactive na display tools</string>
+    <string name="sheet_display_tools_subtitle">Fullscreen check na walang permiso para sa cutout, pixel, at refresh rate.</string>
+    <string name="sheet_export_title">I-export at i-print ang ulat</string>
+    <string name="sheet_theme_title">Hitsura ng app</string>
+    <string name="shortcut_display_tools">Buksan ang display tools</string>
+    <string name="cd_close_tool">Isara ang display tool</string>
+    <string name="action_close">Isara</string>
+
+    <string name="tool_grid_title">Cutout at grid inspector</string>
+    <string name="tool_grid_subtitle">Live na DP/PX ruler, taas ng system bar, cutout bounds, at rounded corners.</string>
+    <string name="tool_grid_detail_cta">Suriin ang cutouts at grid</string>
+    <string name="tool_uniformity_title">Dead pixel at uniformity test</string>
+    <string name="tool_uniformity_subtitle">I-tap para magpalit ng solid color, 5% dark gray OLED test, at gradient.</string>
+    <string name="tool_uniformity_detail_cta">Subukan ang dead pixel at uniformity</string>
+    <string name="tool_vrr_title">Live refresh-rate (VRR) tester</string>
+    <string name="tool_vrr_subtitle">Real-time na Choreographer FPS, frame-time graph, at LTPO motion modes.</string>
+    <string name="tool_vrr_detail_cta">Subukan ang live refresh rate (VRR)</string>
+
+    <string name="tool_grid_unit_dp">DP grid</string>
+    <string name="tool_grid_unit_px">PX grid</string>
+    <string name="tool_grid_tap_hint">I-tap ang canvas para itago o ipakita ang overlay</string>
+    <string name="tool_grid_window_label">Window</string>
+    <string name="tool_grid_density_label">Density</string>
+    <string name="tool_grid_status_bar_label">Status bar</string>
+    <string name="tool_grid_nav_bar_label">Navigation bar</string>
+    <string name="tool_grid_cutouts_label">Cutouts</string>
+    <string name="tool_grid_corners_label">Corner radius</string>
+    <string name="tool_grid_none">Wala</string>
+    <string name="tool_grid_tv_overscan_label">TV 5% safe area</string>
+    <string name="tool_grid_wear_safe_square">Safe square: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">225 dp breakpoint</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">Hanggang %1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">Pula</string>
+    <string name="tool_uniformity_green">Berde</string>
+    <string name="tool_uniformity_blue">Asul</string>
+    <string name="tool_uniformity_white">Puti</string>
+    <string name="tool_uniformity_black">Itim</string>
+    <string name="tool_uniformity_dark_gray_5">5% Dark gray (OLED)</string>
+    <string name="tool_uniformity_gray_50">50% Gray</string>
+    <string name="tool_uniformity_gradient">Color gradient</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">I-tap para sa susunod · Pindutin nang matagal para sa controls · Back para lumabas</string>
+    <string name="tool_uniformity_tv_hint">Kaliwa / Kanan para sa kulay · Back para lumabas</string>
+    <string name="tool_uniformity_wear_hint">I-tap para sa susunod · Mag-swipe pakanan para lumabas</string>
+
+    <string name="tool_vrr_mode_continuous">Galaw</string>
+    <string name="tool_vrr_mode_touch">Pindot</string>
+    <string name="tool_vrr_mode_idle">Idle</string>
+    <string name="tool_vrr_reported_label">Display mode</string>
+    <string name="tool_vrr_measured_label">Nasusukat</string>
+    <string name="tool_vrr_frame_time_label">Frame time</string>
+    <string name="tool_vrr_jitter_label">Min / Max</string>
+    <string name="tool_vrr_supported_modes_label">Mga suportadong mode</string>
+    <string name="tool_vrr_hint_continuous">Pinapanatili ng tuloy-tuloy na galaw ang pinakamataas na refresh rate.</string>
+    <string name="tool_vrr_hint_touch">Pindutin o i-drag para itaas ang refresh rate, saka bitawan para makita ang LTPO drop.</string>
+    <string name="tool_vrr_hint_idle">Static screen — tingnan ang pinakamababang idle refresh rate ng display.</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

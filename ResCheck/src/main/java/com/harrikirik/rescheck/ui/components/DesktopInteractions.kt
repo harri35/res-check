@@ -66,6 +66,7 @@ data class KeyboardShortcutHandlers(
     val onPrint: () -> Unit,
     val onNewWindow: () -> Unit,
     val onRefresh: () -> Unit,
+    val onOpenDisplayTools: () -> Unit = {},
     val onEscape: () -> Unit,
 )
 
@@ -118,6 +119,7 @@ private fun handleCtrlPreviewShortcut(
         Key.P -> handlers.onPrint
         Key.N -> handlers.onNewWindow
         Key.R -> handlers.onRefresh
+        Key.T -> if (event.isShiftPressed) handlers.onOpenDisplayTools else null
         else -> null
     }
     action?.invoke()

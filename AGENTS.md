@@ -9,6 +9,7 @@
    1. Do not run ktlint format without confirming this first. It will create a lot of changes. Fix issues one by one or ask permission to run ktlint format!
 6. When writing new screens and UI components, prefer to use Compose instead of XML. We are slowly transitioning away from XML. 
    1. For Compose app themes, see `ResCheckTheme` (`ResCheck/src/main/java/com/harrikirik/rescheck/ui/theme/Theme.kt`) for phone/tablet/desktop/XR and `ResCheckWearTheme` (`wear/src/main/java/com/harrikirik/rescheck/wear/ui/theme/WearTheme.kt`) for Wear OS.
+   2. Follow Material 3 Adaptive guidelines wherever possible (e.g., `NavigationSuiteScaffold`, `ListDetailPaneScaffold`, focused `ModalBottomSheet`s for secondary tools/options instead of overgrown overflow menus, and surfacing key actions cleanly on large screens and Device Overview).
 7. When updating code files in Java, consider converting them to Kotlin if it looks safe. 
    1. Try to limit the amount of conversions during one task so we can slowly migrate Java code files to Kotlin, but we do not risk too many regressions. Prefer to use Android Studio's tools to convert the existing code from Java to Kotlin.
 8. When adding new device specs, hardware info, highlights, fun facts, or user-facing features, always evaluate every supported platform (**Phone/Tablet/Foldable, Desktop/ChromeOS, Android TV, Android XR, and Wear OS**) and add or adapt the information on each platform where it makes sense:

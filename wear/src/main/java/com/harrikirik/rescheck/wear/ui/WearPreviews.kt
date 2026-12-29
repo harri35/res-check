@@ -16,6 +16,7 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
+import com.harrikirik.rescheck.util.FrameRateSnapshot
 import com.harrikirik.rescheck.wear.ui.theme.ResCheckWearTheme
 
 internal fun sampleWearUiState(): WearUiState = WearUiState(
@@ -220,6 +221,36 @@ fun WearHighlightsPreview() {
     ResCheckWearTheme(useDynamicColor = false) {
         AppScaffold(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
             WearHighlightsScreen(uiState = sampleWearUiState())
+        }
+    }
+}
+
+@WearPreviewDevices
+@Composable
+fun WearRoundGridInspectorPreview() {
+    ResCheckWearTheme(useDynamicColor = false) {
+        AppScaffold(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            WearRoundGridInspectorScreen()
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+@WearPreviewDevices
+@Composable
+fun WearRefreshRateTestPreview() {
+    ResCheckWearTheme(useDynamicColor = false) {
+        AppScaffold(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            WearRefreshRateTestScreen(
+                previewReportedHz = 60f,
+                previewSnapshot = FrameRateSnapshot(
+                    measuredFps = 59.9f,
+                    avgFrameMs = 16.7f,
+                    minFrameMs = 16.4f,
+                    maxFrameMs = 17.1f,
+                    sampleCount = 30,
+                ),
+            )
         }
     }
 }

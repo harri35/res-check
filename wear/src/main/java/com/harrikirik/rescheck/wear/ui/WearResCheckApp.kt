@@ -61,6 +61,7 @@ import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.util.WearSpecCollector
 import com.harrikirik.rescheck.wear.R
@@ -68,6 +69,7 @@ import com.harrikirik.rescheck.wear.navigation.WearHighlightsRoute
 import com.harrikirik.rescheck.wear.navigation.WearHomeRoute
 import com.harrikirik.rescheck.wear.navigation.WearSpecDetailRoute
 import com.harrikirik.rescheck.wear.navigation.WearSpecListRoute
+import com.harrikirik.rescheck.wear.navigation.WearVisualToolRoute
 import com.harrikirik.rescheck.core.R as CoreR
 
 private val WEAR_CATEGORIES = listOf(
@@ -97,6 +99,7 @@ fun WearResCheckApp(
                         uiState = uiState,
                         onOpenHighlights = { backStack.add(WearHighlightsRoute) },
                         onOpenCategory = { category -> backStack.add(WearSpecListRoute(category)) },
+                        onOpenVisualTool = { tool -> backStack.add(WearVisualToolRoute(tool)) },
                         onSendToPhone = onSendToPhone,
                     )
                 }
@@ -112,6 +115,9 @@ fun WearResCheckApp(
                 }
                 entry<WearHighlightsRoute> {
                     WearHighlightsScreen(uiState = uiState)
+                }
+                entry<WearVisualToolRoute> { route ->
+                    WearVisualToolScreen(tool = route.tool)
                 }
             },
         )
@@ -129,6 +135,7 @@ fun WearHomeScreen(
     uiState: WearUiState,
     onOpenHighlights: () -> Unit,
     onOpenCategory: (SpecCategoryType) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit = {},
     onSendToPhone: () -> Unit,
 ) {
     val columnState = rememberTransformingLazyColumnState()
@@ -184,8 +191,60 @@ fun WearHomeScreen(
                     onClick = { onOpenCategory(category) },
                 )
             }
+            wearDisplayToolsItems(transformationSpec, onOpenVisualTool)
         }
     }
+}
+
+private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope.wearDisplayToolsItems(
+    transformationSpec: TransformationSpec,
+    onOpenVisualTool: (VisualToolType) -> Unit,
+) {
+    item(key = "tools_header") {
+        WearListTitleHeader(
+            title = stringResource(CoreR.string.action_display_tools),
+            spec = transformationSpec,
+        )
+    }
+    items(items = VisualToolType.entries, key = { "tool_${it.name}" }) { tool ->
+        WearVisualToolButton(
+            tool = tool,
+            transformationSpec = transformationSpec,
+            onClick = { onOpenVisualTool(tool) },
+        )
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.WearVisualToolButton(
+    tool: VisualToolType,
+    transformationSpec: TransformationSpec,
+    onClick: () -> Unit,
+) {
+    val icon = when (tool) {
+        VisualToolType.GRID_CUTOUT_INSPECTOR -> ResCheckIcons.AspectRatio
+        VisualToolType.UNIFORMITY_TEST -> ResCheckIcons.Contrast
+        VisualToolType.REFRESH_RATE_TESTER -> ResCheckIcons.Bolt
+    }
+    FilledTonalButton(
+        onClick = onClick,
+        label = {
+            Text(
+                text = stringResource(tool.titleRes),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+        },
+        transformation = SurfaceTransformation(transformationSpec),
+        modifier = buttonListModifier(transformationSpec),
+    )
 }
 
 @Composable
