@@ -212,6 +212,7 @@ private fun BoxScope.GridInspectorHudOverlay(
         modifier = Modifier.align(Alignment.Center),
     ) {
         GridInspectorHudCard(
+            showHud = showHud,
             snapshot = snapshot,
             unitMode = unitMode,
             isTvMode = isTvMode,
@@ -404,6 +405,7 @@ private fun GridCloseChip(onClose: () -> Unit) {
 @Suppress("LongParameterList")
 @Composable
 private fun GridInspectorHudCard(
+    showHud: Boolean,
     snapshot: GridInspectorSnapshot,
     unitMode: GridUnitMode,
     isTvMode: Boolean,
@@ -413,9 +415,11 @@ private fun GridInspectorHudCard(
     onClose: () -> Unit,
 ) {
     if (isTvMode) {
-        LaunchedEffect(Unit) {
-            withFrameNanos { }
-            runCatching { hudFocusRequester.requestFocus() }
+        LaunchedEffect(showHud) {
+            if (showHud) {
+                withFrameNanos { }
+                runCatching { hudFocusRequester.requestFocus() }
+            }
         }
     }
 
