@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +59,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -218,6 +220,7 @@ fun ResCheckContent(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
+    val scaffoldFocusRequester = remember { FocusRequester() }
     var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
     var activeModalSheet by rememberSaveable { mutableStateOf<ResCheckModalSheet?>(null) }
 
@@ -264,8 +267,14 @@ fun ResCheckContent(
             onOpenNewWindow = onOpenNewWindow,
             onToggleFullscreen = onToggleFullscreen,
             onRefresh = onRefresh,
-            onOpenDisplayTools = { activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS },
-            onOpenVisualTool = { tool -> activeVisualTool = tool },
+            onOpenDisplayTools = {
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS
+            },
+            onOpenVisualTool = { tool ->
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeVisualTool = tool
+            },
             onOpenExportSheet = { activeModalSheet = ResCheckModalSheet.EXPORT },
             onOpenThemeSheet = { activeModalSheet = ResCheckModalSheet.THEME },
             onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
@@ -296,7 +305,10 @@ fun ResCheckContent(
             onPrint = onPrint,
             onNewWindow = onOpenNewWindow,
             onRefresh = onRefresh,
-            onOpenDisplayTools = { activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS },
+            onOpenDisplayTools = {
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS
+            },
             onEscape = {
                 handleEscapeShortcut(
                     uiState = uiState,
@@ -356,6 +368,11 @@ fun ResCheckContent(
         return
     }
 
+    RestoreScaffoldFocusOnToolClose(
+        isToolOpen = currentTool != null,
+        scaffoldFocusRequester = scaffoldFocusRequester,
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -378,6 +395,7 @@ fun ResCheckContent(
                 isSearchActive = isSearchActive,
                 searchFocusTrigger = searchFocusTrigger,
                 searchFocusRequester = searchFocusRequester,
+                scaffoldFocusRequester = scaffoldFocusRequester,
                 listCallbacks = listCallbacks,
                 shortcutHandlers = shortcutHandlers,
                 connectActions = connectActions,
@@ -443,6 +461,25 @@ private fun ResCheckModalSheetHost(
     }
 }
 
+@Composable
+private fun RestoreScaffoldFocusOnToolClose(
+    isToolOpen: Boolean,
+    scaffoldFocusRequester: FocusRequester,
+) {
+    val isInspection = LocalInspectionMode.current
+    var wasToolOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isToolOpen, isInspection) {
+        if (!isInspection && wasToolOpen && !isToolOpen) {
+            withFrameNanos { }
+            val restored = runCatching { scaffoldFocusRequester.restoreFocusedChild() }.getOrDefault(false)
+            if (!restored) {
+                runCatching { scaffoldFocusRequester.requestFocus() }
+            }
+        }
+        wasToolOpen = isToolOpen
+    }
+}
+
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -461,6 +498,7 @@ private fun AdaptiveNavigationScaffoldHost(
     isSearchActive: Boolean,
     searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
+    scaffoldFocusRequester: FocusRequester,
     listCallbacks: SpecListCallbacks,
     shortcutHandlers: KeyboardShortcutHandlers,
     connectActions: OverviewConnectActions,
@@ -469,7 +507,13 @@ private fun AdaptiveNavigationScaffoldHost(
     onCategorySelected: (SpecCategoryType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize().resCheckShortcuts(shortcutHandlers)) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .resCheckShortcuts(shortcutHandlers)
+            .focusRequester(scaffoldFocusRequester)
+            .focusable(),
+    ) {
         if (maxWidth <= 0.dp || maxHeight <= 0.dp) return@BoxWithConstraints
         if (!hasNonZeroBounds) {
             SideEffect { onNonZeroBoundsObserved() }
