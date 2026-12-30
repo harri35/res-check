@@ -664,6 +664,8 @@
     <string name="tool_grid_unit_dp">Grade DP</string>
     <string name="tool_grid_unit_px">Grade PX</string>
     <string name="tool_grid_tap_hint">Toque na tela para ocultar ou exibir o painel</string>
+    <string name="tool_grid_tv_hint">Direcional para navegar · OK para selecionar · Voltar para sair</string>
+    <string name="tool_grid_hide_overlay">Ocultar painel</string>
     <string name="tool_grid_window_label">Janela</string>
     <string name="tool_grid_density_label">Densidade</string>
     <string name="tool_grid_status_bar_label">Barra de status</string>
@@ -691,7 +693,7 @@
     <string name="tool_uniformity_gradient">Gradiente de cores</string>
     <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
     <string name="tool_uniformity_hint">Toque para próximo · Segure para sair ou ver informações</string>
-    <string name="tool_uniformity_tv_hint">Esquerda / Direita para cores · Voltar para sair</string>
+    <string name="tool_uniformity_tv_hint">Esq. / Dir.: cores · Cima / Baixo: info · Voltar: sair</string>
     <string name="tool_uniformity_wear_hint">Toque para próximo · Deslize para a direita para sair</string>
 
     <string name="tool_vrr_mode_continuous">Movimento</string>
@@ -704,7 +706,9 @@
     <string name="tool_vrr_supported_modes_label">Modos suportados</string>
     <string name="tool_vrr_hint_continuous">O movimento contínuo mantém a tela na taxa de atualização máxima.</string>
     <string name="tool_vrr_hint_touch">Arraste o controle para subir a taxa de atualização e solte para ver o LTPO cair em repouso.</string>
-    <string name="tool_vrr_hint_idle">Tela estática — observe a taxa mínima em repouso escolhida pela tela.</string>
+    <string name="tool_vrr_tv_start">Iniciar movimento</string>
+    <string name="tool_vrr_tv_stop">Parar movimento</string>
+    <string name="tool_vrr_hint_tv">Pressione OK para iniciar ou parar o movimento · Voltar para sair</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
     <string name="tool_vrr_fmt_fps">%1$.1f fps</string>

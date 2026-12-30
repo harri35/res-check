@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Nenhum dado disponível</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Enviar especificações ao celular pareado</string>
-    <string name="wear_cd_highlights">Destaques e curiosidade do relógio</string>
 </resources>

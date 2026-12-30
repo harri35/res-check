@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,19 +84,26 @@ fun UniformityTestScreen(
         patternOrdinal = pattern.previous().ordinal
         showOverlay = false
     }
+    val toggleOverlay: () -> Unit = { showOverlay = !showOverlay }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
+    val inputModifier = if (isTvMode) {
+        Modifier
             .focusRequester(focusRequester)
-            .onKeyEvent { event -> handleUniformityKey(event, advance, retreat) }
+            .focusable()
+            .onKeyEvent { event -> handleUniformityKey(event, advance, retreat, toggleOverlay) }
+    } else {
+        Modifier
+            .focusRequester(focusRequester)
+            .onKeyEvent { event -> handleUniformityKey(event, advance, retreat, toggleOverlay) }
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = advance,
-                onLongClick = { showOverlay = !showOverlay },
-            ),
-    ) {
+                onLongClick = toggleOverlay,
+            )
+    }
+
+    Box(modifier = modifier.fillMaxSize().then(inputModifier)) {
         UniformityPatternSurface(pattern = pattern)
         AnimatedVisibility(
             visible = showOverlay,
@@ -115,8 +123,9 @@ private fun handleUniformityKey(
     event: androidx.compose.ui.input.key.KeyEvent,
     onAdvance: () -> Unit,
     onRetreat: () -> Unit,
+    onToggleOverlay: () -> Unit,
 ): Boolean {
-    if (event.type != KeyEventType.KeyDown) return false
+    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) return false
     return when (event.key) {
         Key.DirectionRight, Key.DirectionCenter, Key.Enter, Key.Spacebar -> {
             onAdvance()
@@ -124,6 +133,10 @@ private fun handleUniformityKey(
         }
         Key.DirectionLeft -> {
             onRetreat()
+            true
+        }
+        Key.DirectionUp, Key.DirectionDown, Key.Menu, Key.Info -> {
+            onToggleOverlay()
             true
         }
         else -> {
@@ -179,8 +192,9 @@ private fun UniformityHudPill(
         contentColor = Color.White,
         shape = RoundedCornerShape(16.dp),
     ) {
+        val endPadding = if (isTvMode) 16.dp else 6.dp
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = endPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -200,15 +214,17 @@ private fun UniformityHudPill(
                     color = Color(0xFFCFD8DC),
                 )
             }
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-            ) {
-                Icon(
-                    imageVector = ResCheckIcons.Close,
-                    contentDescription = stringResource(R.string.cd_close_tool),
-                    tint = Color.White,
-                )
+            if (!isTvMode) {
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = ResCheckIcons.Close,
+                        contentDescription = stringResource(R.string.cd_close_tool),
+                        tint = Color.White,
+                    )
+                }
             }
         }
     }

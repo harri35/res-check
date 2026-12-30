@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Walang available na specs</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Ipadala ang specs sa naka-pair na phone</string>
-    <string name="wear_cd_highlights">Mga highlight at impormasyon ng relo</string>
 </resources>

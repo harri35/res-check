@@ -17,5 +17,4 @@
     <string name="wear_no_specs">कोई विवरण उपलब्ध नहीं</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">जुड़े फ़ोन पर विवरण भेजें</string>
-    <string name="wear_cd_highlights">वॉच हाइलाइट्स और जानकारी</string>
 </resources>

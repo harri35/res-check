@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -164,24 +166,16 @@ fun WearHomeScreen(
             item(key = "home_header") {
                 WearListTitleHeader(title = stringResource(CoreR.string.app_name), spec = transformationSpec)
             }
+            val hasHighlights = uiState.highlights.funFact != null || uiState.highlights.highlights.isNotEmpty()
             item(key = "hero_card") {
                 WearHeroSummaryCard(
                     uiState = uiState,
                     isLargeScreen = isLargeScreen,
+                    hasHighlights = hasHighlights,
                     onClick = onOpenHighlights,
                     transformation = SurfaceTransformation(transformationSpec),
                     modifier = cardListModifier(transformationSpec),
                 )
-            }
-            if (uiState.highlights.funFact != null || uiState.highlights.highlights.isNotEmpty()) {
-                item(key = "highlights_button") {
-                    WearHighlightsButton(
-                        uiState = uiState,
-                        isLargeScreen = isLargeScreen,
-                        transformationSpec = transformationSpec,
-                        onClick = onOpenHighlights,
-                    )
-                }
             }
             items(items = WEAR_CATEGORIES, key = { it.name }) { category ->
                 WearCategoryButton(
@@ -273,45 +267,6 @@ private fun WearSendEdgeButton(
 }
 
 @Composable
-private fun TransformingLazyColumnItemScope.WearHighlightsButton(
-    uiState: WearUiState,
-    isLargeScreen: Boolean,
-    transformationSpec: TransformationSpec,
-    onClick: () -> Unit,
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        label = {
-            Text(
-                text = stringResource(R.string.wear_highlights_title),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        secondaryLabel = if (isLargeScreen) {
-            {
-                Text(
-                    text = uiState.highlights.highlights.firstOrNull()?.title ?: uiState.highlights.modelName,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        } else {
-            null
-        },
-        icon = {
-            Icon(
-                imageVector = ResCheckIcons.AutoAwesome,
-                contentDescription = stringResource(R.string.wear_cd_highlights),
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-        },
-        transformation = SurfaceTransformation(transformationSpec),
-        modifier = buttonListModifier(transformationSpec),
-    )
-}
-
-@Composable
 private fun TransformingLazyColumnItemScope.WearCategoryButton(
     category: SpecCategoryType,
     count: Int,
@@ -347,10 +302,12 @@ private fun TransformingLazyColumnItemScope.WearCategoryButton(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun WearHeroSummaryCard(
     uiState: WearUiState,
     isLargeScreen: Boolean,
+    hasHighlights: Boolean,
     onClick: () -> Unit,
     transformation: SurfaceTransformation,
     modifier: Modifier = Modifier,
@@ -365,6 +322,7 @@ private fun WearHeroSummaryCard(
 
     TitleCard(
         onClick = onClick,
+        enabled = hasHighlights,
         title = {
             Text(
                 text = uiState.highlights.modelName.ifBlank { Build.MODEL },
@@ -386,6 +344,41 @@ private fun WearHeroSummaryCard(
             WearHeroMetricLine(text = logicalDp, isPrimary = true)
             WearHeroMetricLine(text = listOfNotNull(densityShort, apiShort).joinToString(" · "), isLabel = true)
         }
+        if (hasHighlights) {
+            WearHeroHighlightsFooter()
+        }
+    }
+}
+
+@Composable
+private fun WearHeroHighlightsFooter() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = ResCheckIcons.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = stringResource(R.string.wear_highlights_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = ResCheckIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

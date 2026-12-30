@@ -657,6 +657,8 @@
     <string name="tool_grid_unit_dp">Kisi DP</string>
     <string name="tool_grid_unit_px">Kisi PX</string>
     <string name="tool_grid_tap_hint">Ketuk layar untuk menyembunyikan atau menampilkan overlay</string>
+    <string name="tool_grid_tv_hint">D-pad untuk navigasi · OK untuk memilih · Kembali untuk keluar</string>
+    <string name="tool_grid_hide_overlay">Sembunyikan overlay</string>
     <string name="tool_grid_window_label">Jendela</string>
     <string name="tool_grid_density_label">Kepadatan</string>
     <string name="tool_grid_status_bar_label">Bilah status</string>
@@ -684,7 +686,7 @@
     <string name="tool_uniformity_gradient">Gradien warna</string>
     <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
     <string name="tool_uniformity_hint">Ketuk untuk lanjut · Tekan lama untuk keluar atau lihat info</string>
-    <string name="tool_uniformity_tv_hint">Kiri / Kanan untuk warna · Kembali untuk keluar</string>
+    <string name="tool_uniformity_tv_hint">Kiri / Kanan: warna · Atas / Bawah: info · Kembali: keluar</string>
     <string name="tool_uniformity_wear_hint">Ketuk untuk lanjut · Geser ke kanan untuk keluar</string>
 
     <string name="tool_vrr_mode_continuous">Gerak</string>
@@ -697,7 +699,9 @@
     <string name="tool_vrr_supported_modes_label">Mode yang didukung</string>
     <string name="tool_vrr_hint_continuous">Gerakan terus-menerus menahan layar pada refresh rate maksimumnya.</string>
     <string name="tool_vrr_hint_touch">Seret penggeser untuk menaikkan refresh rate, lalu lepas untuk melihat LTPO turun ke mode diam.</string>
-    <string name="tool_vrr_hint_idle">Layar statis — amati refresh rate diam terendah yang dipilih layar.</string>
+    <string name="tool_vrr_tv_start">Mulai gerakan</string>
+    <string name="tool_vrr_tv_stop">Hentikan gerakan</string>
+    <string name="tool_vrr_hint_tv">Tekan OK untuk memulai atau menghentikan gerakan · Kembali untuk keluar</string>
     <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
     <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
     <string name="tool_vrr_fmt_fps">%1$.1f fps</string>

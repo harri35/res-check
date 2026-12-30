@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Aucune donnée disponible</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Envoyer les specs au téléphone associé</string>
-    <string name="wear_cd_highlights">Points forts et info sur la montre</string>
 </resources>

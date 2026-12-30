@@ -1,13 +1,16 @@
 package com.harrikirik.rescheck.ui.tools
 
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -33,6 +36,8 @@ fun VisualToolHost(
     modifier: Modifier = Modifier,
     isTvMode: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val effectiveTvMode = remember(context, isTvMode) { isTvMode || context.isTelevisionDevice() }
     val useImmersiveBars = tool == VisualToolType.UNIFORMITY_TEST || tool == VisualToolType.GRID_CUTOUT_INSPECTOR
 
     BackHandler(onBack = onClose)
@@ -57,15 +62,15 @@ fun VisualToolHost(
         when (tool) {
             VisualToolType.GRID_CUTOUT_INSPECTOR -> GridCutoutInspectorScreen(
                 onClose = onClose,
-                isTvMode = isTvMode,
+                isTvMode = effectiveTvMode,
             )
             VisualToolType.UNIFORMITY_TEST -> UniformityTestScreen(
                 onClose = onClose,
-                isTvMode = isTvMode,
+                isTvMode = effectiveTvMode,
             )
             VisualToolType.REFRESH_RATE_TESTER -> RefreshRateTesterScreen(
                 onClose = onClose,
-                isTvMode = isTvMode,
+                isTvMode = effectiveTvMode,
             )
         }
     }
@@ -100,6 +105,11 @@ private fun VisualToolSystemBarsEffect(
             }
         }
     }
+}
+
+private fun Context.isTelevisionDevice(): Boolean {
+    val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+    return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 }
 
 private tailrec fun Context.findHostActivity(): Activity? = when (this) {
