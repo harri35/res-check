@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.harrikirik.rescheck.BuildConfig
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.DeviceOverviewHighlights
@@ -87,6 +88,7 @@ fun DeviceOverviewPane(
     onBack: () -> Unit = {},
     onOpenVisualTool: (VisualToolType) -> Unit = {},
     connectActions: OverviewConnectActions = OverviewConnectActions(),
+    appVersionName: String = BuildConfig.VERSION_NAME,
     supportSlot: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(24.dp),
 ) {
@@ -114,6 +116,7 @@ fun DeviceOverviewPane(
                 onOpenNewWindow = onOpenNewWindow,
                 onOpenVisualTool = onOpenVisualTool,
                 connectActions = connectActions,
+                appVersionName = appVersionName,
                 supportSlot = supportSlot,
                 contentPadding = phonePadding,
                 modifier = bodyModifier,
@@ -131,6 +134,7 @@ fun DeviceOverviewPane(
             onOpenNewWindow = onOpenNewWindow,
             onOpenVisualTool = onOpenVisualTool,
             connectActions = connectActions,
+            appVersionName = appVersionName,
             supportSlot = supportSlot,
             contentPadding = contentPadding,
             modifier = modifier
@@ -193,6 +197,7 @@ private fun DeviceOverviewBody(
     onOpenNewWindow: () -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
     connectActions: OverviewConnectActions,
+    appVersionName: String,
     supportSlot: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -204,11 +209,7 @@ private fun DeviceOverviewBody(
     val (shareDeviceName, emailOsSummary) = remember(context, entries, highlights.modelName) {
         resolveShareDeviceInfo(context, entries, highlights.modelName)
     }
-    val densityLabel = if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
-        "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
-    } else {
-        ""
-    }
+    val densityLabel = formatDensityOverviewLabel(densityEntry)
 
     Box(modifier = modifier) {
         Column(
@@ -241,7 +242,10 @@ private fun DeviceOverviewBody(
                     onOpenNewWindow = onOpenNewWindow,
                 )
 
-                AboutResCheckCard(onOpenUrl = connectActions.onOpenUrl)
+                AboutResCheckCard(
+                    appVersionName = appVersionName,
+                    onOpenUrl = connectActions.onOpenUrl,
+                )
 
                 DeveloperConnectCard(
                     highlights = highlights,
@@ -261,6 +265,13 @@ private fun DeviceOverviewBody(
         )
     }
 }
+
+private fun formatDensityOverviewLabel(densityEntry: SpecEntry?): String =
+    if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
+        "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
+    } else {
+        ""
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -557,7 +568,10 @@ private fun QuickActionsCard(
 }
 
 @Composable
-private fun AboutResCheckCard(onOpenUrl: (String) -> Unit) {
+private fun AboutResCheckCard(
+    appVersionName: String,
+    onOpenUrl: (String) -> Unit,
+) {
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -566,10 +580,28 @@ private fun AboutResCheckCard(onOpenUrl: (String) -> Unit) {
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.overview_about_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.overview_about_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.overview_about_version, appVersionName),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
             Text(
                 text = stringResource(R.string.overview_about_subtitle),
                 style = MaterialTheme.typography.bodyMedium,

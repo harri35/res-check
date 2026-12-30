@@ -15,6 +15,7 @@ import android.view.Display
 import android.view.View
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.model.ResolutionExplainerDetail
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
@@ -122,8 +123,13 @@ object InfoUtil {
         collectSafely("getGeneralDeviceInfo") {
             entries.addAll(getGeneralDeviceInfo(context, cachedProbes.webView.takeUnless { isWatch }))
         }
-        collectSafely("getDisplayEntries") { entries.addAll(getAllDisplayInfo(context)) }
-        collectSafely("getScreenInfo") { entries.addAll(getScreenInfo(context, snapshot)) }
+        val defaultDisplayExplainer = DisplayResolutionAnalyzer.resolveForDefaultDisplay(context, snapshot)
+        collectSafely("getDisplayEntries") {
+            entries.addAll(getAllDisplayInfo(context, defaultDisplayExplainer))
+        }
+        collectSafely("getScreenInfo") {
+            entries.addAll(getScreenInfo(context, snapshot, defaultDisplayExplainer))
+        }
         collectSafely("getHardwareInfo") {
             entries.addAll(getMemoryInfo(context))
             entries.addAll(getProcessorInfo(context))
@@ -444,17 +450,25 @@ object InfoUtil {
         )
     }
 
-    private fun getAllDisplayInfo(context: Context): List<SpecEntry> {
+    private fun getAllDisplayInfo(
+        context: Context,
+        defaultDisplayExplainer: ResolutionExplainerDetail?,
+    ): List<SpecEntry> {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         val displays = dm?.displays ?: emptyArray()
         val entries = ArrayList<SpecEntry>()
         for (display in displays) {
-            entries.addAll(getSingleDisplayInfo(context, display))
+            val explainer = if (display.displayId == Display.DEFAULT_DISPLAY) defaultDisplayExplainer else null
+            entries.addAll(getSingleDisplayInfo(context, display, explainer))
         }
         return entries
     }
 
-    private fun getSingleDisplayInfo(context: Context, display: Display): List<SpecEntry> {
+    private fun getSingleDisplayInfo(
+        context: Context,
+        display: Display,
+        resolutionExplainer: ResolutionExplainerDetail?,
+    ): List<SpecEntry> {
         val displayId = display.displayId
         val prefix = "display_${displayId}_"
         val section = if (displayId == Display.DEFAULT_DISPLAY) {
@@ -478,7 +492,9 @@ object InfoUtil {
                 value = context.getString(R.string.text_x_pixels, "${info.widthPx}x${info.heightPx}"),
                 description = context.getString(R.string.desc_display_resolution_px),
                 apiRef = "Display.Mode.getPhysicalWidth() / getPhysicalHeight()",
-                related = listOf("screen_logical_size_dp", "screen_density", "${prefix}physical_size"),
+                visualKind = if (resolutionExplainer != null) SpecVisualKind.RESOLUTION_EXPLAINER else SpecVisualKind.NONE,
+                resolutionExplainer = resolutionExplainer,
+                related = listOf("screen_logical_size_dp", "screen_window_size_dp", "screen_density", "${prefix}physical_size"),
             ),
         )
         entries.add(
@@ -653,13 +669,17 @@ object InfoUtil {
         }
     }
 
-    private fun getScreenInfo(context: Context, snapshot: LiveEnvironmentSnapshot): List<SpecEntry> {
+    private fun getScreenInfo(
+        context: Context,
+        snapshot: LiveEnvironmentSnapshot,
+        resolutionExplainer: ResolutionExplainerDetail?,
+    ): List<SpecEntry> {
         val conf = context.resources.configuration
         val metrics = context.resources.displayMetrics
         val section = context.getString(R.string.text_device_screen)
         val entries = ArrayList<SpecEntry>()
 
-        addWindowAdaptiveEntries(context, snapshot, conf, section, entries)
+        addWindowAdaptiveEntries(context, snapshot, conf, section, resolutionExplainer, entries)
         entries.add(
             screenEntry(
                 id = "screen_logical_size_dp",
@@ -668,7 +688,9 @@ object InfoUtil {
                 value = context.getString(R.string.text_x_dpi, "${conf.screenWidthDp}x${conf.screenHeightDp}"),
                 description = context.getString(R.string.desc_logical_size_dp),
                 apiRef = "Configuration.screenWidthDp / screenHeightDp",
-                related = listOf("screen_window_size_dp", "screen_smallest_width_dp", "screen_density"),
+                visualKind = if (resolutionExplainer != null) SpecVisualKind.RESOLUTION_EXPLAINER else SpecVisualKind.NONE,
+                resolutionExplainer = resolutionExplainer,
+                related = listOf("display_0_resolution_px", "screen_window_size_dp", "screen_smallest_width_dp", "screen_density"),
             ),
         )
         entries.add(
@@ -687,11 +709,13 @@ object InfoUtil {
         return entries
     }
 
+    @Suppress("LongParameterList")
     private fun addWindowAdaptiveEntries(
         context: Context,
         snapshot: LiveEnvironmentSnapshot,
         conf: Configuration,
         section: String,
+        resolutionExplainer: ResolutionExplainerDetail?,
         entries: MutableList<SpecEntry>,
     ) {
         val windowWidthDp = if (snapshot.windowWidthDp > 0) snapshot.windowWidthDp else conf.screenWidthDp
@@ -710,7 +734,8 @@ object InfoUtil {
                 apiRef = "WindowMetricsCalculator.computeCurrentWindowMetrics()",
                 developerTip = windowTip,
                 visualKind = SpecVisualKind.WINDOW_SIZE_CLASS,
-                related = listOf("screen_window_size_class", "screen_logical_size_dp", "screen_foldable_posture"),
+                resolutionExplainer = resolutionExplainer,
+                related = listOf("display_0_resolution_px", "screen_window_size_class", "screen_logical_size_dp", "screen_foldable_posture"),
             ),
         )
         entries.add(
@@ -1202,6 +1227,7 @@ object InfoUtil {
         apiRef: String? = null,
         visualKind: SpecVisualKind = SpecVisualKind.NONE,
         chipValues: List<String> = emptyList(),
+        resolutionExplainer: ResolutionExplainerDetail? = null,
         related: List<String> = emptyList(),
     ) = SpecEntry(
         id = id,
@@ -1213,6 +1239,7 @@ object InfoUtil {
         apiReference = apiRef,
         visualKind = visualKind,
         chipValues = chipValues,
+        resolutionExplainer = resolutionExplainer,
         relatedIds = related,
     )
 
@@ -1229,6 +1256,7 @@ object InfoUtil {
         densityDpi: Int? = null,
         densityBucket: String? = null,
         fontScale: Float? = null,
+        resolutionExplainer: ResolutionExplainerDetail? = null,
         related: List<String> = emptyList(),
     ) = SpecEntry(
         id = id,
@@ -1243,6 +1271,7 @@ object InfoUtil {
         densityDpi = densityDpi,
         densityBucket = densityBucket,
         fontScale = fontScale,
+        resolutionExplainer = resolutionExplainer,
         relatedIds = related,
     )
 

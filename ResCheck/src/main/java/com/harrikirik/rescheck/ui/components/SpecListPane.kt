@@ -129,6 +129,7 @@ data class SpecListCallbacks(
     val onOpenVisualTool: (VisualToolType) -> Unit = {},
     val onOpenExportSheet: () -> Unit = {},
     val onOpenThemeSheet: () -> Unit = {},
+    val onOpenDisplaySettings: (() -> Unit)? = null,
     val onRequestFullSpace: (() -> Unit)? = null,
 )
 

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.OutcomeReceiver
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
@@ -107,26 +108,8 @@ class MainActivity : ComponentActivity() {
                 pushEnvironmentSnapshot(lastFoldablePosture)
             }
 
-            val hostActions = remember {
-                AppHostActions(
-                    onExportReport = ::launchExportReport,
-                    onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this@MainActivity, entries) },
-                    onOpenNewWindow = ::openNewWindow,
-                    onToggleFullscreen = ::toggleFullscreenMode,
-                    onEmailDeveloper = ::openDeveloperEmail,
-                    onShareToSocial = ::shareToSocial,
-                    onOpenUrl = ::openExternalUrl,
-                )
-            }
-
-            val watchReportActions = remember {
-                WatchReportActions(
-                    onShare = ::shareWatchReport,
-                    onCopy = ::copyWatchReport,
-                    onExport = ::launchWatchReportExport,
-                    onDismiss = viewModel::dismissWatchReport,
-                )
-            }
+            val hostActions = remember { buildHostActions() }
+            val watchReportActions = remember { buildWatchReportActions() }
 
             ResCheckTheme(themeMode = uiState.themeMode) {
                 ResCheckApp(
@@ -147,6 +130,24 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, TvActivity::class.java))
         }
     }
+
+    private fun buildHostActions(): AppHostActions = AppHostActions(
+        onExportReport = ::launchExportReport,
+        onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this, entries) },
+        onOpenNewWindow = ::openNewWindow,
+        onToggleFullscreen = ::toggleFullscreenMode,
+        onEmailDeveloper = ::openDeveloperEmail,
+        onShareToSocial = ::shareToSocial,
+        onOpenUrl = ::openExternalUrl,
+        onOpenDisplaySettings = ::openDisplaySettings,
+    )
+
+    private fun buildWatchReportActions(): WatchReportActions = WatchReportActions(
+        onShare = ::shareWatchReport,
+        onCopy = ::copyWatchReport,
+        onExport = ::launchWatchReportExport,
+        onDismiss = viewModel::dismissWatchReport,
+    )
 
     private fun configureEdgeToEdgeBars(darkTheme: Boolean) {
         val statusStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
@@ -490,6 +491,17 @@ class MainActivity : ComponentActivity() {
             startActivity(intent)
         }.onFailure { error ->
             Timber.w(error, "Unable to open external URL: %s", url)
+        }
+    }
+
+    private fun openDisplaySettings() {
+        val displayIntent = Intent(Settings.ACTION_DISPLAY_SETTINGS)
+        val openedDisplay = runCatching { startActivity(displayIntent) }.isSuccess
+        if (openedDisplay) return
+
+        val openedFallback = runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }.isSuccess
+        if (!openedFallback) {
+            Toast.makeText(this, R.string.display_settings_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 

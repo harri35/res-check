@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +48,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -69,6 +73,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.rememberDrawerState
+import com.harrikirik.rescheck.BuildConfig
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
@@ -77,6 +82,7 @@ import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.ThemeMode
 import com.harrikirik.rescheck.model.VisualToolType
+import com.harrikirik.rescheck.ui.components.ResolutionExplainerSection
 import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
 import com.harrikirik.rescheck.ui.components.iconForVisualTool
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
@@ -107,6 +113,8 @@ import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiary
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiaryContainer
 import com.harrikirik.rescheck.ui.tools.VisualToolHost
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import com.harrikirik.rescheck.util.DpPxConverter
+import com.harrikirik.rescheck.util.ResourceQualifierChip
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -245,6 +253,7 @@ private fun TvSpecMainLayout(
             drawerContent = {
                 TvCategoryDrawerContent(
                     selectedCategory = uiState.selectedCategory,
+                    isDrawerOpen = drawerState.currentValue == DrawerValue.Open,
                     onCategorySelected = onCategorySelected,
                     onOpenVisualTool = onOpenVisualTool,
                 )
@@ -297,6 +306,7 @@ private fun TvFocusRestorationEffects(
 @Composable
 private fun NavigationDrawerScope.TvCategoryDrawerContent(
     selectedCategory: SpecCategoryType,
+    isDrawerOpen: Boolean,
     onCategorySelected: (SpecCategoryType) -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
 ) {
@@ -336,6 +346,14 @@ private fun NavigationDrawerScope.TvCategoryDrawerContent(
             ) {
                 Text(label)
             }
+        }
+        if (isDrawerOpen) {
+            Text(
+                text = stringResource(R.string.app_version_full, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelSmall,
+                color = mdThemeDarkOnSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
         }
     }
 }
@@ -639,6 +657,13 @@ private fun TvLiveDetailContent(
             SpecVisualizerSection(entry = entry, snapshot = snapshot)
         }
 
+        val secondaryExplainer = entry.resolutionExplainer
+        if (secondaryExplainer != null && entry.visualKind != SpecVisualKind.RESOLUTION_EXPLAINER) {
+            ResolutionExplainerSection(detail = secondaryExplainer)
+        }
+
+        TvReadOnlyDevHelpers(entry = entry, snapshot = snapshot)
+
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = stringResource(R.string.detail_what_it_means),
@@ -743,6 +768,91 @@ private fun TvDetailTipBox(tip: String) {
             text = tip,
             style = MaterialTheme.typography.bodyMedium,
             color = mdThemeDarkOnTertiaryContainer,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TvReadOnlyDevHelpers(
+    entry: SpecEntry,
+    snapshot: LiveEnvironmentSnapshot,
+) {
+    if (DpPxConverter.supportsDpPxConverter(entry.id)) {
+        val density = LocalDensity.current.density
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.converter_tv_quick_ref_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DpPxConverter.TV_REFERENCE_DP.forEach { dp ->
+                    val px = DpPxConverter.formatNumber(DpPxConverter.dpToPx(dp.toDouble(), density))
+                    TvReadOnlyBadge(
+                        text = stringResource(R.string.converter_result_dp_to_px, dp.toString(), px),
+                    )
+                }
+            }
+        }
+    }
+
+    if (DpPxConverter.supportsResourceQualifiers(entry.id)) {
+        val configuration = LocalConfiguration.current
+        val qualifiers = remember(
+            configuration.smallestScreenWidthDp,
+            snapshot.windowWidthDp,
+            snapshot.windowHeightDp,
+            configuration.densityDpi,
+        ) {
+            DpPxConverter.buildResourceQualifiers(
+                smallestWidthDp = configuration.smallestScreenWidthDp,
+                windowWidthDp = snapshot.windowWidthDp,
+                windowHeightDp = snapshot.windowHeightDp,
+                densityDpi = configuration.densityDpi,
+                isTelevision = true,
+            )
+        }
+        TvResourceQualifiersBlock(qualifiers = qualifiers)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TvResourceQualifiersBlock(qualifiers: List<ResourceQualifierChip>) {
+    if (qualifiers.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.qualifiers_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            qualifiers.forEach { chip ->
+                TvReadOnlyBadge(text = chip.value, isMonospace = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvReadOnlyBadge(
+    text: String,
+    isMonospace: Boolean = false,
+) {
+    Box(
+        modifier = Modifier
+            .background(mdThemeDarkSurfaceContainerHigh, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = text,
+            style = if (isMonospace) ApiCodeTextStyle else MaterialTheme.typography.labelLarge,
+            color = mdThemeDarkOnSurface,
         )
     }
 }

@@ -715,4 +715,36 @@
     <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
     <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
     <string name="tool_vrr_idle_dash">—</string>
+
+    <string name="overview_about_version">v%1$s</string>
+    <string name="app_version_full">ResCheck v%1$s</string>
+    <string name="action_open_display_settings">डिस्प्ले सेटिंग्स खोलें</string>
+    <string name="display_settings_unavailable">इस डिवाइस पर डिस्प्ले सेटिंग्स उपलब्ध नहीं हैं</string>
+    <string name="res_explainer_title">भौतिक बनाम उपयोगी रिज़ॉल्यूशन</string>
+    <string name="res_explainer_physical_label">भौतिक पैनल / आउटपुट</string>
+    <string name="res_explainer_window_label">ऐप विंडो</string>
+    <string name="res_explainer_tv_ui_label">TV UI फ़्रेमबफ़र</string>
+    <string name="res_explainer_usable_label">उपयोगी ऐप क्षेत्र</string>
+    <string name="res_explainer_tv_scaling">Android TV सहज नेविगेशन के लिए ऐप UI को %1$d × %2$d px पर रेंडर करता है जबकि वीडियो प्लेबैक %3$d × %4$d px पर आउटपुट होता है।</string>
+    <string name="res_explainer_system_bars">आपके पैनल में %1$d × %2$d भौतिक पिक्सेल हैं। सिस्टम बार और डिस्प्ले कटआउट के कारण ऐप्स को कम उपयोगी क्षेत्र मिलता है।</string>
+    <string name="res_explainer_multi_window">मल्टी-विंडो मोड या डिस्प्ले स्केलिंग के कारण वर्तमान ऐप विंडो (%1$d × %2$d px) भौतिक डिस्प्ले (%3$d × %4$d px) से छोटी है।</string>
+    <string name="res_explainer_exact">उपयोगी ऐप क्षेत्र आपके डिस्प्ले के %1$d × %2$d भौतिक रिज़ॉल्यूशन से मेल खाता है।</string>
+    <string name="res_explainer_settings_note">स्क्रीन रिज़ॉल्यूशन और स्केलिंग Android सिस्टम सेटिंग्स द्वारा प्रबंधित होते हैं।</string>
+    <string name="res_explainer_fmt_px">%1$d × %2$d px</string>
+    <string name="res_explainer_fmt_px_dp">%1$d × %2$d px (%3$d × %4$d dp)</string>
+
+    <string name="converter_title">लाइव DP ↔ PX कन्वर्टर</string>
+    <string name="converter_mode_dp_to_px">DP → PX</string>
+    <string name="converter_mode_px_to_dp">PX → DP</string>
+    <string name="converter_mode_sp_to_px">SP → PX</string>
+    <string name="converter_input_dp">dp में मान</string>
+    <string name="converter_input_px">px में मान</string>
+    <string name="converter_input_sp">sp में मान</string>
+    <string name="converter_result_dp_to_px">%1$s dp = %2$s px</string>
+    <string name="converter_result_px_to_dp">%1$s px = %2$s dp</string>
+    <string name="converter_result_sp_to_px">%1$s sp = %2$s px</string>
+    <string name="converter_scale_note">डेंसिटी %1$s× · फ़ॉन्ट स्केल %2$s×</string>
+    <string name="converter_tv_quick_ref_title">DP → PX संदर्भ</string>
+    <string name="qualifiers_title">Android संसाधन क्वालिफ़ायर</string>
+    <string name="qualifiers_tap_to_copy">कॉपी करने के लिए किसी भी क्वालिफ़ायर पर टैप करें</string>
 </resources>
