@@ -8,11 +8,14 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.View
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +74,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.VrrMotionMode
@@ -368,6 +372,23 @@ private fun RefreshRateTesterBody(
     onDragEnd: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val hasActiveSamples = (trackState.motionMode == VrrMotionMode.CONTINUOUS || trackState.isTouchSampling) &&
+        frameSnapshot.sampleCount > 0
+
+    if (trackState.isTvMode) {
+        RefreshRateTvBody(
+            reportedHz = reportedHz,
+            supportedRates = supportedRates,
+            frameSnapshot = frameSnapshot,
+            hasActiveSamples = hasActiveSamples,
+            trackState = trackState,
+            tvToggleFocusRequester = tvToggleFocusRequester,
+            onModeSelected = onModeSelected,
+            onClose = onClose,
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -380,12 +401,11 @@ private fun RefreshRateTesterBody(
             modifier = Modifier.widthIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            VrrHeaderRow(isTvMode = trackState.isTvMode, onClose = onClose)
+            VrrHeaderRow(isTvMode = false, onClose = onClose)
             VrrMetricsCard(
                 reportedHz = reportedHz,
                 frameSnapshot = frameSnapshot,
-                hasActiveSamples = (trackState.motionMode == VrrMotionMode.CONTINUOUS || trackState.isTouchSampling) &&
-                    frameSnapshot.sampleCount > 0,
+                hasActiveSamples = hasActiveSamples,
             )
             VrrMotionTrackCard(
                 state = trackState,
@@ -398,6 +418,68 @@ private fun RefreshRateTesterBody(
             VrrFrameTimeGraphCard(frameSnapshot = frameSnapshot)
             if (supportedRates.isNotEmpty()) {
                 VrrSupportedModesCard(supportedRates = supportedRates)
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun RefreshRateTvBody(
+    reportedHz: Float,
+    supportedRates: List<Int>,
+    frameSnapshot: FrameRateSnapshot,
+    hasActiveSamples: Boolean,
+    trackState: VrrTrackUiState,
+    tvToggleFocusRequester: FocusRequester,
+    onModeSelected: (VrrMotionMode) -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 36.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 880.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            VrrHeaderRow(isTvMode = true, onClose = onClose)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    VrrMetricsCard(
+                        reportedHz = reportedHz,
+                        frameSnapshot = frameSnapshot,
+                        hasActiveSamples = hasActiveSamples,
+                    )
+                    if (supportedRates.isNotEmpty()) {
+                        VrrSupportedModesCard(supportedRates = supportedRates)
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    VrrMotionTrackCard(
+                        state = trackState,
+                        tvToggleFocusRequester = tvToggleFocusRequester,
+                        onModeSelected = onModeSelected,
+                        onDragStart = {},
+                        onDragMove = {},
+                        onDragEnd = {},
+                    )
+                    VrrFrameTimeGraphCard(frameSnapshot = frameSnapshot, graphHeight = 76.dp)
+                }
             }
         }
     }
@@ -564,8 +646,12 @@ private fun VrrModeControlsRow(
         val isRunning = state.motionMode == VrrMotionMode.CONTINUOUS
         val nextMode = if (isRunning) VrrMotionMode.TOUCH_OR_IDLE else VrrMotionMode.CONTINUOUS
         val toggleLabel = stringResource(if (isRunning) R.string.tool_vrr_tv_stop else R.string.tool_vrr_tv_start)
+        val interactionSource = remember { MutableInteractionSource() }
+        val isFocused by interactionSource.collectIsFocusedAsState()
         FilledTonalButton(
             onClick = { onModeSelected(nextMode) },
+            interactionSource = interactionSource,
+            border = if (isFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(tvToggleFocusRequester),
@@ -611,11 +697,12 @@ private fun VrrMotionTrackBar(
         isInteractiveDrag -> barColor.copy(alpha = 0.88f)
         else -> barColor
     }
+    val barHeight = if (state.isTvMode) 52.dp else 64.dp
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(barHeight)
             .background(trackColor, RoundedCornerShape(12.dp))
             .vrrTrackDragGesture(
                 enabled = isInteractiveDrag,
@@ -663,7 +750,10 @@ private fun VrrMotionTrackBar(
 }
 
 @Composable
-private fun VrrFrameTimeGraphCard(frameSnapshot: FrameRateSnapshot) {
+private fun VrrFrameTimeGraphCard(
+    frameSnapshot: FrameRateSnapshot,
+    graphHeight: Dp = 96.dp,
+) {
     val lineColor = MaterialTheme.colorScheme.primary
     val ref60Color = MaterialTheme.colorScheme.outline
     val ref120Color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f)
@@ -681,7 +771,7 @@ private fun VrrFrameTimeGraphCard(frameSnapshot: FrameRateSnapshot) {
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp),
+                    .height(graphHeight),
             ) {
                 val y60 = size.height * (1f - (FRAME_MS_60HZ / MAX_GRAPH_FRAME_MS))
                 val y120 = size.height * (1f - (FRAME_MS_120HZ / MAX_GRAPH_FRAME_MS))

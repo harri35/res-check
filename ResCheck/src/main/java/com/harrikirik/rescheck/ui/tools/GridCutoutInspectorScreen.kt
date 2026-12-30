@@ -8,12 +8,14 @@ import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,7 +36,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -119,10 +121,16 @@ fun GridCutoutInspectorScreen(
     val insetKey = rememberObservedGridInsets(composeDensity, LocalLayoutDirection.current)
     val canvasFocusRequester = remember { FocusRequester() }
     val hudFocusRequester = remember { FocusRequester() }
-    GridFocusEffect(showHud, isTvMode, hudFocusRequester, canvasFocusRequester)
+
+    LaunchedEffect(showHud, isTvMode) {
+        if (!isTvMode || !showHud) {
+            withFrameNanos { }
+            runCatching { canvasFocusRequester.requestFocus() }
+        }
+    }
 
     val interactionModifier = if (isTvMode) {
-        Modifier.focusRequester(canvasFocusRequester).focusable()
+        Modifier.focusRequester(canvasFocusRequester).focusable(enabled = !showHud)
     } else {
         Modifier
             .focusRequester(canvasFocusRequester)
@@ -165,23 +173,6 @@ fun GridCutoutInspectorScreen(
             onHideOverlay = { showHud = false },
             onClose = onClose,
         )
-    }
-}
-
-@Composable
-private fun GridFocusEffect(
-    showHud: Boolean,
-    isTvMode: Boolean,
-    hudFocusRequester: FocusRequester,
-    canvasFocusRequester: FocusRequester,
-) {
-    LaunchedEffect(showHud, isTvMode) {
-        withFrameNanos { }
-        if (isTvMode && showHud) {
-            runCatching { hudFocusRequester.requestFocus() }
-        } else {
-            runCatching { canvasFocusRequester.requestFocus() }
-        }
     }
 }
 
@@ -421,6 +412,13 @@ private fun GridInspectorHudCard(
     onHideOverlay: () -> Unit,
     onClose: () -> Unit,
 ) {
+    if (isTvMode) {
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            runCatching { hudFocusRequester.requestFocus() }
+        }
+    }
+
     Surface(
         color = Color(0xFF101824).copy(alpha = HUD_ALPHA),
         contentColor = Color.White,
@@ -470,12 +468,18 @@ private fun GridTvActionsRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedButton(onClick = onHideOverlay, modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.tool_grid_hide_overlay), maxLines = 1, color = Color.White)
-        }
-        OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.action_close), maxLines = 1, color = Color.White)
-        }
+        GridHudActionButton(
+            label = stringResource(R.string.tool_grid_hide_overlay),
+            selected = false,
+            onClick = onHideOverlay,
+            modifier = Modifier.weight(1f),
+        )
+        GridHudActionButton(
+            label = stringResource(R.string.action_close),
+            selected = false,
+            onClick = onClose,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -564,7 +568,7 @@ private fun GridUnitToggleRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GridUnitOptionButton(
+        GridHudActionButton(
             label = stringResource(R.string.tool_grid_unit_dp),
             selected = unitMode == GridUnitMode.DP,
             onClick = { onUnitModeChange(GridUnitMode.DP) },
@@ -572,7 +576,7 @@ private fun GridUnitToggleRow(
                 .weight(1f)
                 .then(if (firstButtonFocusRequester != null) Modifier.focusRequester(firstButtonFocusRequester) else Modifier),
         )
-        GridUnitOptionButton(
+        GridHudActionButton(
             label = stringResource(R.string.tool_grid_unit_px),
             selected = unitMode == GridUnitMode.PX,
             onClick = { onUnitModeChange(GridUnitMode.PX) },
@@ -582,20 +586,37 @@ private fun GridUnitToggleRow(
 }
 
 @Composable
-private fun GridUnitOptionButton(
+private fun GridHudActionButton(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (selected) {
-        FilledTonalButton(onClick = onClick, modifier = modifier) {
-            Text(text = label, maxLines = 1)
-        }
-    } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) {
-            Text(text = label, maxLines = 1, color = Color.White)
-        }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val containerColor = when {
+        selected -> MaterialTheme.colorScheme.secondaryContainer
+        isFocused -> Color.White.copy(alpha = 0.16f)
+        else -> Color.Transparent
+    }
+    val contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else Color.White
+    val border = when {
+        isFocused -> BorderStroke(2.dp, Color.White)
+        selected -> BorderStroke(1.dp, MaterialTheme.colorScheme.secondaryContainer)
+        else -> BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
+    }
+
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        interactionSource = interactionSource,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        border = border,
+    ) {
+        Text(text = label, maxLines = 1)
     }
 }
 
