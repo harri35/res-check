@@ -10,6 +10,7 @@ import android.view.Display
 import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -160,9 +163,14 @@ fun RefreshRateTesterScreen(
         )
     }
     val (reportedHz, supportedRates) = rememberLiveDisplayRates(previewData = previewData)
+    val focusRequester = remember { FocusRequester() }
     val onSelectMode: (VrrMotionMode) -> Unit = { selected ->
         savedMode = selected
         controller.selectMode(selected)
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
     }
 
     VrrFrameSamplerEffect(controller = controller, isInspection = LocalInspectionMode.current)
@@ -180,6 +188,8 @@ fun RefreshRateTesterScreen(
         color = MaterialTheme.colorScheme.surface,
         modifier = modifier
             .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
             .onPreviewKeyEvent { event ->
                 handleVrrModeKey(event, controller.motionMode, onSelectMode)
             },
@@ -301,7 +311,7 @@ private fun rememberLiveDisplayRates(previewData: VrrPreviewData?): Pair<Float, 
         mutableStateOf(readSupportedRates(context, view.display, initialDisplayId))
     }
 
-    DisposableEffect(context, view) {
+    DisposableEffect(context, view, initialDisplayId, configuration) {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         var trackedDisplayId = view.display?.displayId ?: Display.DEFAULT_DISPLAY
         fun refreshForCurrentDisplay() {
@@ -389,12 +399,13 @@ private fun VrrHeaderRow(onClose: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = stringResource(R.string.tool_vrr_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
         )
         IconButton(
             onClick = onClose,

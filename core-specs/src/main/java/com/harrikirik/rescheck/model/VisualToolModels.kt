@@ -74,9 +74,14 @@ private val UNIFORMITY_SPEC_IDS = setOf(
     "display_0_name",
 )
 
-fun recommendedVisualToolForSpec(specId: String): VisualToolType? = when (specId) {
-    in VRR_SPEC_IDS -> VisualToolType.REFRESH_RATE_TESTER
-    in GRID_SPEC_IDS -> VisualToolType.GRID_CUTOUT_INSPECTOR
-    in UNIFORMITY_SPEC_IDS -> VisualToolType.UNIFORMITY_TEST
-    else -> null
+private val DISPLAY_ID_PREFIX_REGEX = Regex("^display_\\d+_")
+
+fun recommendedVisualToolForSpec(specId: String): VisualToolType? {
+    val normalizedId = specId.replaceFirst(DISPLAY_ID_PREFIX_REGEX, "display_0_")
+    return when (normalizedId) {
+        in VRR_SPEC_IDS -> VisualToolType.REFRESH_RATE_TESTER
+        in GRID_SPEC_IDS -> VisualToolType.GRID_CUTOUT_INSPECTOR
+        in UNIFORMITY_SPEC_IDS -> VisualToolType.UNIFORMITY_TEST
+        else -> null
+    }
 }

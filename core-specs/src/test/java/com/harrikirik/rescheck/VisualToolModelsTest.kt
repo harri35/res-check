@@ -26,11 +26,17 @@ class VisualToolModelsTest {
     fun recommendedVisualToolForSpec_mapsRelevantSpecsOnly() {
         assertEquals(VisualToolType.REFRESH_RATE_TESTER, recommendedVisualToolForSpec("display_0_refresh_rate"))
         assertEquals(VisualToolType.REFRESH_RATE_TESTER, recommendedVisualToolForSpec("display_0_supported_modes"))
+        assertEquals(VisualToolType.REFRESH_RATE_TESTER, recommendedVisualToolForSpec("display_2_refresh_rate"))
+        assertEquals(VisualToolType.REFRESH_RATE_TESTER, recommendedVisualToolForSpec("display_2_supported_modes"))
         assertEquals(VisualToolType.GRID_CUTOUT_INSPECTOR, recommendedVisualToolForSpec("display_0_resolution_px"))
+        assertEquals(VisualToolType.GRID_CUTOUT_INSPECTOR, recommendedVisualToolForSpec("display_1_resolution_px"))
         assertEquals(VisualToolType.GRID_CUTOUT_INSPECTOR, recommendedVisualToolForSpec("screen_window_size_dp"))
         assertEquals(VisualToolType.GRID_CUTOUT_INSPECTOR, recommendedVisualToolForSpec("screen_density"))
         assertEquals(VisualToolType.UNIFORMITY_TEST, recommendedVisualToolForSpec("display_0_hdr"))
         assertEquals(VisualToolType.UNIFORMITY_TEST, recommendedVisualToolForSpec("display_0_wide_color_gamut"))
+        assertEquals(VisualToolType.UNIFORMITY_TEST, recommendedVisualToolForSpec("display_3_hdr"))
+        assertEquals(VisualToolType.UNIFORMITY_TEST, recommendedVisualToolForSpec("display_3_name"))
+        assertNull(recommendedVisualToolForSpec("display_2_rotation"))
         assertNull(recommendedVisualToolForSpec("hw_total_ram"))
         assertNull(recommendedVisualToolForSpec("camera_overview"))
     }

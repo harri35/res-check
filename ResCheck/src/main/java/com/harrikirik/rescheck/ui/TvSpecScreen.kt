@@ -37,6 +37,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,12 +49,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -162,33 +166,44 @@ fun TvSpecContent(
         MaterialTheme(colorScheme = TvColorScheme) {
             var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
             val currentTool = activeVisualTool
-            if (currentTool != null) {
-                VisualToolHost(
-                    tool = currentTool,
-                    wasAppFullscreen = true,
-                    isTvMode = true,
-                    onClose = { activeVisualTool = null },
-                    modifier = modifier,
-                )
-            } else {
-                TvSpecMainLayout(
-                    uiState = uiState,
-                    onCategorySelected = onCategorySelected,
-                    onOpenVisualTool = { tool -> activeVisualTool = tool },
-                    initialFocusedSpecId = initialFocusedSpecId,
-                    modifier = modifier,
-                )
+            Box(modifier = modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusProperties { canFocus = currentTool == null }
+                        .semantics { if (currentTool != null) hideFromAccessibility() },
+                ) {
+                    TvSpecMainLayout(
+                        uiState = uiState,
+                        onCategorySelected = onCategorySelected,
+                        onOpenVisualTool = { tool -> activeVisualTool = tool },
+                        initialFocusedSpecId = initialFocusedSpecId,
+                        isToolOpen = currentTool != null,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (currentTool != null) {
+                    VisualToolHost(
+                        tool = currentTool,
+                        wasAppFullscreen = true,
+                        isTvMode = true,
+                        onClose = { activeVisualTool = null },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun TvSpecMainLayout(
     uiState: SpecUiState,
     onCategorySelected: (SpecCategoryType) -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
     initialFocusedSpecId: String?,
+    isToolOpen: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val spotlightText = rememberTvSpotlightText(uiState)
@@ -197,7 +212,7 @@ private fun TvSpecMainLayout(
         mutableStateOf(initialFocusedSpecId ?: uiState.filteredEntries.firstOrNull()?.id)
     }
     val isInspectionMode = LocalInspectionMode.current
-    val initialItemFocusRequester = remember { FocusRequester() }
+    val activeItemFocusRequester = remember { FocusRequester() }
     val rows = remember(uiState.filteredEntries) { buildTvRows(uiState.filteredEntries) }
     val initialItemIndex = remember(rows, initialFocusedSpecId) {
         resolveInitialTvItemIndex(rows = rows, initialFocusedSpecId = initialFocusedSpecId)
@@ -210,13 +225,14 @@ private fun TvSpecMainLayout(
             ?: uiState.filteredEntries.firstOrNull()
     }
 
-    LaunchedEffect(initialItemIndex, isInspectionMode) {
-        if (!isInspectionMode && initialItemIndex >= 0) {
-            listState.scrollToItem((initialItemIndex - 1).coerceAtLeast(0))
-            withFrameNanos { }
-            runCatching { initialItemFocusRequester.requestFocus() }
-        }
-    }
+    TvFocusRestorationEffects(
+        initialItemIndex = initialItemIndex,
+        isToolOpen = isToolOpen,
+        isInspectionMode = isInspectionMode,
+        listState = listState,
+        drawerState = drawerState,
+        activeItemFocusRequester = activeItemFocusRequester,
+    )
 
     Box(
         modifier = modifier
@@ -238,13 +254,43 @@ private fun TvSpecMainLayout(
                 rows = rows,
                 listState = listState,
                 initialItemIndex = initialItemIndex,
-                initialItemFocusRequester = initialItemFocusRequester,
+                initialItemFocusRequester = activeItemFocusRequester,
                 focusedEntry = focusedEntry,
                 spotlightText = spotlightText,
                 snapshot = uiState.environmentSnapshot,
                 onSpecFocused = { entryId -> focusedSpecId = entryId },
             )
         }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TvFocusRestorationEffects(
+    initialItemIndex: Int,
+    isToolOpen: Boolean,
+    isInspectionMode: Boolean,
+    listState: LazyListState,
+    drawerState: DrawerState,
+    activeItemFocusRequester: FocusRequester,
+) {
+    var wasToolOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialItemIndex, isInspectionMode) {
+        if (!isInspectionMode && initialItemIndex >= 0) {
+            listState.scrollToItem((initialItemIndex - 1).coerceAtLeast(0))
+            withFrameNanos { }
+            runCatching { activeItemFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(isToolOpen, isInspectionMode) {
+        if (!isInspectionMode && wasToolOpen && !isToolOpen) {
+            drawerState.setValue(DrawerValue.Closed)
+            withFrameNanos { }
+            runCatching { activeItemFocusRequester.requestFocus() }
+        }
+        wasToolOpen = isToolOpen
     }
 }
 
@@ -374,13 +420,19 @@ private fun TvRowSlot(
     onSpecFocused: (String) -> Unit,
 ) {
     when (row) {
-        is TvRow.Header -> TvCategoryHeader(title = row.title)
-        is TvRow.Item -> TvSpecItemRow(
-            entry = row.entry,
-            isActive = row.entry.id == focusedSpecId,
-            onFocused = { onSpecFocused(row.entry.id) },
-            modifier = if (isInitialItem) Modifier.focusRequester(initialItemFocusRequester) else Modifier,
-        )
+        is TvRow.Header -> {
+            TvCategoryHeader(title = row.title)
+        }
+        is TvRow.Item -> {
+            val isActive = row.entry.id == focusedSpecId
+            val shouldAttachFocus = isActive || (focusedSpecId == null && isInitialItem)
+            TvSpecItemRow(
+                entry = row.entry,
+                isActive = isActive,
+                onFocused = { onSpecFocused(row.entry.id) },
+                modifier = if (shouldAttachFocus) Modifier.focusRequester(initialItemFocusRequester) else Modifier,
+            )
+        }
     }
 }
 

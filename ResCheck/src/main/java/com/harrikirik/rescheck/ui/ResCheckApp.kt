@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -64,6 +66,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -315,17 +319,16 @@ fun ResCheckContent(
     }
 
     val currentTool = activeVisualTool
-    if (currentTool != null) {
-        VisualToolHost(
-            tool = currentTool,
-            wasAppFullscreen = uiState.isFullscreen,
-            onClose = { activeVisualTool = null },
-            modifier = modifier,
-        )
-        return
-    }
-
     if (xrSpaceControls.isSpatialUiEnabled) {
+        if (currentTool != null) {
+            VisualToolHost(
+                tool = currentTool,
+                wasAppFullscreen = uiState.isFullscreen,
+                onClose = { activeVisualTool = null },
+                modifier = modifier,
+            )
+            return
+        }
         XrFullSpaceLayout(
             uiState = uiState,
             selectedSpec = selectedSpec,
@@ -353,29 +356,46 @@ fun ResCheckContent(
         return
     }
 
-    AdaptiveNavigationScaffoldHost(
-        uiState = uiState,
-        adaptiveInfo = adaptiveInfo,
-        navSuiteType = navSuiteType,
-        directive = directive,
-        backStack = backStack,
-        selectedSpec = selectedSpec,
-        selectedSpecId = selectedSpecId,
-        isOverviewActive = isOverviewActive,
-        isSinglePane = isSinglePane,
-        isCompactWidth = isCompactWidth,
-        showPersistentSearch = showPersistentSearch,
-        isSearchActive = isSearchActive,
-        searchFocusTrigger = searchFocusTrigger,
-        searchFocusRequester = searchFocusRequester,
-        listCallbacks = listCallbacks,
-        shortcutHandlers = shortcutHandlers,
-        connectActions = connectActions,
-        hasNonZeroBounds = hasNonZeroBounds,
-        onNonZeroBoundsObserved = { hasNonZeroBounds = true },
-        onCategorySelected = onCategorySelected,
-        modifier = modifier,
-    )
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusProperties { canFocus = currentTool == null }
+                .semantics { if (currentTool != null) hideFromAccessibility() },
+        ) {
+            AdaptiveNavigationScaffoldHost(
+                uiState = uiState,
+                adaptiveInfo = adaptiveInfo,
+                navSuiteType = navSuiteType,
+                directive = directive,
+                backStack = backStack,
+                selectedSpec = selectedSpec,
+                selectedSpecId = selectedSpecId,
+                isOverviewActive = isOverviewActive,
+                isSinglePane = isSinglePane,
+                isCompactWidth = isCompactWidth,
+                showPersistentSearch = showPersistentSearch,
+                isSearchActive = isSearchActive,
+                searchFocusTrigger = searchFocusTrigger,
+                searchFocusRequester = searchFocusRequester,
+                listCallbacks = listCallbacks,
+                shortcutHandlers = shortcutHandlers,
+                connectActions = connectActions,
+                hasNonZeroBounds = hasNonZeroBounds,
+                onNonZeroBoundsObserved = { hasNonZeroBounds = true },
+                onCategorySelected = onCategorySelected,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (currentTool != null) {
+            VisualToolHost(
+                tool = currentTool,
+                wasAppFullscreen = uiState.isFullscreen,
+                onClose = { activeVisualTool = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
     ResCheckModalSheetHost(
         activeSheet = activeModalSheet,
         themeMode = uiState.themeMode,
