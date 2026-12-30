@@ -640,4 +640,75 @@
         <item quantity="one">%1$d de activación</item>
         <item quantity="other">%1$d de activación</item>
     </plurals>
+    <string name="action_display_tools">Herramientas de pantalla</string>
+    <string name="action_export_and_print">Exportar e imprimir</string>
+    <string name="action_appearance">Apariencia</string>
+    <string name="sheet_display_tools_title">Herramientas visuales interactivas</string>
+    <string name="sheet_display_tools_subtitle">Pruebas a pantalla completa sin permisos para recortes, píxeles y frecuencia.</string>
+    <string name="sheet_export_title">Exportar e imprimir reporte</string>
+    <string name="sheet_theme_title">Apariencia de la app</string>
+    <string name="shortcut_display_tools">Abrir herramientas de pantalla</string>
+    <string name="cd_close_tool">Cerrar herramienta</string>
+    <string name="action_close">Cerrar</string>
+
+    <string name="tool_grid_title">Inspector de recortes y cuadrícula</string>
+    <string name="tool_grid_subtitle">Reglas DP/PX en vivo, altura de barras, recortes de cámara y esquinas redondeadas.</string>
+    <string name="tool_grid_detail_cta">Inspeccionar recortes y cuadrícula</string>
+    <string name="tool_uniformity_title">Prueba de píxeles muertos y uniformidad</string>
+    <string name="tool_uniformity_subtitle">Toca para alternar colores sólidos, gris oscuro 5% OLED y degradados.</string>
+    <string name="tool_uniformity_detail_cta">Probar píxeles muertos y uniformidad</string>
+    <string name="tool_vrr_title">Probador de frecuencia en vivo (VRR)</string>
+    <string name="tool_vrr_subtitle">FPS de Choreographer en tiempo real, gráfica de cuadros y modos LTPO.</string>
+    <string name="tool_vrr_detail_cta">Probar frecuencia en vivo (VRR)</string>
+
+    <string name="tool_grid_unit_dp">Cuadrícula DP</string>
+    <string name="tool_grid_unit_px">Cuadrícula PX</string>
+    <string name="tool_grid_tap_hint">Toca el lienzo para ocultar o mostrar el panel</string>
+    <string name="tool_grid_window_label">Ventana</string>
+    <string name="tool_grid_density_label">Densidad</string>
+    <string name="tool_grid_status_bar_label">Barra de estado</string>
+    <string name="tool_grid_nav_bar_label">Barra de navegación</string>
+    <string name="tool_grid_cutouts_label">Recortes</string>
+    <string name="tool_grid_corners_label">Radio de esquina</string>
+    <string name="tool_grid_none">Ninguno</string>
+    <string name="tool_grid_tv_overscan_label">Zona segura TV 5%</string>
+    <string name="tool_grid_wear_safe_square">Cuadrado seguro: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">Punto de corte 225 dp</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">Hasta %1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">Rojo</string>
+    <string name="tool_uniformity_green">Verde</string>
+    <string name="tool_uniformity_blue">Azul</string>
+    <string name="tool_uniformity_white">Blanco</string>
+    <string name="tool_uniformity_black">Negro</string>
+    <string name="tool_uniformity_dark_gray_5">Gris oscuro 5% (OLED)</string>
+    <string name="tool_uniformity_gray_50">Gris 50%</string>
+    <string name="tool_uniformity_gradient">Degradado de color</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">Toca para siguiente · Mantén pulsado para salir o ver info</string>
+    <string name="tool_uniformity_tv_hint">Izquierda / Derecha para colores · Atrás para salir</string>
+    <string name="tool_uniformity_wear_hint">Toca para siguiente · Desliza a la derecha para salir</string>
+
+    <string name="tool_vrr_mode_continuous">Movimiento</string>
+    <string name="tool_vrr_mode_touch_idle">Toque / Reposo</string>
+    <string name="tool_vrr_mode_idle">Reposo</string>
+    <string name="tool_vrr_reported_label">Modo de pantalla</string>
+    <string name="tool_vrr_measured_label">Medido</string>
+    <string name="tool_vrr_frame_time_label">Tiempo de cuadro</string>
+    <string name="tool_vrr_jitter_label">Mín / Máx</string>
+    <string name="tool_vrr_supported_modes_label">Modos compatibles</string>
+    <string name="tool_vrr_hint_continuous">El movimiento continuo mantiene la pantalla en su frecuencia máxima.</string>
+    <string name="tool_vrr_hint_touch">Arrastra el control para subir la frecuencia y suelta para ver cómo baja LTPO en reposo.</string>
+    <string name="tool_vrr_hint_idle">Pantalla estática — observa la frecuencia mínima en reposo del panel.</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

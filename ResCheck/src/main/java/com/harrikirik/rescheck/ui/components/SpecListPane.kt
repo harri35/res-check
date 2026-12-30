@@ -101,6 +101,7 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.SpecValueTextStyle
 
@@ -124,6 +125,10 @@ data class SpecListCallbacks(
     val onOpenNewWindow: () -> Unit,
     val onToggleFullscreen: () -> Unit,
     val onRefresh: () -> Unit,
+    val onOpenDisplayTools: () -> Unit = {},
+    val onOpenVisualTool: (VisualToolType) -> Unit = {},
+    val onOpenExportSheet: () -> Unit = {},
+    val onOpenThemeSheet: () -> Unit = {},
     val onRequestFullSpace: (() -> Unit)? = null,
 )
 
@@ -298,18 +303,9 @@ private fun SpecPrimaryTopBarActions(
         }
     }
     if (isCompactWidth) {
-        ResCheckTooltip(text = stringResource(R.string.action_copy_all)) {
-            IconButton(
-                onClick = callbacks.onCopyAll,
-                modifier = Modifier.sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP),
-            ) {
-                Icon(
-                    imageVector = ResCheckIcons.ContentCopy,
-                    contentDescription = stringResource(R.string.action_copy_all),
-                )
-            }
-        }
+        DisplayToolsTopBarAction(onClick = callbacks.onOpenDisplayTools)
     } else {
+        DisplayToolsTopBarAction(onClick = callbacks.onOpenDisplayTools)
         ResCheckTooltip(text = stringResource(R.string.cd_share)) {
             IconButton(
                 onClick = callbacks.onShareAll,
@@ -327,6 +323,23 @@ private fun SpecPrimaryTopBarActions(
         canUseGrid = canUseGrid,
         callbacks = callbacks,
     )
+}
+
+@Composable
+private fun DisplayToolsTopBarAction(onClick: () -> Unit) {
+    ResCheckTooltip(text = stringResource(R.string.action_display_tools)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .sizeIn(minWidth = MIN_TOUCH_DP, minHeight = MIN_TOUCH_DP)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.AspectRatio,
+                contentDescription = stringResource(R.string.action_display_tools),
+            )
+        }
+    }
 }
 
 @Composable
@@ -484,6 +497,10 @@ private fun OverflowDropdownItems(
             callbacks.onToggleLayoutMode()
         }
     }
+    OverflowActionItem(R.string.action_display_tools, ResCheckIcons.AspectRatio) {
+        onDismiss()
+        callbacks.onOpenDisplayTools()
+    }
     OverflowActionItem(R.string.action_copy_all, ResCheckIcons.ContentCopy) {
         onDismiss()
         callbacks.onCopyAll()
@@ -492,15 +509,9 @@ private fun OverflowDropdownItems(
         onDismiss()
         callbacks.onShareAll()
     }
-    EXPORT_MENU_OPTIONS.forEach { (format, labelRes) ->
-        OverflowActionItem(labelRes, ResCheckIcons.Download) {
-            onDismiss()
-            callbacks.onExport(format)
-        }
-    }
-    OverflowActionItem(R.string.action_print, ResCheckIcons.Print) {
+    OverflowActionItem(R.string.action_export_and_print, ResCheckIcons.Download) {
         onDismiss()
-        callbacks.onPrint()
+        callbacks.onOpenExportSheet()
     }
     OverflowActionItem(R.string.action_new_window, ResCheckIcons.OpenInNew) {
         onDismiss()
@@ -515,13 +526,10 @@ private fun OverflowDropdownItems(
         callbacks.onRefresh()
     }
     HorizontalDivider()
-    ThemeMenuItems(
-        currentMode = uiState.themeMode,
-        onSelectTheme = { mode ->
-            onDismiss()
-            callbacks.onSetThemeMode(mode)
-        },
-    )
+    OverflowActionItem(R.string.action_appearance, ResCheckIcons.Contrast) {
+        onDismiss()
+        callbacks.onOpenThemeSheet()
+    }
 }
 
 @Composable
@@ -563,36 +571,6 @@ private fun FullscreenMenuItem(
     val labelRes = if (isFullscreen) R.string.action_fullscreen_exit else R.string.action_fullscreen_enter
     val icon = if (isFullscreen) ResCheckIcons.FullscreenExit else ResCheckIcons.Fullscreen
     OverflowActionItem(labelRes = labelRes, icon = icon, onClick = onClick)
-}
-
-private val EXPORT_MENU_OPTIONS = listOf(
-    ExportFormat.MARKDOWN to R.string.action_export_md,
-    ExportFormat.JSON to R.string.action_export_json,
-    ExportFormat.PLAIN_TEXT to R.string.action_export_txt,
-)
-
-@Composable
-private fun ThemeMenuItems(
-    currentMode: ThemeMode,
-    onSelectTheme: (ThemeMode) -> Unit,
-) {
-    val options = listOf(
-        ThemeMode.SYSTEM to R.string.theme_system,
-        ThemeMode.DARK to R.string.theme_dark,
-        ThemeMode.LIGHT to R.string.theme_light,
-    )
-    options.forEach { (mode, labelRes) ->
-        DropdownMenuItem(
-            text = { Text("${stringResource(R.string.action_theme)}: ${stringResource(labelRes)}") },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (mode == currentMode) ResCheckIcons.CheckCircle else ResCheckIcons.Contrast,
-                    contentDescription = null,
-                )
-            },
-            onClick = { onSelectTheme(mode) },
-        )
-    }
 }
 
 @Suppress("LongParameterList")

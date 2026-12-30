@@ -9,7 +9,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -64,6 +68,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +78,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import androidx.window.core.layout.WindowSizeClass
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ExportFormat
@@ -80,18 +87,23 @@ import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.navigation.DeviceOverviewRoute
 import com.harrikirik.rescheck.navigation.SpecDetailRoute
 import com.harrikirik.rescheck.navigation.SpecListRoute
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
+import com.harrikirik.rescheck.ui.components.DisplayToolsBottomSheet
+import com.harrikirik.rescheck.ui.components.ExportOptionsBottomSheet
 import com.harrikirik.rescheck.ui.components.KeyboardShortcutHandlers
 import com.harrikirik.rescheck.ui.components.OverviewConnectActions
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.components.SpecListCallbacks
 import com.harrikirik.rescheck.ui.components.SpecListPane
+import com.harrikirik.rescheck.ui.components.ThemeBottomSheet
 import com.harrikirik.rescheck.ui.components.horizontalResizePointerIcon
 import com.harrikirik.rescheck.ui.components.resCheckShortcuts
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.ui.tools.VisualToolHost
 import com.harrikirik.rescheck.ui.xr.XrEnvironmentObserver
 import com.harrikirik.rescheck.ui.xr.XrFullSpaceLayout
 import com.harrikirik.rescheck.ui.xr.XrSpaceControls
@@ -209,6 +221,9 @@ fun ResCheckContent(
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchFocusTrigger by remember { mutableIntStateOf(0) }
     val searchFocusRequester = remember { FocusRequester() }
+    val scaffoldFocusRequester = remember { FocusRequester() }
+    var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
+    var activeModalSheet by rememberSaveable { mutableStateOf<ResCheckModalSheet?>(null) }
 
     val listCallbacks = remember(
         onSearchQueryChanged,
@@ -253,6 +268,16 @@ fun ResCheckContent(
             onOpenNewWindow = onOpenNewWindow,
             onToggleFullscreen = onToggleFullscreen,
             onRefresh = onRefresh,
+            onOpenDisplayTools = {
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS
+            },
+            onOpenVisualTool = { tool ->
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeVisualTool = tool
+            },
+            onOpenExportSheet = { activeModalSheet = ResCheckModalSheet.EXPORT },
+            onOpenThemeSheet = { activeModalSheet = ResCheckModalSheet.THEME },
             onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
         )
     }
@@ -281,6 +306,10 @@ fun ResCheckContent(
             onPrint = onPrint,
             onNewWindow = onOpenNewWindow,
             onRefresh = onRefresh,
+            onOpenDisplayTools = {
+                runCatching { scaffoldFocusRequester.saveFocusedChild() }
+                activeModalSheet = ResCheckModalSheet.DISPLAY_TOOLS
+            },
             onEscape = {
                 handleEscapeShortcut(
                     uiState = uiState,
@@ -302,7 +331,17 @@ fun ResCheckContent(
         uiState.allEntries.firstOrNull { it.id == selectedSpecId }
     }
 
+    val currentTool = activeVisualTool
     if (xrSpaceControls.isSpatialUiEnabled) {
+        if (currentTool != null) {
+            VisualToolHost(
+                tool = currentTool,
+                wasAppFullscreen = uiState.isFullscreen,
+                onClose = { activeVisualTool = null },
+                modifier = modifier,
+            )
+            return
+        }
         XrFullSpaceLayout(
             uiState = uiState,
             selectedSpec = selectedSpec,
@@ -318,32 +357,128 @@ fun ResCheckContent(
             onBack = { popBackStackSafely(backStack) },
             onRequestHomeSpace = xrSpaceControls.onRequestHomeSpace,
         )
+        ResCheckModalSheetHost(
+            activeSheet = activeModalSheet,
+            themeMode = uiState.themeMode,
+            onSelectTool = { tool -> activeVisualTool = tool },
+            onExport = onExport,
+            onPrint = onPrint,
+            onSelectTheme = onSetThemeMode,
+            onDismiss = { activeModalSheet = null },
+        )
         return
     }
 
-    AdaptiveNavigationScaffoldHost(
-        uiState = uiState,
-        adaptiveInfo = adaptiveInfo,
-        navSuiteType = navSuiteType,
-        directive = directive,
-        backStack = backStack,
-        selectedSpec = selectedSpec,
-        selectedSpecId = selectedSpecId,
-        isOverviewActive = isOverviewActive,
-        isSinglePane = isSinglePane,
-        isCompactWidth = isCompactWidth,
-        showPersistentSearch = showPersistentSearch,
-        isSearchActive = isSearchActive,
-        searchFocusTrigger = searchFocusTrigger,
-        searchFocusRequester = searchFocusRequester,
-        listCallbacks = listCallbacks,
-        shortcutHandlers = shortcutHandlers,
-        connectActions = connectActions,
-        hasNonZeroBounds = hasNonZeroBounds,
-        onNonZeroBoundsObserved = { hasNonZeroBounds = true },
-        onCategorySelected = onCategorySelected,
-        modifier = modifier,
+    RestoreScaffoldFocusOnToolClose(
+        isToolOpen = currentTool != null,
+        scaffoldFocusRequester = scaffoldFocusRequester,
     )
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusProperties { canFocus = currentTool == null }
+                .semantics { if (currentTool != null) hideFromAccessibility() },
+        ) {
+            AdaptiveNavigationScaffoldHost(
+                uiState = uiState,
+                adaptiveInfo = adaptiveInfo,
+                navSuiteType = navSuiteType,
+                directive = directive,
+                backStack = backStack,
+                selectedSpec = selectedSpec,
+                selectedSpecId = selectedSpecId,
+                isOverviewActive = isOverviewActive,
+                isSinglePane = isSinglePane,
+                isCompactWidth = isCompactWidth,
+                showPersistentSearch = showPersistentSearch,
+                isSearchActive = isSearchActive,
+                searchFocusTrigger = searchFocusTrigger,
+                searchFocusRequester = searchFocusRequester,
+                scaffoldFocusRequester = scaffoldFocusRequester,
+                listCallbacks = listCallbacks,
+                shortcutHandlers = shortcutHandlers,
+                connectActions = connectActions,
+                hasNonZeroBounds = hasNonZeroBounds,
+                onNonZeroBoundsObserved = { hasNonZeroBounds = true },
+                onCategorySelected = onCategorySelected,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (currentTool != null) {
+            VisualToolHost(
+                tool = currentTool,
+                wasAppFullscreen = uiState.isFullscreen,
+                onClose = { activeVisualTool = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+    ResCheckModalSheetHost(
+        activeSheet = activeModalSheet,
+        themeMode = uiState.themeMode,
+        onSelectTool = { tool -> activeVisualTool = tool },
+        onExport = onExport,
+        onPrint = onPrint,
+        onSelectTheme = onSetThemeMode,
+        onDismiss = { activeModalSheet = null },
+    )
+}
+
+private enum class ResCheckModalSheet {
+    DISPLAY_TOOLS,
+    EXPORT,
+    THEME,
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ResCheckModalSheetHost(
+    activeSheet: ResCheckModalSheet?,
+    themeMode: ThemeMode,
+    onSelectTool: (VisualToolType) -> Unit,
+    onExport: (ExportFormat) -> Unit,
+    onPrint: () -> Unit,
+    onSelectTheme: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (activeSheet) {
+        ResCheckModalSheet.DISPLAY_TOOLS -> DisplayToolsBottomSheet(
+            onSelectTool = onSelectTool,
+            onDismiss = onDismiss,
+        )
+        ResCheckModalSheet.EXPORT -> ExportOptionsBottomSheet(
+            onExport = onExport,
+            onPrint = onPrint,
+            onDismiss = onDismiss,
+        )
+        ResCheckModalSheet.THEME -> ThemeBottomSheet(
+            currentMode = themeMode,
+            onSelectTheme = onSelectTheme,
+            onDismiss = onDismiss,
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun RestoreScaffoldFocusOnToolClose(
+    isToolOpen: Boolean,
+    scaffoldFocusRequester: FocusRequester,
+) {
+    val isInspection = LocalInspectionMode.current
+    var wasToolOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isToolOpen, isInspection) {
+        if (!isInspection && wasToolOpen && !isToolOpen) {
+            withFrameNanos { }
+            val restored = runCatching { scaffoldFocusRequester.restoreFocusedChild() }.getOrDefault(false)
+            if (!restored) {
+                runCatching { scaffoldFocusRequester.requestFocus() }
+            }
+        }
+        wasToolOpen = isToolOpen
+    }
 }
 
 @Suppress("LongParameterList")
@@ -364,6 +499,7 @@ private fun AdaptiveNavigationScaffoldHost(
     isSearchActive: Boolean,
     searchFocusTrigger: Int,
     searchFocusRequester: FocusRequester,
+    scaffoldFocusRequester: FocusRequester,
     listCallbacks: SpecListCallbacks,
     shortcutHandlers: KeyboardShortcutHandlers,
     connectActions: OverviewConnectActions,
@@ -372,7 +508,13 @@ private fun AdaptiveNavigationScaffoldHost(
     onCategorySelected: (SpecCategoryType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize().resCheckShortcuts(shortcutHandlers)) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .resCheckShortcuts(shortcutHandlers)
+            .focusRequester(scaffoldFocusRequester)
+            .focusable(),
+    ) {
         if (maxWidth <= 0.dp || maxHeight <= 0.dp) return@BoxWithConstraints
         if (!hasNonZeroBounds) {
             SideEffect { onNonZeroBoundsObserved() }
@@ -550,6 +692,12 @@ private fun AdaptiveListDetailNavHost(
                 fadeOut(tween(POP_EXIT_FADE_MS)) +
                 slideOutHorizontally(tween(POP_EXIT_SLIDE_MS)) { it / SLIDE_OFFSET_DIVISOR }
         },
+        predictivePopTransitionSpec = { swipeEdge ->
+            val direction = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
+            fadeIn(tween(POP_ENTER_FADE_MS)) togetherWith
+                fadeOut(tween(POP_EXIT_FADE_MS)) +
+                slideOutHorizontally(tween(POP_EXIT_SLIDE_MS)) { direction * (it / SLIDE_OFFSET_DIVISOR) }
+        },
         entryProvider = entryProvider {
             entry<SpecListRoute>(
                 metadata = ListDetailSceneStrategy.listPane(
@@ -595,6 +743,7 @@ private fun AdaptiveListDetailNavHost(
                     onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                     onPrint = listCallbacks.onPrint,
                     onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                    onOpenVisualTool = listCallbacks.onOpenVisualTool,
                     connectActions = connectActions,
                 )
             }
@@ -652,6 +801,7 @@ private fun SpecDetailRouteContent(
             onSelectRelated = { relatedId ->
                 openSpecDetail(backStack, relatedId, isSinglePane)
             },
+            onOpenVisualTool = listCallbacks.onOpenVisualTool,
         )
     } else {
         OverviewPlaceholder(uiState, listCallbacks, connectActions)
@@ -671,6 +821,7 @@ private fun OverviewPlaceholder(
         onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
         onPrint = listCallbacks.onPrint,
         onOpenNewWindow = listCallbacks.onOpenNewWindow,
+        onOpenVisualTool = listCallbacks.onOpenVisualTool,
         connectActions = connectActions,
     )
 }
@@ -713,6 +864,7 @@ private fun TabletopPostureLayout(
                 onCopyText = listCallbacks.onCopyText,
                 onShareText = listCallbacks.onShareText,
                 onSelectRelated = onSelectRelated,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 modifier = topPaneModifier,
             )
         } else {
@@ -723,6 +875,7 @@ private fun TabletopPostureLayout(
                 onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 connectActions = connectActions,
                 modifier = topPaneModifier,
             )

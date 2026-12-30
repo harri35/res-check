@@ -354,6 +354,7 @@ private fun XrRightPanelBody(
                 onCopyText = listCallbacks.onCopyText,
                 onShareText = listCallbacks.onShareText,
                 onSelectRelated = onSelectRelated,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
             )
         } else {
             DeviceOverviewPane(
@@ -363,6 +364,7 @@ private fun XrRightPanelBody(
                 onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
+                onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 connectActions = connectActions,
             )
         }

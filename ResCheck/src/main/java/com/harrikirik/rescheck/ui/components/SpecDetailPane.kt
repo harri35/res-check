@@ -48,6 +48,8 @@ import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
+import com.harrikirik.rescheck.model.VisualToolType
+import com.harrikirik.rescheck.model.recommendedVisualToolForSpec
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
 import com.harrikirik.rescheck.ui.theme.SpecDetailValueTextStyle
@@ -64,6 +66,7 @@ fun SpecDetailPane(
     onShareText: (String) -> Unit,
     onSelectRelated: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenVisualTool: (VisualToolType) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -83,6 +86,7 @@ fun SpecDetailPane(
             onCopyText = onCopyText,
             onShareText = onShareText,
             onSelectRelated = onSelectRelated,
+            onOpenVisualTool = onOpenVisualTool,
         )
     }
 }
@@ -133,6 +137,7 @@ private fun SpecDetailBody(
     onCopyText: (String) -> Unit,
     onShareText: (String) -> Unit,
     onSelectRelated: (String) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
 ) {
     val scrollState = rememberScrollState()
     LaunchedEffect(entry.id) { scrollState.scrollTo(0) }
@@ -161,6 +166,7 @@ private fun SpecDetailBody(
                         entry = entry,
                         onCopyText = onCopyText,
                         onShareText = onShareText,
+                        onOpenVisualTool = onOpenVisualTool,
                     )
 
                     if (entry.visualKind != SpecVisualKind.NONE) {
@@ -201,6 +207,7 @@ private fun DetailValueCard(
     entry: SpecEntry,
     onCopyText: (String) -> Unit,
     onShareText: (String) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
 ) {
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
@@ -236,6 +243,7 @@ private fun DetailValueCard(
                 entry = entry,
                 onCopyText = onCopyText,
                 onShareText = onShareText,
+                onOpenVisualTool = onOpenVisualTool,
             )
         }
     }
@@ -247,11 +255,23 @@ private fun DetailValueActions(
     entry: SpecEntry,
     onCopyText: (String) -> Unit,
     onShareText: (String) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
 ) {
+    val recommendedTool = recommendedVisualToolForSpec(entry.id)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (recommendedTool != null) {
+            FilledTonalButton(
+                onClick = { onOpenVisualTool(recommendedTool) },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(iconForVisualTool(recommendedTool), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(recommendedTool.detailCtaRes))
+            }
+        }
         FilledTonalButton(
             onClick = { onCopyText(entry.value) },
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),

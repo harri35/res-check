@@ -286,6 +286,11 @@ class MainActivity : ComponentActivity() {
                     KeyEvent.KEYCODE_N,
                     KeyEvent.META_CTRL_ON,
                 ),
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_display_tools),
+                    KeyEvent.KEYCODE_T,
+                    KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON,
+                ),
             ),
         )
         data.add(navigationGroup)

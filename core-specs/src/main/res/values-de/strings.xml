@@ -641,4 +641,75 @@
         <item quantity="one">%1$d Wake-up</item>
         <item quantity="other">%1$d Wake-up</item>
     </plurals>
+    <string name="action_display_tools">Display-Tools</string>
+    <string name="action_export_and_print">Exportieren &amp; Drucken</string>
+    <string name="action_appearance">Erscheinungsbild</string>
+    <string name="sheet_display_tools_title">Interaktive Display-Tools</string>
+    <string name="sheet_display_tools_subtitle">Vollbild-Prüfungen ohne Berechtigungen für Aussparungen, Pixel und Bildwiederholrate.</string>
+    <string name="sheet_export_title">Bericht exportieren &amp; drucken</string>
+    <string name="sheet_theme_title">App-Design</string>
+    <string name="shortcut_display_tools">Display-Tools öffnen</string>
+    <string name="cd_close_tool">Display-Tool schließen</string>
+    <string name="action_close">Schließen</string>
+
+    <string name="tool_grid_title">Aussparungs- &amp; Raster-Inspektor</string>
+    <string name="tool_grid_subtitle">Live-DP/PX-Lineale, Systemleisten-Höhen, Kamera-Ausschnitte und abgerundete Ecken.</string>
+    <string name="tool_grid_detail_cta">Aussparungen &amp; Raster prüfen</string>
+    <string name="tool_uniformity_title">Pixelfehler- &amp; Gleichmäßigkeitstest</string>
+    <string name="tool_uniformity_subtitle">Vollbildfarben per Tippen wechseln, 5%-Dunkelgrau für OLED und Farbverläufe.</string>
+    <string name="tool_uniformity_detail_cta">Pixelfehler &amp; Gleichmäßigkeit testen</string>
+    <string name="tool_vrr_title">Live-Bildwiederholraten-Tester (VRR)</string>
+    <string name="tool_vrr_subtitle">Echtzeit-Choreographer-FPS, Frame-Zeit-Diagramm und LTPO-Bewegungsmodi.</string>
+    <string name="tool_vrr_detail_cta">Live-Bildwiederholrate testen (VRR)</string>
+
+    <string name="tool_grid_unit_dp">DP-Raster</string>
+    <string name="tool_grid_unit_px">PX-Raster</string>
+    <string name="tool_grid_tap_hint">Auf Fläche tippen, um Overlay ein-/auszublenden</string>
+    <string name="tool_grid_window_label">Fenster</string>
+    <string name="tool_grid_density_label">Dichte</string>
+    <string name="tool_grid_status_bar_label">Statusleiste</string>
+    <string name="tool_grid_nav_bar_label">Navigationsleiste</string>
+    <string name="tool_grid_cutouts_label">Aussparungen</string>
+    <string name="tool_grid_corners_label">Eckenradius</string>
+    <string name="tool_grid_none">Keine</string>
+    <string name="tool_grid_tv_overscan_label">TV 5% Sicherheitsbereich</string>
+    <string name="tool_grid_wear_safe_square">Sicheres Quadrat: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">225-dp-Grenzwert</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">Bis zu %1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">Rot</string>
+    <string name="tool_uniformity_green">Grün</string>
+    <string name="tool_uniformity_blue">Blau</string>
+    <string name="tool_uniformity_white">Weiß</string>
+    <string name="tool_uniformity_black">Schwarz</string>
+    <string name="tool_uniformity_dark_gray_5">5% Dunkelgrau (OLED)</string>
+    <string name="tool_uniformity_gray_50">50% Grau</string>
+    <string name="tool_uniformity_gradient">Farbverlauf</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">Tippen für weiter · Lang drücken zum Beenden oder für Infos</string>
+    <string name="tool_uniformity_tv_hint">Links / Rechts für Farben · Zurück zum Beenden</string>
+    <string name="tool_uniformity_wear_hint">Tippen für weiter · Nach rechts wischen zum Beenden</string>
+
+    <string name="tool_vrr_mode_continuous">Bewegung</string>
+    <string name="tool_vrr_mode_touch_idle">Berührung / Ruhe</string>
+    <string name="tool_vrr_mode_idle">Ruhe</string>
+    <string name="tool_vrr_reported_label">Display-Modus</string>
+    <string name="tool_vrr_measured_label">Gemessen</string>
+    <string name="tool_vrr_frame_time_label">Frame-Zeit</string>
+    <string name="tool_vrr_jitter_label">Min / Max</string>
+    <string name="tool_vrr_supported_modes_label">Unterstützte Modi</string>
+    <string name="tool_vrr_hint_continuous">Kontinuierliche Bewegung hält das Display auf maximaler Bildwiederholrate.</string>
+    <string name="tool_vrr_hint_touch">Ziehe den Regler zum Hochtakten und lasse los, um die LTPO-Absenkung im Ruhezustand zu sehen.</string>
+    <string name="tool_vrr_hint_idle">Statisches Bild — beobachte, auf welche Ruhe-Bildwiederholrate das Display fällt.</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

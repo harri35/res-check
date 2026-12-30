@@ -31,11 +31,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,12 +49,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -71,7 +76,9 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.SpecVisualKind
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
+import com.harrikirik.rescheck.ui.components.iconForVisualTool
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
@@ -98,6 +105,7 @@ import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHigh
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkSurfaceContainerHighest
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiary
 import com.harrikirik.rescheck.ui.theme.mdThemeDarkTertiaryContainer
+import com.harrikirik.rescheck.ui.tools.VisualToolHost
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -156,57 +164,31 @@ fun TvSpecContent(
 ) {
     ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
         MaterialTheme(colorScheme = TvColorScheme) {
-            val spotlightText = rememberTvSpotlightText(uiState)
-            val drawerState = rememberDrawerState(DrawerValue.Closed)
-            var focusedSpecId by remember(uiState.selectedCategory, initialFocusedSpecId) {
-                mutableStateOf(initialFocusedSpecId ?: uiState.filteredEntries.firstOrNull()?.id)
-            }
-            val isInspectionMode = LocalInspectionMode.current
-            val initialItemFocusRequester = remember { FocusRequester() }
-            val rows = remember(uiState.filteredEntries) { buildTvRows(uiState.filteredEntries) }
-            val initialItemIndex = remember(rows, initialFocusedSpecId) {
-                resolveInitialTvItemIndex(rows = rows, initialFocusedSpecId = initialFocusedSpecId)
-            }
-            val listState = rememberLazyListState(
-                initialFirstVisibleItemIndex = (initialItemIndex - 1).coerceAtLeast(0),
-            )
-            val focusedEntry = remember(uiState.filteredEntries, focusedSpecId) {
-                uiState.filteredEntries.firstOrNull { it.id == focusedSpecId }
-                    ?: uiState.filteredEntries.firstOrNull()
-            }
-
-            LaunchedEffect(initialItemIndex, isInspectionMode) {
-                if (!isInspectionMode && initialItemIndex >= 0) {
-                    listState.scrollToItem((initialItemIndex - 1).coerceAtLeast(0))
-                    withFrameNanos { }
-                    runCatching { initialItemFocusRequester.requestFocus() }
-                }
-            }
-
-            Box(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(mdThemeDarkBackground)
-                    .padding(horizontal = TV_OVERSCAN_HORIZONTAL, vertical = TV_OVERSCAN_VERTICAL),
-            ) {
-                NavigationDrawer(
-                    drawerState = drawerState,
-                    drawerContent = {
-                        TvCategoryDrawerContent(
-                            selectedCategory = uiState.selectedCategory,
-                            onCategorySelected = onCategorySelected,
-                        )
-                    },
+            var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
+            val currentTool = activeVisualTool
+            Box(modifier = modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusProperties { canFocus = currentTool == null }
+                        .semantics { if (currentTool != null) hideFromAccessibility() },
                 ) {
-                    TvTwoPaneBody(
-                        rows = rows,
-                        listState = listState,
-                        initialItemIndex = initialItemIndex,
-                        initialItemFocusRequester = initialItemFocusRequester,
-                        focusedEntry = focusedEntry,
-                        spotlightText = spotlightText,
-                        snapshot = uiState.environmentSnapshot,
-                        onSpecFocused = { entryId -> focusedSpecId = entryId },
+                    TvSpecMainLayout(
+                        uiState = uiState,
+                        onCategorySelected = onCategorySelected,
+                        onOpenVisualTool = { tool -> activeVisualTool = tool },
+                        initialFocusedSpecId = initialFocusedSpecId,
+                        isToolOpen = currentTool != null,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (currentTool != null) {
+                    VisualToolHost(
+                        tool = currentTool,
+                        wasAppFullscreen = true,
+                        isTvMode = true,
+                        onClose = { activeVisualTool = null },
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -214,10 +196,109 @@ fun TvSpecContent(
     }
 }
 
+@Suppress("LongParameterList")
+@Composable
+private fun TvSpecMainLayout(
+    uiState: SpecUiState,
+    onCategorySelected: (SpecCategoryType) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
+    initialFocusedSpecId: String?,
+    isToolOpen: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val spotlightText = rememberTvSpotlightText(uiState)
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var focusedSpecId by remember(uiState.selectedCategory, initialFocusedSpecId) {
+        mutableStateOf(initialFocusedSpecId ?: uiState.filteredEntries.firstOrNull()?.id)
+    }
+    val isInspectionMode = LocalInspectionMode.current
+    val activeItemFocusRequester = remember { FocusRequester() }
+    val rows = remember(uiState.filteredEntries) { buildTvRows(uiState.filteredEntries) }
+    val initialItemIndex = remember(rows, initialFocusedSpecId) {
+        resolveInitialTvItemIndex(rows = rows, initialFocusedSpecId = initialFocusedSpecId)
+    }
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = (initialItemIndex - 1).coerceAtLeast(0),
+    )
+    val focusedEntry = remember(uiState.filteredEntries, focusedSpecId) {
+        uiState.filteredEntries.firstOrNull { it.id == focusedSpecId }
+            ?: uiState.filteredEntries.firstOrNull()
+    }
+
+    TvFocusRestorationEffects(
+        initialItemIndex = initialItemIndex,
+        isToolOpen = isToolOpen,
+        isInspectionMode = isInspectionMode,
+        listState = listState,
+        drawerState = drawerState,
+        activeItemFocusRequester = activeItemFocusRequester,
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(mdThemeDarkBackground)
+            .padding(horizontal = TV_OVERSCAN_HORIZONTAL, vertical = TV_OVERSCAN_VERTICAL),
+    ) {
+        NavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                TvCategoryDrawerContent(
+                    selectedCategory = uiState.selectedCategory,
+                    onCategorySelected = onCategorySelected,
+                    onOpenVisualTool = onOpenVisualTool,
+                )
+            },
+        ) {
+            TvTwoPaneBody(
+                rows = rows,
+                listState = listState,
+                initialItemIndex = initialItemIndex,
+                initialItemFocusRequester = activeItemFocusRequester,
+                focusedEntry = focusedEntry,
+                spotlightText = spotlightText,
+                snapshot = uiState.environmentSnapshot,
+                onSpecFocused = { entryId -> focusedSpecId = entryId },
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TvFocusRestorationEffects(
+    initialItemIndex: Int,
+    isToolOpen: Boolean,
+    isInspectionMode: Boolean,
+    listState: LazyListState,
+    drawerState: DrawerState,
+    activeItemFocusRequester: FocusRequester,
+) {
+    var wasToolOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialItemIndex, isInspectionMode) {
+        if (!isInspectionMode && initialItemIndex >= 0) {
+            listState.scrollToItem((initialItemIndex - 1).coerceAtLeast(0))
+            withFrameNanos { }
+            runCatching { activeItemFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(isToolOpen, isInspectionMode) {
+        if (!isInspectionMode && wasToolOpen && !isToolOpen) {
+            drawerState.setValue(DrawerValue.Closed)
+            withFrameNanos { }
+            runCatching { activeItemFocusRequester.requestFocus() }
+        }
+        wasToolOpen = isToolOpen
+    }
+}
+
 @Composable
 private fun NavigationDrawerScope.TvCategoryDrawerContent(
     selectedCategory: SpecCategoryType,
     onCategorySelected: (SpecCategoryType) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -233,6 +314,22 @@ private fun NavigationDrawerScope.TvCategoryDrawerContent(
                 leadingContent = {
                     Icon(
                         imageVector = tvIconForCategory(category),
+                        contentDescription = label,
+                    )
+                },
+            ) {
+                Text(label)
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        VisualToolType.entries.forEach { tool ->
+            val label = stringResource(tool.titleRes)
+            NavigationDrawerItem(
+                selected = false,
+                onClick = { onOpenVisualTool(tool) },
+                leadingContent = {
+                    Icon(
+                        imageVector = iconForVisualTool(tool),
                         contentDescription = label,
                     )
                 },
@@ -323,13 +420,19 @@ private fun TvRowSlot(
     onSpecFocused: (String) -> Unit,
 ) {
     when (row) {
-        is TvRow.Header -> TvCategoryHeader(title = row.title)
-        is TvRow.Item -> TvSpecItemRow(
-            entry = row.entry,
-            isActive = row.entry.id == focusedSpecId,
-            onFocused = { onSpecFocused(row.entry.id) },
-            modifier = if (isInitialItem) Modifier.focusRequester(initialItemFocusRequester) else Modifier,
-        )
+        is TvRow.Header -> {
+            TvCategoryHeader(title = row.title)
+        }
+        is TvRow.Item -> {
+            val isActive = row.entry.id == focusedSpecId
+            val shouldAttachFocus = isActive || (focusedSpecId == null && isInitialItem)
+            TvSpecItemRow(
+                entry = row.entry,
+                isActive = isActive,
+                onFocused = { onSpecFocused(row.entry.id) },
+                modifier = if (shouldAttachFocus) Modifier.focusRequester(initialItemFocusRequester) else Modifier,
+            )
+        }
     }
 }
 

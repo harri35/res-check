@@ -633,4 +633,75 @@
     <plurals name="sensors_wakeup_suffix">
         <item quantity="other">%1$d wake-up</item>
     </plurals>
+    <string name="action_display_tools">Alat layar</string>
+    <string name="action_export_and_print">Ekspor &amp; cetak</string>
+    <string name="action_appearance">Tampilan</string>
+    <string name="sheet_display_tools_title">Alat layar interaktif</string>
+    <string name="sheet_display_tools_subtitle">Uji layar penuh tanpa izin untuk cutout, piksel, dan refresh rate.</string>
+    <string name="sheet_export_title">Ekspor &amp; cetak laporan</string>
+    <string name="sheet_theme_title">Tampilan aplikasi</string>
+    <string name="shortcut_display_tools">Buka alat layar</string>
+    <string name="cd_close_tool">Tutup alat layar</string>
+    <string name="action_close">Tutup</string>
+
+    <string name="tool_grid_title">Inspektur cutout &amp; kisi</string>
+    <string name="tool_grid_subtitle">Penggaris DP/PX langsung, tinggi bilah sistem, batas cutout, dan sudut membulat.</string>
+    <string name="tool_grid_detail_cta">Periksa cutout &amp; kisi</string>
+    <string name="tool_uniformity_title">Tes piksel mati &amp; keseragaman</string>
+    <string name="tool_uniformity_subtitle">Ketuk untuk ganti warna solid, abu-abu gelap 5% OLED, dan gradien warna.</string>
+    <string name="tool_uniformity_detail_cta">Uji piksel mati &amp; keseragaman</string>
+    <string name="tool_vrr_title">Penguji refresh rate langsung (VRR)</string>
+    <string name="tool_vrr_subtitle">FPS Choreographer real-time, grafik waktu frame, dan mode gerak LTPO.</string>
+    <string name="tool_vrr_detail_cta">Uji refresh rate langsung (VRR)</string>
+
+    <string name="tool_grid_unit_dp">Kisi DP</string>
+    <string name="tool_grid_unit_px">Kisi PX</string>
+    <string name="tool_grid_tap_hint">Ketuk layar untuk menyembunyikan atau menampilkan overlay</string>
+    <string name="tool_grid_window_label">Jendela</string>
+    <string name="tool_grid_density_label">Kepadatan</string>
+    <string name="tool_grid_status_bar_label">Bilah status</string>
+    <string name="tool_grid_nav_bar_label">Bilah navigasi</string>
+    <string name="tool_grid_cutouts_label">Cutout</string>
+    <string name="tool_grid_corners_label">Radius sudut</string>
+    <string name="tool_grid_none">Tidak ada</string>
+    <string name="tool_grid_tv_overscan_label">Area aman TV 5%</string>
+    <string name="tool_grid_wear_safe_square">Persegi aman: %1$d dp (%2$d px)</string>
+    <string name="tool_grid_wear_breakpoint">Batas 225 dp</string>
+    <string name="tool_grid_fmt_px">%1$d × %2$d px</string>
+    <string name="tool_grid_fmt_dp">%1$d × %2$d dp</string>
+    <string name="tool_grid_fmt_dp_px">%1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_density">%1$d dpi (%2$s)</string>
+    <string name="tool_grid_fmt_corner_max">Hingga %1$d dp (%2$d px)</string>
+    <string name="tool_grid_fmt_cutout_size">%1$d × %2$d px</string>
+
+    <string name="tool_uniformity_red">Merah</string>
+    <string name="tool_uniformity_green">Hijau</string>
+    <string name="tool_uniformity_blue">Biru</string>
+    <string name="tool_uniformity_white">Putih</string>
+    <string name="tool_uniformity_black">Hitam</string>
+    <string name="tool_uniformity_dark_gray_5">Abu-abu gelap 5% (OLED)</string>
+    <string name="tool_uniformity_gray_50">Abu-abu 50%</string>
+    <string name="tool_uniformity_gradient">Gradien warna</string>
+    <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
+    <string name="tool_uniformity_hint">Ketuk untuk lanjut · Tekan lama untuk keluar atau lihat info</string>
+    <string name="tool_uniformity_tv_hint">Kiri / Kanan untuk warna · Kembali untuk keluar</string>
+    <string name="tool_uniformity_wear_hint">Ketuk untuk lanjut · Geser ke kanan untuk keluar</string>
+
+    <string name="tool_vrr_mode_continuous">Gerak</string>
+    <string name="tool_vrr_mode_touch_idle">Sentuh / Diam</string>
+    <string name="tool_vrr_mode_idle">Diam</string>
+    <string name="tool_vrr_reported_label">Mode layar</string>
+    <string name="tool_vrr_measured_label">Terukur</string>
+    <string name="tool_vrr_frame_time_label">Waktu frame</string>
+    <string name="tool_vrr_jitter_label">Min / Maks</string>
+    <string name="tool_vrr_supported_modes_label">Mode yang didukung</string>
+    <string name="tool_vrr_hint_continuous">Gerakan terus-menerus menahan layar pada refresh rate maksimumnya.</string>
+    <string name="tool_vrr_hint_touch">Seret penggeser untuk menaikkan refresh rate, lalu lepas untuk melihat LTPO turun ke mode diam.</string>
+    <string name="tool_vrr_hint_idle">Layar statis — amati refresh rate diam terendah yang dipilih layar.</string>
+    <string name="tool_vrr_fmt_hz">%1$.1f Hz</string>
+    <string name="tool_vrr_fmt_hz_int">%1$d Hz</string>
+    <string name="tool_vrr_fmt_fps">%1$.1f fps</string>
+    <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
+    <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
+    <string name="tool_vrr_idle_dash">—</string>
 </resources>

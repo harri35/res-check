@@ -61,6 +61,7 @@ import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.SpecValueTextStyle
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
@@ -84,6 +85,7 @@ fun DeviceOverviewPane(
     modifier: Modifier = Modifier,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
+    onOpenVisualTool: (VisualToolType) -> Unit = {},
     connectActions: OverviewConnectActions = OverviewConnectActions(),
     supportSlot: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(24.dp),
@@ -110,6 +112,7 @@ fun DeviceOverviewPane(
                 onExportMarkdown = onExportMarkdown,
                 onPrint = onPrint,
                 onOpenNewWindow = onOpenNewWindow,
+                onOpenVisualTool = onOpenVisualTool,
                 connectActions = connectActions,
                 supportSlot = supportSlot,
                 contentPadding = phonePadding,
@@ -126,6 +129,7 @@ fun DeviceOverviewPane(
             onExportMarkdown = onExportMarkdown,
             onPrint = onPrint,
             onOpenNewWindow = onOpenNewWindow,
+            onOpenVisualTool = onOpenVisualTool,
             connectActions = connectActions,
             supportSlot = supportSlot,
             contentPadding = contentPadding,
@@ -187,6 +191,7 @@ private fun DeviceOverviewBody(
     onExportMarkdown: () -> Unit,
     onPrint: () -> Unit,
     onOpenNewWindow: () -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
     connectActions: OverviewConnectActions,
     supportSlot: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
@@ -194,9 +199,11 @@ private fun DeviceOverviewBody(
 ) {
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    val densityEntry = entries.firstOrNull { it.id == "screen_density" }
-    val resolutionEntry = entries.firstOrNull { it.id == "display_0_resolution_px" }
-    val (shareDeviceName, emailOsSummary) = resolveShareDeviceInfo(context, entries, highlights.modelName)
+    val densityEntry = remember(entries) { entries.firstOrNull { it.id == "screen_density" } }
+    val resolutionEntry = remember(entries) { entries.firstOrNull { it.id == "display_0_resolution_px" } }
+    val (shareDeviceName, emailOsSummary) = remember(context, entries, highlights.modelName) {
+        resolveShareDeviceInfo(context, entries, highlights.modelName)
+    }
     val densityLabel = if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
         "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
     } else {
@@ -224,6 +231,8 @@ private fun DeviceOverviewBody(
                 )
 
                 LiveWindowMonitorCard(snapshot = snapshot)
+
+                InteractiveDisplayToolsCard(onOpenVisualTool = onOpenVisualTool)
 
                 QuickActionsCard(
                     onCopyAll = onCopyAll,
@@ -439,6 +448,43 @@ private fun LiveWindowMonitorCard(snapshot: LiveEnvironmentSnapshot) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             WindowSizeClassVisualizer(widthDp = snapshot.windowWidthDp)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InteractiveDisplayToolsCard(onOpenVisualTool: (VisualToolType) -> Unit) {
+    ElevatedCard(
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.sheet_display_tools_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.sheet_display_tools_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VisualToolType.entries.forEachIndexed { index, tool ->
+                    QuickActionButton(
+                        icon = iconForVisualTool(tool),
+                        label = stringResource(tool.titleRes),
+                        onClick = { onOpenVisualTool(tool) },
+                        primary = index == 0,
+                    )
+                }
+            }
         }
     }
 }
