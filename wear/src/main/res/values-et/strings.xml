@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Andmed puuduvad</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Saada näitajad seotud telefoni</string>
-    <string name="wear_cd_highlights">Kella esiletõstmised ja fakt</string>
 </resources>

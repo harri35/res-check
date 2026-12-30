@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Keine Daten verfügbar</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Daten an gekoppeltes Handy senden</string>
-    <string name="wear_cd_highlights">Highlights und Fakten der Uhr</string>
 </resources>

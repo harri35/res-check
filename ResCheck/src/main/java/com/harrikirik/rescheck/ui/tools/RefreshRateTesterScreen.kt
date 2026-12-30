@@ -184,21 +184,28 @@ fun RefreshRateTesterScreen(
         isTvMode = isTvMode,
     )
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier
+    val surfaceModifier = if (isTvMode) {
+        modifier.fillMaxSize()
+    } else {
+        modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
             .focusable()
             .onPreviewKeyEvent { event ->
                 handleVrrModeKey(event, controller.motionMode, onSelectMode)
-            },
+            }
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        modifier = surfaceModifier,
     ) {
         RefreshRateTesterBody(
             reportedHz = reportedHz,
             supportedRates = supportedRates,
             frameSnapshot = controller.frameSnapshot,
             trackState = trackState,
+            tvToggleFocusRequester = focusRequester,
             onModeSelected = onSelectMode,
             onDragStart = controller::onDragStart,
             onDragMove = controller::onDragMove,
@@ -354,6 +361,7 @@ private fun RefreshRateTesterBody(
     supportedRates: List<Int>,
     frameSnapshot: FrameRateSnapshot,
     trackState: VrrTrackUiState,
+    tvToggleFocusRequester: FocusRequester,
     onModeSelected: (VrrMotionMode) -> Unit,
     onDragStart: (Float) -> Unit,
     onDragMove: (Float) -> Unit,
@@ -372,7 +380,7 @@ private fun RefreshRateTesterBody(
             modifier = Modifier.widthIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            VrrHeaderRow(onClose = onClose)
+            VrrHeaderRow(isTvMode = trackState.isTvMode, onClose = onClose)
             VrrMetricsCard(
                 reportedHz = reportedHz,
                 frameSnapshot = frameSnapshot,
@@ -381,6 +389,7 @@ private fun RefreshRateTesterBody(
             )
             VrrMotionTrackCard(
                 state = trackState,
+                tvToggleFocusRequester = tvToggleFocusRequester,
                 onModeSelected = onModeSelected,
                 onDragStart = onDragStart,
                 onDragMove = onDragMove,
@@ -395,7 +404,7 @@ private fun RefreshRateTesterBody(
 }
 
 @Composable
-private fun VrrHeaderRow(onClose: () -> Unit) {
+private fun VrrHeaderRow(isTvMode: Boolean, onClose: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -407,14 +416,16 @@ private fun VrrHeaderRow(onClose: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        ) {
-            Icon(
-                imageVector = ResCheckIcons.Close,
-                contentDescription = stringResource(R.string.cd_close_tool),
-            )
+        if (!isTvMode) {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+            ) {
+                Icon(
+                    imageVector = ResCheckIcons.Close,
+                    contentDescription = stringResource(R.string.cd_close_tool),
+                )
+            }
         }
     }
 }
@@ -494,9 +505,11 @@ private fun VrrSecondaryStat(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun VrrMotionTrackCard(
     state: VrrTrackUiState,
+    tvToggleFocusRequester: FocusRequester,
     onModeSelected: (VrrMotionMode) -> Unit,
     onDragStart: (Float) -> Unit,
     onDragMove: (Float) -> Unit,
@@ -507,8 +520,8 @@ private fun VrrMotionTrackCard(
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val isInteractiveDrag = state.motionMode == VrrMotionMode.TOUCH_OR_IDLE && !state.isTvMode
     val hintRes = when {
+        state.isTvMode -> R.string.tool_vrr_hint_tv
         state.motionMode == VrrMotionMode.CONTINUOUS -> R.string.tool_vrr_hint_continuous
-        state.isTvMode -> R.string.tool_vrr_hint_idle
         else -> R.string.tool_vrr_hint_touch
     }
 
@@ -527,33 +540,55 @@ private fun VrrMotionTrackCard(
                 onDragMove = onDragMove,
                 onDragEnd = onDragEnd,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                VrrMotionMode.entries.forEach { mode ->
-                    val labelRes = if (mode == VrrMotionMode.TOUCH_OR_IDLE && state.isTvMode) {
-                        R.string.tool_vrr_mode_idle
-                    } else {
-                        mode.labelRes
-                    }
-                    val label = stringResource(labelRes)
-                    if (mode == state.motionMode) {
-                        FilledTonalButton(onClick = { onModeSelected(mode) }, modifier = Modifier.weight(1f)) {
-                            Text(text = label, maxLines = 1)
-                        }
-                    } else {
-                        OutlinedButton(onClick = { onModeSelected(mode) }, modifier = Modifier.weight(1f)) {
-                            Text(text = label, maxLines = 1)
-                        }
-                    }
-                }
-            }
+            VrrModeControlsRow(
+                state = state,
+                tvToggleFocusRequester = tvToggleFocusRequester,
+                onModeSelected = onModeSelected,
+            )
             Text(
                 text = stringResource(hintRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun VrrModeControlsRow(
+    state: VrrTrackUiState,
+    tvToggleFocusRequester: FocusRequester,
+    onModeSelected: (VrrMotionMode) -> Unit,
+) {
+    if (state.isTvMode) {
+        val isRunning = state.motionMode == VrrMotionMode.CONTINUOUS
+        val nextMode = if (isRunning) VrrMotionMode.TOUCH_OR_IDLE else VrrMotionMode.CONTINUOUS
+        val toggleLabel = stringResource(if (isRunning) R.string.tool_vrr_tv_stop else R.string.tool_vrr_tv_start)
+        FilledTonalButton(
+            onClick = { onModeSelected(nextMode) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(tvToggleFocusRequester),
+        ) {
+            Text(text = toggleLabel, maxLines = 1)
+        }
+        return
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        VrrMotionMode.entries.forEach { mode ->
+            val label = stringResource(mode.labelRes)
+            if (mode == state.motionMode) {
+                FilledTonalButton(onClick = { onModeSelected(mode) }, modifier = Modifier.weight(1f)) {
+                    Text(text = label, maxLines = 1)
+                }
+            } else {
+                OutlinedButton(onClick = { onModeSelected(mode) }, modifier = Modifier.weight(1f)) {
+                    Text(text = label, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -570,8 +605,8 @@ private fun VrrMotionTrackBar(
     onDragMove: (Float) -> Unit,
     onDragEnd: () -> Unit,
 ) {
+    val showPuck = !(state.isTvMode && state.motionMode == VrrMotionMode.TOUCH_OR_IDLE)
     val activeBarColor = when {
-        state.motionMode == VrrMotionMode.TOUCH_OR_IDLE && state.isTvMode -> barColor.copy(alpha = 0.4f)
         state.isTouchDragging -> barColor
         isInteractiveDrag -> barColor.copy(alpha = 0.88f)
         else -> barColor
@@ -590,12 +625,13 @@ private fun VrrMotionTrackBar(
             ),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            if (!showPuck) return@Canvas
             val puckWidth = size.width * PUCK_WIDTH_FRACTION
             val travel = (size.width - puckWidth).coerceAtLeast(0f)
-            val normalized = when {
-                state.motionMode == VrrMotionMode.CONTINUOUS -> 0.5f + 0.5f * sin(state.motionPhase * TWO_PI)
-                state.isTvMode -> 0.5f
-                else -> state.touchPuckPosition
+            val normalized = if (state.motionMode == VrrMotionMode.CONTINUOUS) {
+                0.5f + 0.5f * sin(state.motionPhase * TWO_PI)
+            } else {
+                state.touchPuckPosition
             }
             val left = travel * normalized
             val top = size.height * 0.18f

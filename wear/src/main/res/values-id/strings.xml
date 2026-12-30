@@ -17,5 +17,4 @@
     <string name="wear_no_specs">Tidak ada data tersedia</string>
     <string name="wear_api_short">API %1$d</string>
     <string name="wear_cd_send_to_phone">Kirim spesifikasi ke ponsel terhubung</string>
-    <string name="wear_cd_highlights">Sorotan dan fakta jam</string>
 </resources>

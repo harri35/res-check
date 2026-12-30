@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -45,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -60,6 +63,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -113,30 +117,30 @@ fun GridCutoutInspectorScreen(
     val densityDpi = LocalConfiguration.current.densityDpi
     val view = LocalView.current
     val insetKey = rememberObservedGridInsets(composeDensity, LocalLayoutDirection.current)
-    val focusRequester = remember { FocusRequester() }
+    val canvasFocusRequester = remember { FocusRequester() }
+    val hudFocusRequester = remember { FocusRequester() }
+    GridFocusEffect(showHud, isTvMode, hudFocusRequester, canvasFocusRequester)
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
+    val interactionModifier = if (isTvMode) {
+        Modifier.focusRequester(canvasFocusRequester).focusable()
+    } else {
+        Modifier
+            .focusRequester(canvasFocusRequester)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { showHud = !showHud },
+            )
     }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(GRID_BG_COLOR)
-            .focusRequester(focusRequester)
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.H) {
-                    showHud = !showHud
-                    true
-                } else {
-                    false
-                }
+                handleGridKeyEvent(event, showHud = showHud, isTvMode = isTvMode) { showHud = !showHud }
             }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { showHud = !showHud },
-            ),
+            .then(interactionModifier),
     ) {
         val widthPx = with(composeDensity) { maxWidth.toPx().roundToInt() }
         val heightPx = with(composeDensity) { maxHeight.toPx().roundToInt() }
@@ -156,9 +160,45 @@ fun GridCutoutInspectorScreen(
             snapshot = snapshot,
             unitMode = unitMode,
             isTvMode = isTvMode,
+            hudFocusRequester = hudFocusRequester,
             onUnitModeChange = { unitMode = it },
+            onHideOverlay = { showHud = false },
             onClose = onClose,
         )
+    }
+}
+
+@Composable
+private fun GridFocusEffect(
+    showHud: Boolean,
+    isTvMode: Boolean,
+    hudFocusRequester: FocusRequester,
+    canvasFocusRequester: FocusRequester,
+) {
+    LaunchedEffect(showHud, isTvMode) {
+        withFrameNanos { }
+        if (isTvMode && showHud) {
+            runCatching { hudFocusRequester.requestFocus() }
+        } else {
+            runCatching { canvasFocusRequester.requestFocus() }
+        }
+    }
+}
+
+private fun handleGridKeyEvent(
+    event: androidx.compose.ui.input.key.KeyEvent,
+    showHud: Boolean,
+    isTvMode: Boolean,
+    onToggleHud: () -> Unit,
+): Boolean {
+    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) return false
+    val isActivationKey = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.Spacebar
+    val shouldRestoreHiddenTvHud = isTvMode && !showHud && isActivationKey
+    return if (event.key == Key.H || shouldRestoreHiddenTvHud) {
+        onToggleHud()
+        true
+    } else {
+        false
     }
 }
 
@@ -169,7 +209,9 @@ private fun BoxScope.GridInspectorHudOverlay(
     snapshot: GridInspectorSnapshot,
     unitMode: GridUnitMode,
     isTvMode: Boolean,
+    hudFocusRequester: FocusRequester,
     onUnitModeChange: (GridUnitMode) -> Unit,
+    onHideOverlay: () -> Unit,
     onClose: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -182,20 +224,25 @@ private fun BoxScope.GridInspectorHudOverlay(
             snapshot = snapshot,
             unitMode = unitMode,
             isTvMode = isTvMode,
+            hudFocusRequester = hudFocusRequester,
             onUnitModeChange = onUnitModeChange,
+            onHideOverlay = onHideOverlay,
+            onClose = onClose,
         )
     }
 
-    AnimatedVisibility(
-        visible = showHud,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .safeDrawingPadding()
-            .padding(16.dp),
-    ) {
-        GridCloseChip(onClose = onClose)
+    if (!isTvMode) {
+        AnimatedVisibility(
+            visible = showHud,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .safeDrawingPadding()
+                .padding(16.dp),
+        ) {
+            GridCloseChip(onClose = onClose)
+        }
     }
 }
 
@@ -363,12 +410,16 @@ private fun GridCloseChip(onClose: () -> Unit) {
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun GridInspectorHudCard(
     snapshot: GridInspectorSnapshot,
     unitMode: GridUnitMode,
     isTvMode: Boolean,
+    hudFocusRequester: FocusRequester,
     onUnitModeChange: (GridUnitMode) -> Unit,
+    onHideOverlay: () -> Unit,
+    onClose: () -> Unit,
 ) {
     Surface(
         color = Color(0xFF101824).copy(alpha = HUD_ALPHA),
@@ -378,11 +429,7 @@ private fun GridInspectorHudCard(
         modifier = Modifier
             .padding(24.dp)
             .widthIn(max = 380.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {},
-            ),
+            .pointerInput(Unit) { detectTapGestures {} },
     ) {
         Column(
             modifier = Modifier
@@ -397,12 +444,37 @@ private fun GridInspectorHudCard(
                 color = Color.White,
             )
             GridHudMetrics(snapshot = snapshot, isTvMode = isTvMode)
-            GridUnitToggleRow(unitMode = unitMode, onUnitModeChange = onUnitModeChange)
+            GridUnitToggleRow(
+                unitMode = unitMode,
+                onUnitModeChange = onUnitModeChange,
+                firstButtonFocusRequester = if (isTvMode) hudFocusRequester else null,
+            )
+            if (isTvMode) {
+                GridTvActionsRow(onHideOverlay = onHideOverlay, onClose = onClose)
+            }
             Text(
-                text = stringResource(R.string.tool_grid_tap_hint),
+                text = stringResource(if (isTvMode) R.string.tool_grid_tv_hint else R.string.tool_grid_tap_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB0BEC5),
             )
+        }
+    }
+}
+
+@Composable
+private fun GridTvActionsRow(
+    onHideOverlay: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(onClick = onHideOverlay, modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.tool_grid_hide_overlay), maxLines = 1, color = Color.White)
+        }
+        OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.action_close), maxLines = 1, color = Color.White)
         }
     }
 }
@@ -486,6 +558,7 @@ private fun GridMetricLine(label: String, value: String) {
 private fun GridUnitToggleRow(
     unitMode: GridUnitMode,
     onUnitModeChange: (GridUnitMode) -> Unit,
+    firstButtonFocusRequester: FocusRequester? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -495,7 +568,9 @@ private fun GridUnitToggleRow(
             label = stringResource(R.string.tool_grid_unit_dp),
             selected = unitMode == GridUnitMode.DP,
             onClick = { onUnitModeChange(GridUnitMode.DP) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(if (firstButtonFocusRequester != null) Modifier.focusRequester(firstButtonFocusRequester) else Modifier),
         )
         GridUnitOptionButton(
             label = stringResource(R.string.tool_grid_unit_px),
