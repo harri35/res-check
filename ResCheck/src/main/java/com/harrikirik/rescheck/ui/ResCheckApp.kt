@@ -78,6 +78,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import androidx.window.core.layout.WindowSizeClass
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ExportFormat
@@ -690,6 +691,12 @@ private fun AdaptiveListDetailNavHost(
             fadeIn(tween(POP_ENTER_FADE_MS)) togetherWith
                 fadeOut(tween(POP_EXIT_FADE_MS)) +
                 slideOutHorizontally(tween(POP_EXIT_SLIDE_MS)) { it / SLIDE_OFFSET_DIVISOR }
+        },
+        predictivePopTransitionSpec = { swipeEdge ->
+            val direction = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
+            fadeIn(tween(POP_ENTER_FADE_MS)) togetherWith
+                fadeOut(tween(POP_EXIT_FADE_MS)) +
+                slideOutHorizontally(tween(POP_EXIT_SLIDE_MS)) { direction * (it / SLIDE_OFFSET_DIVISOR) }
         },
         entryProvider = entryProvider {
             entry<SpecListRoute>(

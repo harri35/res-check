@@ -199,9 +199,11 @@ private fun DeviceOverviewBody(
 ) {
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    val densityEntry = entries.firstOrNull { it.id == "screen_density" }
-    val resolutionEntry = entries.firstOrNull { it.id == "display_0_resolution_px" }
-    val (shareDeviceName, emailOsSummary) = resolveShareDeviceInfo(context, entries, highlights.modelName)
+    val densityEntry = remember(entries) { entries.firstOrNull { it.id == "screen_density" } }
+    val resolutionEntry = remember(entries) { entries.firstOrNull { it.id == "display_0_resolution_px" } }
+    val (shareDeviceName, emailOsSummary) = remember(context, entries, highlights.modelName) {
+        resolveShareDeviceInfo(context, entries, highlights.modelName)
+    }
     val densityLabel = if (densityEntry?.densityBucket != null && densityEntry.densityDpi != null) {
         "${densityEntry.densityBucket} · ${densityEntry.densityDpi} dpi"
     } else {

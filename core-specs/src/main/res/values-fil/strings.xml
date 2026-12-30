@@ -690,7 +690,7 @@
     <string name="tool_uniformity_gray_50">50% Gray</string>
     <string name="tool_uniformity_gradient">Color gradient</string>
     <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
-    <string name="tool_uniformity_hint">I-tap para sa susunod · Pindutin nang matagal para sa controls · Back para lumabas</string>
+    <string name="tool_uniformity_hint">I-tap para sa susunod · Pindutin nang matagal para lumabas o makita ang info</string>
     <string name="tool_uniformity_tv_hint">Kaliwa / Kanan para sa kulay · Back para lumabas</string>
     <string name="tool_uniformity_wear_hint">I-tap para sa susunod · Mag-swipe pakanan para lumabas</string>
 

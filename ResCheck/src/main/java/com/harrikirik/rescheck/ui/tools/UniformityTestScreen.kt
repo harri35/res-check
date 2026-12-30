@@ -53,7 +53,7 @@ import com.harrikirik.rescheck.model.UniformityPattern
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import kotlinx.coroutines.delay
 
-private const val HUD_AUTO_HIDE_DELAY_MS = 2_500L
+private const val HUD_AUTO_HIDE_DELAY_MS = 4_000L
 private const val GRADIENT_BAND_COUNT = 4
 private val UNIFORMITY_HUD_BG = Color(0xCC11161E)
 

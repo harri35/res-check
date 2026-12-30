@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.widthIn
@@ -31,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -149,20 +151,51 @@ fun GridCutoutInspectorScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        AnimatedVisibility(
-            visible = showHud,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            GridInspectorHudCard(
-                snapshot = snapshot,
-                unitMode = unitMode,
-                isTvMode = isTvMode,
-                onUnitModeChange = { unitMode = it },
-                onClose = onClose,
-            )
-        }
+        GridInspectorHudOverlay(
+            showHud = showHud,
+            snapshot = snapshot,
+            unitMode = unitMode,
+            isTvMode = isTvMode,
+            onUnitModeChange = { unitMode = it },
+            onClose = onClose,
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun BoxScope.GridInspectorHudOverlay(
+    showHud: Boolean,
+    snapshot: GridInspectorSnapshot,
+    unitMode: GridUnitMode,
+    isTvMode: Boolean,
+    onUnitModeChange: (GridUnitMode) -> Unit,
+    onClose: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = showHud,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(Alignment.Center),
+    ) {
+        GridInspectorHudCard(
+            snapshot = snapshot,
+            unitMode = unitMode,
+            isTvMode = isTvMode,
+            onUnitModeChange = onUnitModeChange,
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showHud,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .safeDrawingPadding()
+            .padding(16.dp),
+    ) {
+        GridCloseChip(onClose = onClose)
     }
 }
 
@@ -299,12 +332,43 @@ private fun DrawScope.drawTvOverscanBox() {
 }
 
 @Composable
+private fun GridCloseChip(onClose: () -> Unit) {
+    Surface(
+        onClick = onClose,
+        color = Color(0xFF101824).copy(alpha = HUD_ALPHA),
+        contentColor = Color.White,
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .sizeIn(minHeight = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = ResCheckIcons.Close,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.action_close),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
 private fun GridInspectorHudCard(
     snapshot: GridInspectorSnapshot,
     unitMode: GridUnitMode,
     isTvMode: Boolean,
     onUnitModeChange: (GridUnitMode) -> Unit,
-    onClose: () -> Unit,
 ) {
     Surface(
         color = Color(0xFF101824).copy(alpha = HUD_ALPHA),
@@ -326,40 +390,18 @@ private fun GridInspectorHudCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            GridHudHeader(onClose = onClose)
+            Text(
+                text = stringResource(R.string.tool_grid_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+            )
             GridHudMetrics(snapshot = snapshot, isTvMode = isTvMode)
             GridUnitToggleRow(unitMode = unitMode, onUnitModeChange = onUnitModeChange)
             Text(
                 text = stringResource(R.string.tool_grid_tap_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB0BEC5),
-            )
-        }
-    }
-}
-
-@Composable
-private fun GridHudHeader(onClose: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.tool_grid_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        ) {
-            Icon(
-                imageVector = ResCheckIcons.Close,
-                contentDescription = stringResource(R.string.cd_close_tool),
-                tint = Color.White,
             )
         }
     }

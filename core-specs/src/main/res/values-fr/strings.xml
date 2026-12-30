@@ -690,7 +690,7 @@
     <string name="tool_uniformity_gray_50">Gris 50 %</string>
     <string name="tool_uniformity_gradient">Dégradé de couleurs</string>
     <string name="tool_uniformity_slide_header">%1$s (%2$d/%3$d)</string>
-    <string name="tool_uniformity_hint">Touchez pour suivant · Appui long pour contrôles · Retour pour quitter</string>
+    <string name="tool_uniformity_hint">Touchez pour suivant · Appui long pour quitter ou voir les infos</string>
     <string name="tool_uniformity_tv_hint">Gauche / Droite pour couleurs · Retour pour quitter</string>
     <string name="tool_uniformity_wear_hint">Touchez pour suivant · Balayez à droite pour quitter</string>
 
