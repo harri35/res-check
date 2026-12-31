@@ -738,6 +738,7 @@ private fun AdaptiveListDetailNavHost(
             }
 
             entry<SpecDetailRoute>(
+                clazzContentKey = { "spec_detail_${it.specId}" },
                 metadata = ListDetailSceneStrategy.detailPane() + fastPaneAnimation,
             ) { route ->
                 SpecDetailRouteContent(
