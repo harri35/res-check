@@ -770,8 +770,8 @@ private object CameraLensDeduplicator {
         val area = cameraSensorAreaMm2(camera) ?: return false
         val (maxArea, maxPixels) = maxMetricsByKey[key] ?: return false
         val pixels = cameraPixelArea(camera)
-        val notHigherPixelCount = pixels == null || maxPixels == null || pixels < maxPixels
-        return area < maxArea * CROP_SENSOR_AREA_RATIO && notHigherPixelCount
+        val hasLowerPixelCount = pixels != null && maxPixels != null && pixels < maxPixels
+        return area < maxArea * CROP_SENSOR_AREA_RATIO && hasLowerPixelCount
     }
 
     private fun standaloneOpticalGroupKey(camera: CameraSpecCollector.RawCameraInfo): StandaloneOpticalGroupKey? {

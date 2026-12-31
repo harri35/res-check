@@ -310,4 +310,30 @@ class CameraSpecCollectorTest {
             CameraSpecCollector.countDistinctOverviewCameras(quadBackIdenticalPair).map { it.cameraId },
         )
     }
+
+    @Test
+    fun countDistinctOverviewCameras_preservesStandaloneCameraWhenPixelCountsAreUnknown() {
+        val camerasWithMissingPixels = listOf(
+            RawCameraInfo(
+                cameraId = "1",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 4.56f,
+                sensorHeightMm = 3.42f,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+            RawCameraInfo(
+                cameraId = "3",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 3.78f,
+                sensorHeightMm = 2.6f,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+        )
+        assertEquals(
+            listOf("1", "3"),
+            CameraSpecCollector.countDistinctOverviewCameras(camerasWithMissingPixels).map { it.cameraId },
+        )
+    }
 }

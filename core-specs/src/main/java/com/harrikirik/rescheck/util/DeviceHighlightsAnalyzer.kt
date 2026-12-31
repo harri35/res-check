@@ -338,9 +338,9 @@ object DeviceHighlightsAnalyzer {
     ) {
         val dpi = densityEntry?.densityDpi ?: return
         if (dpi < SHARP_DPI_THRESHOLD) return
-        val physicalPpi = parsePhysicalPpi(physicalDpiEntry)
-        if (physicalPpi != null && physicalPpi < SHARP_DPI_THRESHOLD) return
-        val displayedDpi = if (physicalPpi != null && dpi > physicalPpi * MAX_LOGICAL_DPI_ZOOM_RATIO) {
+        val physicalPpi = parsePhysicalPpi(physicalDpiEntry) ?: return
+        if (physicalPpi < SHARP_DPI_THRESHOLD) return
+        val displayedDpi = if (dpi > physicalPpi * MAX_LOGICAL_DPI_ZOOM_RATIO) {
             physicalPpi.roundToInt()
         } else {
             dpi

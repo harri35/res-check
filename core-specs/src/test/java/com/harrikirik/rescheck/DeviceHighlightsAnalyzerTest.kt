@@ -132,6 +132,30 @@ class DeviceHighlightsAnalyzerTest {
     }
 
     @Test
+    fun resolveHighlights_missingOrInvalidPhysicalDpiSuppressesSharpScreenHighlight() {
+        val missingPhysicalResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Virtual Display"),
+                entry("screen_density", "540 dpi (XXXHDPI)", dpi = 540, bucket = "XXXHDPI"),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 320, windowHeightDp = 684),
+            identity = DeviceIdentity(deviceCodename = "virt", model = "Virtual Display", manufacturer = "OEM", sdkInt = 34),
+        )
+        val zeroPhysicalResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Zero PPI Display"),
+                entry("display_0_physical_dpi", "0.0/0.0"),
+                entry("screen_density", "540 dpi (XXXHDPI)", dpi = 540, bucket = "XXXHDPI"),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 320, windowHeightDp = 684),
+            identity = DeviceIdentity(deviceCodename = "zero", model = "Zero PPI Display", manufacturer = "OEM", sdkInt = 34),
+        )
+
+        assertTrue(missingPhysicalResult.specs.none { it.category == HighlightCategory.DISPLAY_CLARITY })
+        assertTrue(zeroPhysicalResult.specs.none { it.category == HighlightCategory.DISPLAY_CLARITY })
+    }
+
+    @Test
     fun resolveHighlights_wearDeviceKeepsCompactThreeHighlightCap() {
         val entries = listOf(
             entry("device_model", "Pixel Watch 3"),
