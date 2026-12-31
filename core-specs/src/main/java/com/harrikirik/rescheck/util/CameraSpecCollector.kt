@@ -775,11 +775,15 @@ private object CameraLensDeduplicator {
     }
 
     private fun standaloneOpticalGroupKey(camera: CameraSpecCollector.RawCameraInfo): StandaloneOpticalGroupKey? {
+        val facing = camera.facing
+        val isBuiltIn = facing == CameraSpecCollector.CameraFacing.BACK ||
+            facing == CameraSpecCollector.CameraFacing.FRONT
+        if (!isBuiltIn) return null
         val focals = camera.focalLengthsMm.filter { it > 0f }
         val apertures = camera.apertures.filter { it > 0f }
         if (focals.size != 1 || apertures.size != 1) return null
         return StandaloneOpticalGroupKey(
-            facing = camera.facing,
+            facing = facing,
             focalDeciMm = (focals.first().toDouble() * FOCAL_KEY_SCALE).roundToInt(),
             apertureCenti = (apertures.first().toDouble() * APERTURE_KEY_SCALE).roundToInt(),
         )

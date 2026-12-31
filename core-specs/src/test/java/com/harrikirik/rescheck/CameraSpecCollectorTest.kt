@@ -336,4 +336,34 @@ class CameraSpecCollectorTest {
             CameraSpecCollector.countDistinctOverviewCameras(camerasWithMissingPixels).map { it.cameraId },
         )
     }
+
+    @Test
+    fun countDistinctOverviewCameras_doesNotCollapseIndependentExternalCameras() {
+        val externalWebcams = listOf(
+            RawCameraInfo(
+                cameraId = "100",
+                facing = CameraFacing.EXTERNAL,
+                pixelArrayWidth = 3840,
+                pixelArrayHeight = 2160,
+                sensorWidthMm = 6.4f,
+                sensorHeightMm = 3.6f,
+                apertures = listOf(2.0f),
+                focalLengthsMm = listOf(3.5f),
+            ),
+            RawCameraInfo(
+                cameraId = "101",
+                facing = CameraFacing.EXTERNAL,
+                pixelArrayWidth = 1920,
+                pixelArrayHeight = 1080,
+                sensorWidthMm = 4.8f,
+                sensorHeightMm = 2.7f,
+                apertures = listOf(2.0f),
+                focalLengthsMm = listOf(3.5f),
+            ),
+        )
+        assertEquals(
+            listOf("100", "101"),
+            CameraSpecCollector.countDistinctOverviewCameras(externalWebcams).map { it.cameraId },
+        )
+    }
 }
