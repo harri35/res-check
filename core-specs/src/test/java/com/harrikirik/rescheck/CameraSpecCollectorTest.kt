@@ -156,6 +156,13 @@ class CameraSpecCollectorTest {
 
         assertEquals(listOf("2", "3", "4"), partitioned.primaryLenses.map { it.cameraId })
         assertEquals(listOf("5", "6"), partitioned.subCameraIds)
+        val lens2 = partitioned.primaryLenses.first { it.cameraId == "2" }
+        val lens3 = partitioned.primaryLenses.first { it.cameraId == "3" }
+        val lens4 = partitioned.primaryLenses.first { it.cameraId == "4" }
+        assertEquals(8160 to 6144, lens2.pixelArrayWidth to lens2.pixelArrayHeight)
+        assertEquals(8000 to 6000, lens3.pixelArrayWidth to lens3.pixelArrayHeight)
+        assertEquals(8064 to 6048, lens4.pixelArrayWidth to lens4.pixelArrayHeight)
+        assertEquals("48.8 MP", CameraSpecCollector.formatMegapixels(lens4.pixelArrayWidth, lens4.pixelArrayHeight))
     }
 
     @Test
@@ -201,6 +208,55 @@ class CameraSpecCollectorTest {
         val partitioned = CameraSpecCollector.partitionPhysicalLenses(lenses)
         assertEquals(listOf("2"), partitioned.primaryLenses.map { it.cameraId })
         assertEquals(listOf("9"), partitioned.subCameraIds)
+    }
+
+    @Test
+    fun partitionPhysicalLenses_inheritsMaxResolutionOnlyFromBackwardCompatibleCollapsedCrops() {
+        val pixel9ProXlLenses = listOf(
+            RawPhysicalLensInfo("2", 8160, 6144, 9.79f, 7.37f, listOf(1.68f), listOf(6.9f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("3", 4032, 3024, 5.64f, 4.23f, listOf(1.7f), listOf(2.02f), hasOis = false, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("4", 4032, 3024, 5.64f, 4.23f, listOf(2.8f), listOf(17.91f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("5", 8160, 6144, 4.90f, 3.69f, listOf(1.68f), listOf(6.9f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("6", 8064, 6048, 2.82f, 2.12f, listOf(2.8f), listOf(17.91f), hasOis = true, colorFilterArrangement = 0),
+            RawPhysicalLensInfo("9", 8064, 6048, 2.82f, 2.12f, listOf(1.7f), listOf(2.02f), hasOis = false, colorFilterArrangement = 0),
+        )
+        val partitioned9ProXl = CameraSpecCollector.partitionPhysicalLenses(pixel9ProXlLenses)
+        assertEquals(listOf("2", "3", "4"), partitioned9ProXl.primaryLenses.map { it.cameraId })
+        assertEquals(listOf("5", "6", "9"), partitioned9ProXl.subCameraIds)
+        assertEquals(
+            8064 to 6048,
+            partitioned9ProXl.primaryLenses.first { it.cameraId == "3" }.let { it.pixelArrayWidth to it.pixelArrayHeight },
+        )
+        assertEquals(
+            8064 to 6048,
+            partitioned9ProXl.primaryLenses.first { it.cameraId == "4" }.let { it.pixelArrayWidth to it.pixelArrayHeight },
+        )
+
+        // A non-backward-compatible aux sensor with matching optics must NOT upgrade a primary lens.
+        val withAuxSensor = listOf(
+            RawPhysicalLensInfo("2", 4000, 3000, 5.6f, 4.2f, listOf(1.8f), listOf(5.0f), colorFilterArrangement = 0, isBackwardCompatible = true),
+            RawPhysicalLensInfo("9", 8000, 6000, 2.8f, 2.1f, listOf(1.8f), listOf(5.0f), colorFilterArrangement = 0, isBackwardCompatible = false),
+        )
+        val partitionedAux = CameraSpecCollector.partitionPhysicalLenses(withAuxSensor)
+        assertEquals(
+            4000 to 3000,
+            partitionedAux.primaryLenses.single().let { it.pixelArrayWidth to it.pixelArrayHeight },
+        )
+
+        // Distinct non-collapsed lenses sharing an optical group must NOT overwrite each other's pixels.
+        val distinctSameAreaPair = listOf(
+            RawPhysicalLensInfo("10", 4000, 3000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
+            RawPhysicalLensInfo("11", 8000, 6000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
+        )
+        val partitionedDistinct = CameraSpecCollector.partitionPhysicalLenses(distinctSameAreaPair)
+        assertEquals(
+            4000 to 3000,
+            partitionedDistinct.primaryLenses.first { it.cameraId == "10" }.let { it.pixelArrayWidth to it.pixelArrayHeight },
+        )
+        assertEquals(
+            8000 to 6000,
+            partitionedDistinct.primaryLenses.first { it.cameraId == "11" }.let { it.pixelArrayWidth to it.pixelArrayHeight },
+        )
     }
 
     @Test

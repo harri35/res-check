@@ -174,8 +174,13 @@ object DeviceFunFactCatalog {
             modelContains = listOf("pixel 10"),
         ),
         FunFactRule(
+            factRes = R.string.fun_fact_pixel_9a,
+            deviceExact = setOf("tegu"),
+            modelContains = listOf("pixel 9a"),
+        ),
+        FunFactRule(
             factRes = R.string.fun_fact_pixel_9,
-            deviceExact = setOf("tokay", "caiman", "komodo", "tegu"),
+            deviceExact = setOf("tokay", "caiman", "komodo"),
             modelContains = listOf("pixel 9"),
         ),
         FunFactRule(

@@ -688,6 +688,29 @@ private object CameraLensDeduplicator {
         lenses: List<CameraSpecCollector.RawPhysicalLensInfo>,
     ): CameraSpecCollector.PartitionedPhysicalLenses {
         if (lenses.isEmpty()) return CameraSpecCollector.PartitionedPhysicalLenses(emptyList(), emptyList())
+        val maxAreaByKey = buildMaxSensorAreaByKey(lenses)
+        val primary = ArrayList<CameraSpecCollector.RawPhysicalLensInfo>(lenses.size)
+        val subIds = ArrayList<String>()
+        val collapsedMaxPixelsByKey = HashMap<OpticalGroupKey, Pair<Int, Int>>()
+        for (lens in lenses) {
+            if (isCroppedOrAuxSubCamera(lens, maxAreaByKey)) {
+                subIds.add(lens.cameraId)
+                recordCollapsedPixelResolution(lens, collapsedMaxPixelsByKey)
+            } else {
+                primary.add(lens)
+            }
+        }
+        val upgradedPrimary = if (collapsedMaxPixelsByKey.isEmpty()) {
+            primary
+        } else {
+            primary.map { upgradePrimaryLensResolution(it, collapsedMaxPixelsByKey) }
+        }
+        return CameraSpecCollector.PartitionedPhysicalLenses(primaryLenses = upgradedPrimary, subCameraIds = subIds)
+    }
+
+    private fun buildMaxSensorAreaByKey(
+        lenses: List<CameraSpecCollector.RawPhysicalLensInfo>,
+    ): Map<OpticalGroupKey, Double> {
         val maxAreaByKey = HashMap<OpticalGroupKey, Double>()
         for (lens in lenses) {
             if (!lens.isBackwardCompatible) continue
@@ -698,16 +721,39 @@ private object CameraLensDeduplicator {
                 maxAreaByKey[key] = area
             }
         }
-        val primary = ArrayList<CameraSpecCollector.RawPhysicalLensInfo>(lenses.size)
-        val subIds = ArrayList<String>()
-        for (lens in lenses) {
-            if (isCroppedOrAuxSubCamera(lens, maxAreaByKey)) {
-                subIds.add(lens.cameraId)
-            } else {
-                primary.add(lens)
+        return maxAreaByKey
+    }
+
+    private fun recordCollapsedPixelResolution(
+        lens: CameraSpecCollector.RawPhysicalLensInfo,
+        maxPixelsByKey: MutableMap<OpticalGroupKey, Pair<Int, Int>>,
+    ) {
+        if (!lens.isBackwardCompatible) return
+        val key = opticalGroupKey(lens) ?: return
+        val width = lens.pixelArrayWidth
+        val height = lens.pixelArrayHeight
+        val pixelArea = lens.pixelArea
+        if (width != null && height != null && pixelArea != null) {
+            val existingArea = maxPixelsByKey[key]?.let { it.first.toLong() * it.second.toLong() }
+            if (existingArea == null || pixelArea > existingArea) {
+                maxPixelsByKey[key] = width to height
             }
         }
-        return CameraSpecCollector.PartitionedPhysicalLenses(primaryLenses = primary, subCameraIds = subIds)
+    }
+
+    private fun upgradePrimaryLensResolution(
+        lens: CameraSpecCollector.RawPhysicalLensInfo,
+        collapsedMaxPixelsByKey: Map<OpticalGroupKey, Pair<Int, Int>>,
+    ): CameraSpecCollector.RawPhysicalLensInfo {
+        val currentArea = if (lens.sensorAreaMm2 != null) lens.pixelArea else null
+        val key = if (currentArea != null) opticalGroupKey(lens) else null
+        val maxDims = key?.let { collapsedMaxPixelsByKey[it] } ?: return lens
+        val maxArea = maxDims.first.toLong() * maxDims.second.toLong()
+        return if (currentArea != null && maxArea > currentArea) {
+            lens.copy(pixelArrayWidth = maxDims.first, pixelArrayHeight = maxDims.second)
+        } else {
+            lens
+        }
     }
 
     fun countDistinctOverviewCameras(
