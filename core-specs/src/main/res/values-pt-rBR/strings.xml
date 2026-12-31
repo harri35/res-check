@@ -644,7 +644,8 @@
     <string name="action_export_and_print">Exportar e imprimir</string>
     <string name="action_appearance">Aparência</string>
     <string name="sheet_display_tools_title">Ferramentas interativas de tela</string>
-    <string name="sheet_display_tools_subtitle">Testes em tela cheia sem permissões para recortes, pixels e taxa de atualização.</string>
+    <string name="sheet_display_tools_subtitle">Ferramentas sem permissões para recortes, pixels, taxa de atualização e conversão DP/PX.</string>
+    <string name="tool_converter_subtitle">Converta dp, px e sp para a densidade desta tela e copie qualificadores de recursos.</string>
     <string name="sheet_export_title">Exportar e imprimir relatório</string>
     <string name="sheet_theme_title">Aparência do app</string>
     <string name="shortcut_display_tools">Abrir ferramentas de tela</string>

@@ -127,6 +127,7 @@ data class SpecListCallbacks(
     val onRefresh: () -> Unit,
     val onOpenDisplayTools: () -> Unit = {},
     val onOpenVisualTool: (VisualToolType) -> Unit = {},
+    val onOpenDpPxConverter: () -> Unit = {},
     val onOpenExportSheet: () -> Unit = {},
     val onOpenThemeSheet: () -> Unit = {},
     val onOpenDisplaySettings: (() -> Unit)? = null,

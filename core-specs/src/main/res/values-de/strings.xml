@@ -645,7 +645,8 @@
     <string name="action_export_and_print">Exportieren &amp; Drucken</string>
     <string name="action_appearance">Erscheinungsbild</string>
     <string name="sheet_display_tools_title">Interaktive Display-Tools</string>
-    <string name="sheet_display_tools_subtitle">Vollbild-Prüfungen ohne Berechtigungen für Aussparungen, Pixel und Bildwiederholrate.</string>
+    <string name="sheet_display_tools_subtitle">Prüfungen ohne Berechtigungen für Aussparungen, Pixel, Bildwiederholrate und DP/PX-Umrechnung.</string>
+    <string name="tool_converter_subtitle">DP, PX und SP für diese Bildschirmdichte umrechnen und Ressourcen-Qualifier kopieren.</string>
     <string name="sheet_export_title">Bericht exportieren &amp; drucken</string>
     <string name="sheet_theme_title">App-Design</string>
     <string name="shortcut_display_tools">Display-Tools öffnen</string>

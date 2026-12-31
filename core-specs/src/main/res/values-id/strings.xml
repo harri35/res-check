@@ -637,7 +637,8 @@
     <string name="action_export_and_print">Ekspor &amp; cetak</string>
     <string name="action_appearance">Tampilan</string>
     <string name="sheet_display_tools_title">Alat layar interaktif</string>
-    <string name="sheet_display_tools_subtitle">Uji layar penuh tanpa izin untuk cutout, piksel, dan refresh rate.</string>
+    <string name="sheet_display_tools_subtitle">Alat tanpa izin untuk cutout, piksel, refresh rate, dan konversi DP/PX.</string>
+    <string name="tool_converter_subtitle">Konversi dp, px, dan sp sesuai kepadatan layar ini, lalu salin qualifier resource.</string>
     <string name="sheet_export_title">Ekspor &amp; cetak laporan</string>
     <string name="sheet_theme_title">Tampilan aplikasi</string>
     <string name="shortcut_display_tools">Buka alat layar</string>

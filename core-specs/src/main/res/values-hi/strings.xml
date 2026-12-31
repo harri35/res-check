@@ -644,7 +644,8 @@
     <string name="action_export_and_print">एक्सपोर्ट और प्रिंट</string>
     <string name="action_appearance">रूप-रंग</string>
     <string name="sheet_display_tools_title">इंटरैक्टिव डिस्प्ले टूल</string>
-    <string name="sheet_display_tools_subtitle">कटआउट, पिक्सेल और रिफ्रेश रेट के लिए बिना अनुमति फुलस्क्रीन जांच।</string>
+    <string name="sheet_display_tools_subtitle">कटआउट, पिक्सेल, रिफ्रेश रेट और DP/PX रूपांतरण के लिए बिना अनुमति जांच।</string>
+    <string name="tool_converter_subtitle">इस स्क्रीन की डेंसिटी के लिए dp, px और sp बदलें, और रिसोर्स क्वालिफायर कॉपी करें।</string>
     <string name="sheet_export_title">रिपोर्ट एक्सपोर्ट और प्रिंट करें</string>
     <string name="sheet_theme_title">ऐप थीम</string>
     <string name="shortcut_display_tools">डिस्प्ले टूल खोलें</string>

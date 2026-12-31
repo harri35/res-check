@@ -644,7 +644,8 @@
     <string name="action_export_and_print">Exporter et imprimer</string>
     <string name="action_appearance">Apparence</string>
     <string name="sheet_display_tools_title">Outils d\'affichage interactifs</string>
-    <string name="sheet_display_tools_subtitle">Vérifications plein écran sans autorisation : découpes, pixels et fréquence.</string>
+    <string name="sheet_display_tools_subtitle">Outils sans autorisation : découpes, pixels, fréquence et conversion DP/PX.</string>
+    <string name="tool_converter_subtitle">Convertissez dp, px et sp selon la densité de cet écran et copiez les qualificateurs de ressources.</string>
     <string name="sheet_export_title">Exporter et imprimer le rapport</string>
     <string name="sheet_theme_title">Apparence de l\'app</string>
     <string name="shortcut_display_tools">Ouvrir les outils d\'affichage</string>

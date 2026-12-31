@@ -645,7 +645,8 @@
     <string name="action_export_and_print">Ekspordi ja prindi</string>
     <string name="action_appearance">Välimus</string>
     <string name="sheet_display_tools_title">Interaktiivsed ekraani tööriistad</string>
-    <string name="sheet_display_tools_subtitle">Lubadeta täisekraani testid väljalõigete, pikslite ja värskendussageduse jaoks.</string>
+    <string name="sheet_display_tools_subtitle">Lubadeta tööriistad väljalõigete, pikslite, värskendussageduse ja DP/PX teisenduse jaoks.</string>
+    <string name="tool_converter_subtitle">Teisenda dp, px ja sp selle ekraani tiheduse järgi ning kopeeri ressursikvalifikaatoreid.</string>
     <string name="sheet_export_title">Ekspordi ja prindi aruanne</string>
     <string name="sheet_theme_title">Rakenduse välimus</string>
     <string name="shortcut_display_tools">Ava ekraani tööriistad</string>
