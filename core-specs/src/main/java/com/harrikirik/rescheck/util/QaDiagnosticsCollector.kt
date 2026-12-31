@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.util
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.Context
@@ -252,6 +253,11 @@ object QaDiagnosticsCollector {
                 .append(String.format(Locale.US, "%.2f GiB", totalGiB)).append("` / `")
                 .append(String.format(Locale.US, "%.2f decimal GB", totalDecimalGb)).append("`), `availMem`: `")
                 .append(memInfo.availMem).append(" bytes`, `lowMemory`: `").append(memInfo.lowMemory).append("`\n")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val advGiB = memInfo.advertisedMem / BYTES_PER_GIB
+                builder.append("- `MemoryInfo.advertisedMem`: `").append(memInfo.advertisedMem)
+                    .append(" bytes` (`").append(String.format(Locale.US, "%.2f GiB", advGiB)).append("`)\n")
+            }
         }
         runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
@@ -390,6 +396,11 @@ object QaDiagnosticsCollector {
             }
             val pixelArray = safeChar(chars, restricted, CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
             val activeArray = safeChar(chars, restricted, CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            val maxResActive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                safeChar(chars, restricted, CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION)
+            } else {
+                null
+            }
             val physSize = safeChar(chars, restricted, CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
             val focals = safeChar(chars, restricted, CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
                 ?.joinToString(",") { String.format(Locale.US, "%.2f", it) }.orEmpty()
@@ -398,6 +409,8 @@ object QaDiagnosticsCollector {
             builder.append("  - Physical sub-ID `").append(physId).append("`: pixelArray=`")
                 .append(formatSizeMp(pixelArray)).append("`, active=`")
                 .append(activeArray?.let { formatRectMp(it.width(), it.height()) } ?: "null")
+                .append("`, maxResActive=`")
+                .append(maxResActive?.let { formatRectMp(it.width(), it.height()) } ?: "null")
                 .append("`, physSize=`").append(physSize ?: "null")
                 .append("`, focals=`[").append(focals).append("]`")
                 .append(", apertures=`[").append(apertures).append("]`\n")
@@ -447,12 +460,12 @@ object QaDiagnosticsCollector {
                 val sec = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault("?")
                 val ver = runCatching { drm.getPropertyString("version") }.getOrDefault("?")
                 val maxHdcp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    runCatching { drm.maxHdcpLevel.toString() }.getOrDefault("?")
+                    runCatching { formatRawHdcpLevel(drm.maxHdcpLevel) }.getOrDefault("?")
                 } else {
                     "n/a"
                 }
                 val curHdcp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    runCatching { drm.connectedHdcpLevel.toString() }.getOrDefault("?")
+                    runCatching { formatRawHdcpLevel(drm.connectedHdcpLevel) }.getOrDefault("?")
                 } else {
                     "n/a"
                 }
@@ -471,6 +484,19 @@ object QaDiagnosticsCollector {
         }.onFailure { err ->
             builder.append("- Widevine `MediaDrm`: unavailable (`").append(err.javaClass.simpleName).append("`)\n")
         }
+    }
+
+    @SuppressLint("InlinedApi")
+    internal fun formatRawHdcpLevel(level: Int): String = when (level) {
+        MediaDrm.HDCP_NO_DIGITAL_OUTPUT -> "NO_DIGITAL_OUTPUT"
+        MediaDrm.HDCP_LEVEL_UNKNOWN -> "UNKNOWN"
+        MediaDrm.HDCP_NONE -> "NONE"
+        MediaDrm.HDCP_V1 -> "HDCP_1.x"
+        MediaDrm.HDCP_V2 -> "HDCP_2.0"
+        MediaDrm.HDCP_V2_1 -> "HDCP_2.1"
+        MediaDrm.HDCP_V2_2 -> "HDCP_2.2"
+        MediaDrm.HDCP_V2_3 -> "HDCP_2.3"
+        else -> level.toString()
     }
 
     private fun appendSensorsRaw(builder: StringBuilder, context: Context) {

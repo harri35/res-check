@@ -13,6 +13,8 @@
     <string name="text_product">Product</string>
     <string name="text_api_level">API Level</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Preview)</string>
+    <string name="text_api_level_x_preview">%1$s (Preview)</string>
     <string name="text_build_version">Build version</string>
     <string name="text_device_display">Device display</string>
     <string name="text_display_id">Display ID</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">Current width fits Extra-Large (1600dp+): ideal for multi-column dashboards and desktop windowing.</string>
     <string name="tip_low_ram_true">Low-RAM mode is active: keep background allocations minimal and avoid heavy animations.</string>
     <string name="tip_low_ram_false">Standard memory profile: normal bitmap caching and background services are supported.</string>
+    <string name="tip_display_lower_resolution_mode">Display is running in a lower-resolution mode; panel supports up to %1$s px. You can change this in Display Settings.</string>
+    <string name="tip_total_ram_advertised">Total reflects installed RAM (advertisedMem); available memory excludes RAM reserved by the OS, GPU, and modem.</string>
+    <string name="tip_total_ram_legacy">Android 13 and earlier report kernel-visible RAM (totalMem), slightly below advertised specs due to GPU, modem, and firmware reservations.</string>
+    <string name="tip_internal_storage">Reports usable /data space in binary GiB (1 GB = 1024 MB) excluding Android OS partitions — lower than retail decimal GB specs.</string>
 
     <string name="desc_model">The end-user-visible product name for the device hardware (for example, Pixel 8 Pro). Useful for bug reports, device matrices, and crash diagnostics.</string>
     <string name="desc_build_version">The user-facing Android OS release string (such as 16 or 17) or preview codename when running a pre-release build.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Samsung\'s first tablet with quad AKG-tuned speakers, HDR-ready Super AMOLED, and an in-box S Pen — a true classic!</string>
     <string name="fun_fact_pixel_8_pro">The first Pixel with a built-in temperature sensor, Super Actua 2,400-nit LTPO display, and 7 years of OS updates!</string>
     <string name="fun_fact_pixel_8">Brought Google\'s 120 Hz Actua OLED display and 7 years of Android updates to a comfortable compact size!</string>
+    <string name="fun_fact_pixel_tablet">Google\'s versatile 11-inch Tensor G2 tablet that doubles as a smart home hub on its magnetic Charging Speaker Dock!</string>
+    <string name="fun_fact_pixel_3">The classic Google Pixel 3 that pioneered Night Sight photography, dual front cameras, and flagship computational imaging!</string>
     <string name="fun_fact_pixel_9">Refined flat-edge Pixel design with an ultrasonic fingerprint sensor, super-bright Super Actua display, and Tensor G4!</string>
     <string name="fun_fact_pixel_fold">One of the thinnest foldables around, unfolding into an expansive square canvas built for split-screen workflows!</string>
     <string name="fun_fact_pixel_10">Google\'s TSMC-built Tensor G5 generation introducing built-in Qi2 Pixelsnap magnetic accessories!</string>
@@ -525,7 +533,7 @@
     <string name="text_cameras">Cameras</string>
     <string name="text_camera_overview">Camera overview</string>
     <string name="desc_camera_overview">Summary of cameras exposed by Android Camera2, including lens facing, highest hardware level, and key capabilities queried with zero permissions.</string>
-    <string name="tip_camera_zero_permission">Read via CameraManager without requesting CAMERA permission. On Android 10+, privacy-restricted calibration and pose keys remain hidden.</string>
+    <string name="tip_camera_zero_permission">Read via CameraManager without CAMERA permission. OEMs may hide auxiliary lenses from third-party apps, expose cropped camera IDs, or report pixel-binned (~12 MP) arrays for 48–200 MP sensors.</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d camera</item>
         <item quantity="other">%1$d cameras</item>

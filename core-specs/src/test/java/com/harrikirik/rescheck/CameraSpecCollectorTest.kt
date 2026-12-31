@@ -225,4 +225,145 @@ class CameraSpecCollectorTest {
 
         assertEquals(listOf("0", "2", "3"), counted.map { it.cameraId })
     }
+
+    @Test
+    fun countDistinctOverviewCameras_collapsesStandaloneCroppedFrontCamera() {
+        val samsungFoldableCameras = listOf(
+            RawCameraInfo(
+                cameraId = "0",
+                facing = CameraFacing.BACK,
+                sensorWidthMm = 7.2f,
+                sensorHeightMm = 5.4f,
+                pixelArrayWidth = 4000,
+                pixelArrayHeight = 3000,
+                apertures = listOf(1.8f),
+                focalLengthsMm = listOf(5.0f),
+                isLogicalMultiCamera = true,
+                physicalLenses = listOf(
+                    RawPhysicalLensInfo("2", 4000, 3000, 4.48f, 3.36f, listOf(2.2f), listOf(1.7f)),
+                    RawPhysicalLensInfo("5", 4000, 3000, 7.2f, 5.4f, listOf(1.8f), listOf(5.0f)),
+                ),
+            ),
+            RawCameraInfo(
+                cameraId = "2",
+                facing = CameraFacing.BACK,
+                sensorWidthMm = 4.48f,
+                sensorHeightMm = 3.36f,
+                pixelArrayWidth = 4000,
+                pixelArrayHeight = 3000,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(1.7f),
+            ),
+            RawCameraInfo(
+                cameraId = "1",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 4.56f,
+                sensorHeightMm = 3.42f,
+                pixelArrayWidth = 3648,
+                pixelArrayHeight = 2736,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+            RawCameraInfo(
+                cameraId = "3",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 3.78f,
+                sensorHeightMm = 2.6f,
+                pixelArrayWidth = 3024,
+                pixelArrayHeight = 2080,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+        )
+        assertEquals(
+            listOf("0", "2", "1"),
+            CameraSpecCollector.countDistinctOverviewCameras(samsungFoldableCameras).map { it.cameraId },
+        )
+    }
+
+    @Test
+    fun countDistinctOverviewCameras_keepsIdenticalSensorAreaBackPair() {
+        val quadBackIdenticalPair = listOf(
+            RawCameraInfo(
+                cameraId = "4",
+                facing = CameraFacing.BACK,
+                pixelArrayWidth = 1600,
+                pixelArrayHeight = 1200,
+                sensorWidthMm = 2.8f,
+                sensorHeightMm = 2.1f,
+                apertures = listOf(2.4f),
+                focalLengthsMm = listOf(2.2f),
+            ),
+            RawCameraInfo(
+                cameraId = "5",
+                facing = CameraFacing.BACK,
+                pixelArrayWidth = 1600,
+                pixelArrayHeight = 1200,
+                sensorWidthMm = 2.8f,
+                sensorHeightMm = 2.1f,
+                apertures = listOf(2.4f),
+                focalLengthsMm = listOf(2.2f),
+            ),
+        )
+        assertEquals(
+            listOf("4", "5"),
+            CameraSpecCollector.countDistinctOverviewCameras(quadBackIdenticalPair).map { it.cameraId },
+        )
+    }
+
+    @Test
+    fun countDistinctOverviewCameras_preservesStandaloneCameraWhenPixelCountsAreUnknown() {
+        val camerasWithMissingPixels = listOf(
+            RawCameraInfo(
+                cameraId = "1",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 4.56f,
+                sensorHeightMm = 3.42f,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+            RawCameraInfo(
+                cameraId = "3",
+                facing = CameraFacing.FRONT,
+                sensorWidthMm = 3.78f,
+                sensorHeightMm = 2.6f,
+                apertures = listOf(2.2f),
+                focalLengthsMm = listOf(3.17f),
+            ),
+        )
+        assertEquals(
+            listOf("1", "3"),
+            CameraSpecCollector.countDistinctOverviewCameras(camerasWithMissingPixels).map { it.cameraId },
+        )
+    }
+
+    @Test
+    fun countDistinctOverviewCameras_doesNotCollapseIndependentExternalCameras() {
+        val externalWebcams = listOf(
+            RawCameraInfo(
+                cameraId = "100",
+                facing = CameraFacing.EXTERNAL,
+                pixelArrayWidth = 3840,
+                pixelArrayHeight = 2160,
+                sensorWidthMm = 6.4f,
+                sensorHeightMm = 3.6f,
+                apertures = listOf(2.0f),
+                focalLengthsMm = listOf(3.5f),
+            ),
+            RawCameraInfo(
+                cameraId = "101",
+                facing = CameraFacing.EXTERNAL,
+                pixelArrayWidth = 1920,
+                pixelArrayHeight = 1080,
+                sensorWidthMm = 4.8f,
+                sensorHeightMm = 2.7f,
+                apertures = listOf(2.0f),
+                focalLengthsMm = listOf(3.5f),
+            ),
+        )
+        assertEquals(
+            listOf("100", "101"),
+            CameraSpecCollector.countDistinctOverviewCameras(externalWebcams).map { it.cameraId },
+        )
+    }
 }

@@ -189,6 +189,16 @@ object DeviceFunFactCatalog {
             modelContains = listOf("pixel 8"),
         ),
         FunFactRule(
+            factRes = R.string.fun_fact_pixel_tablet,
+            deviceExact = setOf("tangorpro"),
+            modelContains = listOf("pixel tablet"),
+        ),
+        FunFactRule(
+            factRes = R.string.fun_fact_pixel_3,
+            deviceExact = setOf("blueline", "crosshatch"),
+            manufacturerFilter = "google",
+        ),
+        FunFactRule(
             factRes = R.string.fun_fact_xiaomi_flagship,
             deviceExact = setOf("fuxi", "nuwa", "ishtar", "houji", "shennong", "aurora", "dada", "haotian", "xuanyuan"),
             modelContains = listOf("xiaomi 13", "xiaomi 14", "xiaomi 15"),

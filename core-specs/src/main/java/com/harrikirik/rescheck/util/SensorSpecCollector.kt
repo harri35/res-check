@@ -23,7 +23,7 @@ object SensorSpecCollector {
     private const val DEVICE_PRIVATE_SENSOR_BASE = Sensor.TYPE_DEVICE_PRIVATE_BASE
 
     private val WAKEUP_SUFFIX_REGEX = Regex(
-        """(?i)(?:\s*\((?:non-?)?wake[\s-]?up\)|\s+(?:non-?)?wake[\s-]?up)\s*$""",
+        """(?i)(?:\s*\((?:non-?)?wake[\s-]?up\)|(?:\s+-\s*|\s+|-\s*)(?:non-?)?wake[\s-]?up)\s*$""",
     )
 
     enum class StandardSensorKind(@param:StringRes val labelRes: Int) {

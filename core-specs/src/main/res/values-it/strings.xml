@@ -13,6 +13,8 @@
     <string name="text_product">Prodotto</string>
     <string name="text_api_level">Livello API</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Anteprima)</string>
+    <string name="text_api_level_x_preview">%1$s (Anteprima)</string>
     <string name="text_build_version">Versione build</string>
     <string name="text_device_display">Display del dispositivo</string>
     <string name="text_display_id">ID display</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">La larghezza attuale è Extra Grande (1600dp+): ideale per dashboard multicolonna e finestre desktop.</string>
     <string name="tip_low_ram_true">Modalità Low-RAM attiva: riduci le allocazioni in background ed evita animazioni pesanti.</string>
     <string name="tip_low_ram_false">Profilo di memoria standard: caching normale delle bitmap e servizi in background supportati.</string>
+    <string name="tip_display_lower_resolution_mode">Il display è in modalità a risoluzione ridotta; il pannello supporta fino a %1$s px. Puoi cambiarlo nelle Impostazioni display.</string>
+    <string name="tip_total_ram_advertised">Il totale riflette la RAM installata (advertisedMem); la memoria disponibile esclude quella riservata a OS, GPU e modem.</string>
+    <string name="tip_total_ram_legacy">Android 13 e precedenti riportano la RAM visibile al kernel (totalMem), leggermente inferiore alle specifiche dichiarate per le riserve di GPU, modem e firmware.</string>
+    <string name="tip_internal_storage">Mostra lo spazio /data utilizzabile in GiB binari (1 GB = 1024 MB) escluse le partizioni di sistema Android — inferiore ai GB decimali commerciali.</string>
 
     <string name="desc_model">Nome commerciale visibile all\'utente del dispositivo (es. Pixel 8 Pro). Utile per segnalazioni di bug.</string>
     <string name="desc_build_version">Versione Android OS visibile (come 16 o 17) o nome in codice nelle build preliminari.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Il primo tablet Samsung con quattro altoparlanti AKG, Super AMOLED HDR e S Pen inclusa — un vero classico!</string>
     <string name="fun_fact_pixel_8_pro">Il primo Pixel con sensore di temperatura integrato, display Super Actua LTPO da 2.400 nit e 7 anni di aggiornamenti!</string>
     <string name="fun_fact_pixel_8">Ha portato il display Actua OLED 120 Hz di Google e 7 anni di aggiornamenti Android in un formato compatto comodissimo!</string>
+    <string name="fun_fact_pixel_tablet">Il versatile tablet Google da 11 pollici con Tensor G2 che funziona anche come hub smart home sulla base magnetica con altoparlante!</string>
+    <string name="fun_fact_pixel_3">Il classico Google Pixel 3 che ha inaugurato la modalità Night Sight, la doppia fotocamera frontale e la fotografia computazionale di punta!</string>
     <string name="fun_fact_pixel_9">Design Pixel raffinato a bordi piatti con lettore d\'impronte a ultrasuoni, display Super Actua luminosissimo e Tensor G4!</string>
     <string name="fun_fact_pixel_fold">Uno dei pieghevoli più sottili, che si apre in un ampio schermo quadrato perfetto per lo schermo diviso!</string>
     <string name="fun_fact_pixel_10">La generazione Tensor G5 prodotta da TSMC con accessori magnetici Qi2 Pixelsnap integrati!</string>
@@ -524,7 +532,7 @@
     <string name="text_cameras">Fotocamere</string>
     <string name="text_camera_overview">Panoramica fotocamere</string>
     <string name="desc_camera_overview">Riepilogo delle fotocamere esposte da Android Camera2, inclusi orientamento, livello hardware massimo e funzionalità chiave rilevate senza permessi.</string>
-    <string name="tip_camera_zero_permission">Letto tramite CameraManager senza richiedere il permesso CAMERA. Su Android 10+, le chiavi private di calibrazione e posa restano nascoste.</string>
+    <string name="tip_camera_zero_permission">Letto tramite CameraManager senza permesso CAMERA. Alcuni produttori nascondono le lenti ausiliarie alle app di terze parti, espongono ID ritagliati o riportano sensori da 48–200 MP con pixel binning (~12 MP).</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d fotocamera</item>
         <item quantity="other">%1$d fotocamere</item>

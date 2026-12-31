@@ -13,6 +13,8 @@
     <string name="text_product">Produkt</string>
     <string name="text_api_level">API-Level</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Vorschau)</string>
+    <string name="text_api_level_x_preview">%1$s (Vorschau)</string>
     <string name="text_build_version">Build-Version</string>
     <string name="text_device_display">Gerätedisplay</string>
     <string name="text_display_id">Display-ID</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">Aktuelle Breite entspricht Extra Groß (1600dp+): ideal für mehrspaltige Dashboards und Desktop-Fenster.</string>
     <string name="tip_low_ram_true">Low-RAM-Modus aktiv: Hintergrundspeicher minimal halten und aufwendige Animationen vermeiden.</string>
     <string name="tip_low_ram_false">Standard-Speicherprofil: normales Bitmap-Caching und Hintergrunddienste werden unterstützt.</string>
+    <string name="tip_display_lower_resolution_mode">Das Display läuft in einem Modus mit geringerer Auflösung; das Panel unterstützt bis zu %1$s px. Dies lässt sich in den Display-Einstellungen ändern.</string>
+    <string name="tip_total_ram_advertised">Der Gesamtwert entspricht dem verbauten RAM (advertisedMem); der verfügbare Speicher schließt Reservierungen für OS, GPU und Modem aus.</string>
+    <string name="tip_total_ram_legacy">Android 13 und älter melden nur den für den Kernel sichtbaren RAM (totalMem), etwas unter den Herstellerangaben wegen GPU-, Modem- und Firmware-Reservierungen.</string>
+    <string name="tip_internal_storage">Zeigt den nutzbaren /data-Speicher in binären GiB (1 GB = 1024 MB) ohne Android-Systempartitionen — daher niedriger als dezimale Herstellerangaben.</string>
 
     <string name="desc_model">Der für Nutzer sichtbare Produktname der Geräte-Hardware (z. B. Pixel 8 Pro). Nützlich für Fehlerberichte und Gerätematrizen.</string>
     <string name="desc_build_version">Die benutzerfreundliche Android-OS-Versionsnummer (z. B. 16 oder 17) oder ein Vorschau-Codename bei Vorabversionen.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Samsungs erstes Tablet mit vier AKG-abgestimmten Lautsprechern, HDR-fähigem Super AMOLED und S Pen — ein echter Klassiker!</string>
     <string name="fun_fact_pixel_8_pro">Das erste Pixel mit eingebautem Temperatursensor, Super-Actua-LTPO-Display mit 2.400 Nits und 7 Jahren OS-Updates!</string>
     <string name="fun_fact_pixel_8">Brachte Googles 120-Hz-Actua-OLED-Display und 7 Jahre Android-Updates in eine angenehm kompakte Größe!</string>
+    <string name="fun_fact_pixel_tablet">Googles vielseitiges 11-Zoll-Tablet mit Tensor G2, das auf dem magnetischen Ladedock mit Lautsprecher auch als Smart-Home-Hub dient!</string>
+    <string name="fun_fact_pixel_3">Das klassische Google Pixel 3, das Nachtsicht-Fotografie, duale Frontkameras und moderne Computerfotografie populär machte!</string>
     <string name="fun_fact_pixel_9">Verfeinertes Pixel-Design mit flachen Kanten, Ultraschall-Fingerabdrucksensor, superhellem Super-Actua-Display und Tensor G4!</string>
     <string name="fun_fact_pixel_fold">Eines der dünnsten Foldables überhaupt — faltet sich zu einer großzügigen quadratischen Fläche für Split-Screen-Workflows auf!</string>
     <string name="fun_fact_pixel_10">Googles TSMC-gefertigte Tensor-G5-Generation mit integriertem magnetischem Qi2-Pixelsnap-Zubehör!</string>
@@ -525,7 +533,7 @@
     <string name="text_cameras">Kameras</string>
     <string name="text_camera_overview">Kameraübersicht</string>
     <string name="desc_camera_overview">Übersicht der über Android Camera2 gemeldeten Kameras inkl. Ausrichtung, höchster Hardware-Stufe und Kernfunktionen — ganz ohne Berechtigungen.</string>
-    <string name="tip_camera_zero_permission">Über CameraManager ohne CAMERA-Berechtigung ausgelesen. Ab Android 10 bleiben datenschutzrelevante Kalibrierungs- und Pose-Schlüssel verborgen.</string>
+    <string name="tip_camera_zero_permission">Über CameraManager ohne CAMERA-Berechtigung ausgelesen. Hersteller verbergen teils Zusatzlinsen vor Dritt-Apps, bieten zugeschnittene Kamera-IDs an oder melden Pixel-Binning (~12 MP) für 48–200-MP-Sensoren.</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d Kamera</item>
         <item quantity="other">%1$d Kameras</item>

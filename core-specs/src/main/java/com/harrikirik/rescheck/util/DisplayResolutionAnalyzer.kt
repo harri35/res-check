@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.ResolutionExplainerDetail
 import com.harrikirik.rescheck.model.ResolutionExplainerReason
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -28,6 +29,29 @@ object DisplayResolutionAnalyzer {
     private const val TV_SCALING_AREA_RATIO = 1.25
     private const val WINDOW_MATCH_TOLERANCE_PX = 24
     private const val USABLE_DIFF_TOLERANCE_PX = 16
+
+    data class RawDisplayMode(val widthPx: Int, val heightPx: Int, val refreshRateHz: Float)
+
+    fun formatUniqueSupportedModes(modes: List<RawDisplayMode>): List<String> = modes
+        .filter { it.widthPx > 0 && it.heightPx > 0 && it.refreshRateHz > 0f }
+        .map { mode ->
+            "${mode.widthPx}x${mode.heightPx} @ ${String.format(Locale.ROOT, "%.2f", mode.refreshRateHz)}Hz"
+        }
+        .distinct()
+
+    fun resolveHigherResolutionMode(
+        activeWidthPx: Int,
+        activeHeightPx: Int,
+        modes: List<RawDisplayMode>,
+    ): Pair<Int, Int>? {
+        val activePixels = activeWidthPx.toLong() * activeHeightPx.toLong()
+        if (activePixels <= 0L) return null
+        val best = modes
+            .filter { it.widthPx > 0 && it.heightPx > 0 }
+            .maxByOrNull { it.widthPx.toLong() * it.heightPx.toLong() }
+            ?: return null
+        return (best.widthPx to best.heightPx).takeIf { (w, h) -> w.toLong() * h.toLong() > activePixels }
+    }
 
     fun resolveActivityDisplayId(activity: Activity): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

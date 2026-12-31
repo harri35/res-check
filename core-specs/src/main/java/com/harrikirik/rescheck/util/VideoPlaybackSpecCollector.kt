@@ -474,7 +474,7 @@ object VideoPlaybackSpecCollector {
             apiReference = apiRef,
             developerTip = resolveCodecDeveloperTip(context, codec),
             visualKind = if (codec.isSupported) SpecVisualKind.VIDEO_CODEC else SpecVisualKind.NONE,
-            chipValues = buildCodecExportChips(detail, features),
+            chipValues = if (codec.isSupported) buildCodecExportChips(detail, features) else emptyList(),
             videoCodecDetail = if (codec.isSupported) detail else null,
             relatedIds = listOf("video_recommended_encode", "video_hdr_playback", "video_widevine_drm"),
         )

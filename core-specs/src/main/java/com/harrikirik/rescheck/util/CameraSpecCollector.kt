@@ -37,9 +37,6 @@ object CameraSpecCollector {
     private const val DOUBLE_ZERO_SUFFIX_LEN = 3
     private const val MIN_VIDEO_ASPECT_RATIO = 1.65
     private const val MAX_VIDEO_ASPECT_RATIO = 1.95
-    private const val CROP_SENSOR_AREA_RATIO = 0.95
-    private const val FOCAL_KEY_SCALE = 10.0
-    private const val APERTURE_KEY_SCALE = 100.0
 
     private const val FPS_24 = 24
     private const val FPS_25 = 25
@@ -129,8 +126,6 @@ object CameraSpecCollector {
     }
 
     internal data class PartitionedPhysicalLenses(val primaryLenses: List<RawPhysicalLensInfo>, val subCameraIds: List<String>)
-
-    private data class OpticalGroupKey(val focalDeciMm: Int, val apertureCenti: Int, val colorFilter: Int?)
 
     data class RawCameraInfo(
         val cameraId: String,
@@ -369,60 +364,11 @@ object CameraSpecCollector {
     private fun isValidPositiveFloatPair(first: Float?, second: Float?): Boolean =
         first != null && second != null && first > 0f && second > 0f
 
-    internal fun partitionPhysicalLenses(lenses: List<RawPhysicalLensInfo>): PartitionedPhysicalLenses {
-        if (lenses.isEmpty()) return PartitionedPhysicalLenses(emptyList(), emptyList())
-        val maxAreaByKey = HashMap<OpticalGroupKey, Double>()
-        for (lens in lenses) {
-            if (!lens.isBackwardCompatible) continue
-            val key = opticalGroupKey(lens) ?: continue
-            val area = lens.sensorAreaMm2 ?: continue
-            val existing = maxAreaByKey[key]
-            if (existing == null || area > existing) {
-                maxAreaByKey[key] = area
-            }
-        }
-        val primary = ArrayList<RawPhysicalLensInfo>(lenses.size)
-        val subIds = ArrayList<String>()
-        for (lens in lenses) {
-            if (isCroppedOrAuxSubCamera(lens, maxAreaByKey)) {
-                subIds.add(lens.cameraId)
-            } else {
-                primary.add(lens)
-            }
-        }
-        return PartitionedPhysicalLenses(primaryLenses = primary, subCameraIds = subIds)
-    }
+    internal fun partitionPhysicalLenses(lenses: List<RawPhysicalLensInfo>): PartitionedPhysicalLenses =
+        CameraLensDeduplicator.partitionPhysicalLenses(lenses)
 
-    private fun isCroppedOrAuxSubCamera(
-        lens: RawPhysicalLensInfo,
-        maxAreaByKey: Map<OpticalGroupKey, Double>,
-    ): Boolean {
-        if (!lens.isBackwardCompatible) return true
-        val key = opticalGroupKey(lens) ?: return false
-        val area = lens.sensorAreaMm2 ?: return false
-        val maxArea = maxAreaByKey[key] ?: return false
-        return area < maxArea * CROP_SENSOR_AREA_RATIO
-    }
-
-    private fun opticalGroupKey(lens: RawPhysicalLensInfo): OpticalGroupKey? {
-        val focals = lens.focalLengthsMm.filter { it > 0f }
-        val apertures = lens.apertures.filter { it > 0f }
-        if (focals.size != 1 || apertures.size != 1) return null
-        return OpticalGroupKey(
-            focalDeciMm = (focals.first().toDouble() * FOCAL_KEY_SCALE).roundToInt(),
-            apertureCenti = (apertures.first().toDouble() * APERTURE_KEY_SCALE).roundToInt(),
-            colorFilter = lens.colorFilterArrangement,
-        )
-    }
-
-    internal fun countDistinctOverviewCameras(cameras: List<RawCameraInfo>): List<RawCameraInfo> {
-        val topLevelIds = cameras.map { it.cameraId }.toSet()
-        return cameras.filterNot { camera ->
-            if (!camera.isLogicalMultiCamera) return@filterNot false
-            val primaryLenses = partitionPhysicalLenses(camera.physicalLenses).primaryLenses
-            primaryLenses.isNotEmpty() && primaryLenses.all { it.cameraId in topLevelIds }
-        }
-    }
+    internal fun countDistinctOverviewCameras(cameras: List<RawCameraInfo>): List<RawCameraInfo> =
+        CameraLensDeduplicator.countDistinctOverviewCameras(cameras)
 
     private fun buildOverviewEntry(
         context: Context,
@@ -725,5 +671,133 @@ object CameraSpecCollector {
         } else {
             String.format(Locale.ROOT, "%.1f", value)
         }
+    }
+}
+
+private object CameraLensDeduplicator {
+
+    private const val CROP_SENSOR_AREA_RATIO = 0.95
+    private const val FOCAL_KEY_SCALE = 10.0
+    private const val APERTURE_KEY_SCALE = 100.0
+
+    private data class OpticalGroupKey(val focalDeciMm: Int, val apertureCenti: Int, val colorFilter: Int?)
+
+    private data class StandaloneOpticalGroupKey(val facing: CameraSpecCollector.CameraFacing, val focalDeciMm: Int, val apertureCenti: Int)
+
+    fun partitionPhysicalLenses(
+        lenses: List<CameraSpecCollector.RawPhysicalLensInfo>,
+    ): CameraSpecCollector.PartitionedPhysicalLenses {
+        if (lenses.isEmpty()) return CameraSpecCollector.PartitionedPhysicalLenses(emptyList(), emptyList())
+        val maxAreaByKey = HashMap<OpticalGroupKey, Double>()
+        for (lens in lenses) {
+            if (!lens.isBackwardCompatible) continue
+            val key = opticalGroupKey(lens) ?: continue
+            val area = lens.sensorAreaMm2 ?: continue
+            val existing = maxAreaByKey[key]
+            if (existing == null || area > existing) {
+                maxAreaByKey[key] = area
+            }
+        }
+        val primary = ArrayList<CameraSpecCollector.RawPhysicalLensInfo>(lenses.size)
+        val subIds = ArrayList<String>()
+        for (lens in lenses) {
+            if (isCroppedOrAuxSubCamera(lens, maxAreaByKey)) {
+                subIds.add(lens.cameraId)
+            } else {
+                primary.add(lens)
+            }
+        }
+        return CameraSpecCollector.PartitionedPhysicalLenses(primaryLenses = primary, subCameraIds = subIds)
+    }
+
+    fun countDistinctOverviewCameras(
+        cameras: List<CameraSpecCollector.RawCameraInfo>,
+    ): List<CameraSpecCollector.RawCameraInfo> {
+        val topLevelIds = cameras.map { it.cameraId }.toSet()
+        val withoutRedundantLogical = cameras.filterNot { camera ->
+            if (!camera.isLogicalMultiCamera) return@filterNot false
+            val primaryLenses = partitionPhysicalLenses(camera.physicalLenses).primaryLenses
+            primaryLenses.isNotEmpty() && primaryLenses.all { it.cameraId in topLevelIds }
+        }
+        val maxMetricsByKey = buildStandaloneMaxMetrics(withoutRedundantLogical)
+        return withoutRedundantLogical.filterNot { isStandaloneCroppedDuplicate(it, maxMetricsByKey) }
+    }
+
+    private fun isCroppedOrAuxSubCamera(
+        lens: CameraSpecCollector.RawPhysicalLensInfo,
+        maxAreaByKey: Map<OpticalGroupKey, Double>,
+    ): Boolean {
+        if (!lens.isBackwardCompatible) return true
+        val key = opticalGroupKey(lens) ?: return false
+        val area = lens.sensorAreaMm2 ?: return false
+        val maxArea = maxAreaByKey[key] ?: return false
+        return area < maxArea * CROP_SENSOR_AREA_RATIO
+    }
+
+    private fun opticalGroupKey(lens: CameraSpecCollector.RawPhysicalLensInfo): OpticalGroupKey? {
+        val focals = lens.focalLengthsMm.filter { it > 0f }
+        val apertures = lens.apertures.filter { it > 0f }
+        if (focals.size != 1 || apertures.size != 1) return null
+        return OpticalGroupKey(
+            focalDeciMm = (focals.first().toDouble() * FOCAL_KEY_SCALE).roundToInt(),
+            apertureCenti = (apertures.first().toDouble() * APERTURE_KEY_SCALE).roundToInt(),
+            colorFilter = lens.colorFilterArrangement,
+        )
+    }
+
+    private fun buildStandaloneMaxMetrics(
+        cameras: List<CameraSpecCollector.RawCameraInfo>,
+    ): Map<StandaloneOpticalGroupKey, Pair<Double, Long?>> {
+        val maxMetricsByKey = HashMap<StandaloneOpticalGroupKey, Pair<Double, Long?>>()
+        for (camera in cameras) {
+            if (camera.isLogicalMultiCamera) continue
+            val key = standaloneOpticalGroupKey(camera) ?: continue
+            val area = cameraSensorAreaMm2(camera) ?: continue
+            val existing = maxMetricsByKey[key]
+            if (existing == null || area > existing.first) {
+                maxMetricsByKey[key] = area to cameraPixelArea(camera)
+            }
+        }
+        return maxMetricsByKey
+    }
+
+    private fun isStandaloneCroppedDuplicate(
+        camera: CameraSpecCollector.RawCameraInfo,
+        maxMetricsByKey: Map<StandaloneOpticalGroupKey, Pair<Double, Long?>>,
+    ): Boolean {
+        if (camera.isLogicalMultiCamera) return false
+        val key = standaloneOpticalGroupKey(camera) ?: return false
+        val area = cameraSensorAreaMm2(camera) ?: return false
+        val (maxArea, maxPixels) = maxMetricsByKey[key] ?: return false
+        val pixels = cameraPixelArea(camera)
+        val hasLowerPixelCount = pixels != null && maxPixels != null && pixels < maxPixels
+        return area < maxArea * CROP_SENSOR_AREA_RATIO && hasLowerPixelCount
+    }
+
+    private fun standaloneOpticalGroupKey(camera: CameraSpecCollector.RawCameraInfo): StandaloneOpticalGroupKey? {
+        val facing = camera.facing
+        val isBuiltIn = facing == CameraSpecCollector.CameraFacing.BACK ||
+            facing == CameraSpecCollector.CameraFacing.FRONT
+        if (!isBuiltIn) return null
+        val focals = camera.focalLengthsMm.filter { it > 0f }
+        val apertures = camera.apertures.filter { it > 0f }
+        if (focals.size != 1 || apertures.size != 1) return null
+        return StandaloneOpticalGroupKey(
+            facing = facing,
+            focalDeciMm = (focals.first().toDouble() * FOCAL_KEY_SCALE).roundToInt(),
+            apertureCenti = (apertures.first().toDouble() * APERTURE_KEY_SCALE).roundToInt(),
+        )
+    }
+
+    private fun cameraSensorAreaMm2(camera: CameraSpecCollector.RawCameraInfo): Double? {
+        val w = camera.sensorWidthMm ?: return null
+        val h = camera.sensorHeightMm ?: return null
+        return if (w > 0f && h > 0f) w.toDouble() * h.toDouble() else null
+    }
+
+    private fun cameraPixelArea(camera: CameraSpecCollector.RawCameraInfo): Long? {
+        val w = camera.pixelArrayWidth ?: return null
+        val h = camera.pixelArrayHeight ?: return null
+        return if (w > 0 && h > 0) w.toLong() * h.toLong() else null
     }
 }

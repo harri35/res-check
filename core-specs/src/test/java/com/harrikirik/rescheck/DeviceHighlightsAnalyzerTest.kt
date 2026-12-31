@@ -25,13 +25,14 @@ import org.junit.Test
 class DeviceHighlightsAnalyzerTest {
 
     @Test
-    fun resolveHighlights_flagshipPhoneGetsFunFactAndTopThreeHighlights() {
+    fun resolveHighlights_flagshipPhoneGetsFunFactAndTopFourHighlights() {
         val entries = listOf(
             entry("device_model", "Pixel 8 Pro"),
             entry("display_0_refresh_rate", "120.00 Hz"),
             entry("display_0_hdr", "HDR10, HLG", chips = listOf("HDR10", "HLG")),
+            entry("display_0_physical_dpi", "487.68/490.301"),
             entry("screen_density", "480 dpi", dpi = 480, bucket = "XXHDPI"),
-            entry("hw_max_memory", "512.0 MB"),
+            entry("hw_max_memory", "512 MB"),
         )
         val result = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = entries,
@@ -45,11 +46,139 @@ class DeviceHighlightsAnalyzerTest {
         )
 
         assertEquals(R.string.fun_fact_pixel_8_pro, result.funFactRes)
-        assertEquals(3, result.specs.size)
+        assertEquals(4, result.specs.size)
         assertEquals(HighlightCategory.REFRESH_RATE, result.specs[0].category)
         assertEquals(R.string.highlight_refresh_ultra_title, result.specs[0].titleRes)
         assertEquals(HighlightCategory.HDR_COLOR, result.specs[1].category)
-        assertEquals(HighlightCategory.DISPLAY_CLARITY, result.specs[2].category)
+        assertEquals(HighlightCategory.ANDROID_VERSION, result.specs[2].category)
+        assertEquals(HighlightCategory.DISPLAY_CLARITY, result.specs[3].category)
+    }
+
+    @Test
+    fun resolveHighlights_flagshipFoldablePrioritizesFoldableDisplayCameraAndVideo() {
+        val cameraEntry = entry("camera_id_0", "12 MP · f/1.8 · 2 lenses · LEVEL_3").copy(
+            cameraDetail = CameraDetail(
+                cameraId = "0",
+                facingLabel = "Back",
+                hardwareLevel = CameraHardwareLevel.LEVEL_3,
+                supportsRaw = true,
+                hasOis = true,
+            ),
+        )
+        val av1Entry = entry("video_codec_av1", "Hardware · 8K 60fps · 10-bit HDR").copy(
+            videoCodecDetail = VideoCodecDetail(
+                codecTitle = "AV1",
+                mimeType = VideoCodecProfileFormatter.MIME_AV1,
+                isSupported = true,
+                isHardwareAccelerated = true,
+                maxResolutionFps = "8K 60fps",
+            ),
+        )
+        val entries = listOf(
+            entry("device_model", "SM-F731B"),
+            entry("display_0_refresh_rate", "120.00 Hz"),
+            entry("display_0_hdr", "HDR10, HLG, HDR10+", chips = listOf("HDR10", "HLG", "HDR10+")),
+            entry("display_0_physical_dpi", "428.625/424.405"),
+            entry("screen_density", "450 dpi", dpi = 450, bucket = "XXHDPI"),
+            cameraEntry,
+            av1Entry,
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(
+                windowWidthDp = 384,
+                windowHeightDp = 939,
+                foldablePosture = FoldablePosture.FLAT,
+            ),
+            identity = DeviceIdentity(
+                deviceCodename = "b5q",
+                model = "SM-F731B",
+                manufacturer = "samsung",
+                sdkInt = 37,
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                HighlightCategory.FORM_FACTOR,
+                HighlightCategory.REFRESH_RATE,
+                HighlightCategory.HDR_COLOR,
+                HighlightCategory.CAMERA_SYSTEM,
+            ),
+            result.specs.map { it.category },
+        )
+    }
+
+    @Test
+    fun resolveHighlights_zoomedLogicalDpiOnSub400PpiPanelSuppressesSharpScreenHighlight() {
+        val entries = listOf(
+            entry("device_model", "GLK-LX1U"),
+            entry("display_0_physical_dpi", "397.565/399.142"),
+            entry("screen_density", "540 dpi (XXXHDPI)", dpi = 540, bucket = "XXXHDPI"),
+            entry("hw_max_memory", "512 MB"),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 320, windowHeightDp = 684),
+            identity = DeviceIdentity(
+                deviceCodename = "HWGLK",
+                model = "GLK-LX1U",
+                manufacturer = "HUAWEI",
+                sdkInt = 29,
+            ),
+        )
+
+        assertTrue(result.specs.none { it.category == HighlightCategory.DISPLAY_CLARITY })
+    }
+
+    @Test
+    fun resolveHighlights_missingOrInvalidPhysicalDpiSuppressesSharpScreenHighlight() {
+        val missingPhysicalResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Virtual Display"),
+                entry("screen_density", "540 dpi (XXXHDPI)", dpi = 540, bucket = "XXXHDPI"),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 320, windowHeightDp = 684),
+            identity = DeviceIdentity(deviceCodename = "virt", model = "Virtual Display", manufacturer = "OEM", sdkInt = 34),
+        )
+        val zeroPhysicalResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(
+                entry("device_model", "Zero PPI Display"),
+                entry("display_0_physical_dpi", "0.0/0.0"),
+                entry("screen_density", "540 dpi (XXXHDPI)", dpi = 540, bucket = "XXXHDPI"),
+            ),
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 320, windowHeightDp = 684),
+            identity = DeviceIdentity(deviceCodename = "zero", model = "Zero PPI Display", manufacturer = "OEM", sdkInt = 34),
+        )
+
+        assertTrue(missingPhysicalResult.specs.none { it.category == HighlightCategory.DISPLAY_CLARITY })
+        assertTrue(zeroPhysicalResult.specs.none { it.category == HighlightCategory.DISPLAY_CLARITY })
+    }
+
+    @Test
+    fun resolveHighlights_wearDeviceKeepsCompactThreeHighlightCap() {
+        val entries = listOf(
+            entry("device_model", "Pixel Watch 3"),
+            entry("wear_screen_shape", "Round"),
+            entry("wear_size_tier", "Large watch (227 dp)"),
+            entry("wear_sensors_summary", "Heart rate, Compass, Barometer", chips = listOf("Heart rate", "Compass", "Barometer")),
+            entry("display_0_refresh_rate", "60.00 Hz"),
+            entry("hw_supported_abis", "[arm64-v8a]", chips = listOf("arm64-v8a")),
+            entry("hw_opengl_version", "OpenGL ES 3.2"),
+            entry("hw_max_memory", "512 MB"),
+        )
+        val result = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = entries,
+            snapshot = LiveEnvironmentSnapshot(windowWidthDp = 227, windowHeightDp = 227),
+            identity = DeviceIdentity(
+                deviceCodename = "eos",
+                model = "Pixel Watch 3",
+                manufacturer = "Google",
+                sdkInt = 35,
+            ),
+        )
+
+        assertEquals(3, result.specs.size)
     }
 
     @Test

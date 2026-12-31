@@ -35,11 +35,15 @@ object DeviceHighlightsAnalyzer {
     private const val THREADS_INTENT_BASE = "https://www.threads.com/intent/post?text="
     private const val BLUESKY_INTENT_BASE = "https://bsky.app/intent/compose?text="
 
-    private const val MAX_HIGHLIGHTS = 3
+    private const val MAX_HIGHLIGHTS = 4
+    private const val MAX_HIGHLIGHTS_WEAR = 3
     private const val MIN_HIGHLIGHTS = 2
     private const val ULTRA_REFRESH_HZ = 115f
     private const val SMOOTH_REFRESH_HZ = 85f
     private const val SHARP_DPI_THRESHOLD = 400
+    private const val MIN_REALISTIC_PHYSICAL_PPI = 72f
+    private const val MAX_REALISTIC_PHYSICAL_PPI = 1200f
+    private const val MAX_LOGICAL_DPI_ZOOM_RATIO = 1.2f
     private const val BIG_SCREEN_SW_DP = 600
     private const val BIG_SCREEN_INCHES = 7.5f
     private const val COMPACT_MAX_INCHES = 6.3f
@@ -153,22 +157,22 @@ object DeviceHighlightsAnalyzer {
         if (isWatchDevice) {
             collectWearHighlights(byId, candidates)
         }
-        collectDisplayHighlights(byId, yesLabel, candidates)
-        collectFormFactorAndPlatformHighlights(byId, snapshot, identity.sdkInt, candidates)
-        collectHardwareAndFallbackHighlights(
-            byId = byId,
-            yesLabel = yesLabel,
-            noTouchLabel = noTouchLabel,
-            isXrDevice = isXrDevice,
-            isWatchDevice = isWatchDevice,
-            formatRamLabel = formatRamLabel,
-            cameraLabels = cameraLabels,
-            out = candidates,
-        )
+        addFormFactorHighlight(byId, snapshot, candidates)
+        collectPrimaryDisplayHighlights(byId, yesLabel, candidates)
+        if (!isWatchDevice) {
+            MediaAndCameraHighlights.resolveCamera(byId.values.mapNotNull { it.cameraDetail }, cameraLabels)
+                ?.let { candidates.add(it) }
+            MediaAndCameraHighlights.resolveVideo(byId)?.let { candidates.add(it) }
+        }
+        addModernAndroidHighlight(identity.sdkInt, candidates)
+        addDensityHighlight(byId["screen_density"], byId["display_0_physical_dpi"], candidates)
+        addMemoryAndArchitectureHighlights(byId, formatRamLabel, candidates)
+        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, candidates)
+        val limit = if (isWatchDevice) MAX_HIGHLIGHTS_WEAR else MAX_HIGHLIGHTS
         return ResolvedHighlights(
             modelName = modelName,
             funFactRes = funFactRes,
-            specs = candidates.take(MAX_HIGHLIGHTS),
+            specs = candidates.take(limit),
         )
     }
 
@@ -269,14 +273,13 @@ object DeviceHighlightsAnalyzer {
 
     fun buildBlueskyComposeUrl(postText: String): String = BLUESKY_INTENT_BASE + encodeQueryParam(postText)
 
-    private fun collectDisplayHighlights(
+    private fun collectPrimaryDisplayHighlights(
         byId: Map<String, SpecEntry>,
         yesLabel: String,
         out: MutableList<HighlightSpec>,
     ) {
         addRefreshRateHighlight(byId["display_0_refresh_rate"], out)
         addColorHighlight(byId["display_0_hdr"], byId["display_0_wide_color_gamut"], yesLabel, out)
-        addDensityHighlight(byId["screen_density"], out)
     }
 
     private fun addRefreshRateHighlight(entry: SpecEntry?, out: MutableList<HighlightSpec>) {
@@ -328,29 +331,44 @@ object DeviceHighlightsAnalyzer {
         }
     }
 
-    private fun addDensityHighlight(densityEntry: SpecEntry?, out: MutableList<HighlightSpec>) {
-        val dpi = densityEntry?.densityDpi ?: return
-        if (dpi >= SHARP_DPI_THRESHOLD) {
-            val bucket = densityEntry.densityBucket.orEmpty().ifBlank { "${dpi}dpi" }
-            out.add(
-                HighlightSpec(
-                    category = HighlightCategory.DISPLAY_CLARITY,
-                    titleRes = R.string.highlight_sharp_dpi_title,
-                    titleArgs = listOf(dpi),
-                    subtitleRes = R.string.highlight_sharp_dpi_sub,
-                    subtitleArgs = listOf(bucket),
-                ),
-            )
-        }
-    }
-
-    private fun collectFormFactorAndPlatformHighlights(
-        byId: Map<String, SpecEntry>,
-        snapshot: LiveEnvironmentSnapshot,
-        sdkInt: Int,
+    private fun addDensityHighlight(
+        densityEntry: SpecEntry?,
+        physicalDpiEntry: SpecEntry?,
         out: MutableList<HighlightSpec>,
     ) {
-        addFormFactorHighlight(byId, snapshot, out)
+        val dpi = densityEntry?.densityDpi ?: return
+        if (dpi < SHARP_DPI_THRESHOLD) return
+        val physicalPpi = parsePhysicalPpi(physicalDpiEntry) ?: return
+        if (physicalPpi < SHARP_DPI_THRESHOLD) return
+        val displayedDpi = if (dpi > physicalPpi * MAX_LOGICAL_DPI_ZOOM_RATIO) {
+            physicalPpi.roundToInt()
+        } else {
+            dpi
+        }
+        val bucket = densityEntry.densityBucket.orEmpty().ifBlank { "${displayedDpi}dpi" }
+        out.add(
+            HighlightSpec(
+                category = HighlightCategory.DISPLAY_CLARITY,
+                titleRes = R.string.highlight_sharp_dpi_title,
+                titleArgs = listOf(displayedDpi),
+                subtitleRes = R.string.highlight_sharp_dpi_sub,
+                subtitleArgs = listOf(bucket),
+            ),
+        )
+    }
+
+    private fun parsePhysicalPpi(entry: SpecEntry?): Float? {
+        val raw = entry?.value?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val values = FIRST_NUMBER_REGEX.findAll(raw)
+            .mapNotNull { it.value.toFloatOrNull() }
+            .filter { it in MIN_REALISTIC_PHYSICAL_PPI..MAX_REALISTIC_PHYSICAL_PPI }
+            .toList()
+        if (values.isEmpty()) return null
+        return values.average().toFloat()
+    }
+
+    private fun addModernAndroidHighlight(sdkInt: Int, out: MutableList<HighlightSpec>) {
         if (sdkInt >= MODERN_ANDROID_SDK) {
             out.add(
                 HighlightSpec(
@@ -463,26 +481,6 @@ object DeviceHighlightsAnalyzer {
                 ),
             )
         }
-    }
-
-    @Suppress("LongParameterList")
-    private fun collectHardwareAndFallbackHighlights(
-        byId: Map<String, SpecEntry>,
-        yesLabel: String,
-        noTouchLabel: String,
-        isXrDevice: Boolean,
-        isWatchDevice: Boolean,
-        formatRamLabel: (Long) -> String,
-        cameraLabels: CameraHighlightLabels,
-        out: MutableList<HighlightSpec>,
-    ) {
-        if (!isWatchDevice) {
-            MediaAndCameraHighlights.resolveVideo(byId)?.let { out.add(it) }
-            MediaAndCameraHighlights.resolveCamera(byId.values.mapNotNull { it.cameraDetail }, cameraLabels)
-                ?.let { out.add(it) }
-        }
-        addMemoryAndArchitectureHighlights(byId, formatRamLabel, out)
-        addAdaptiveModesAndFallbacks(byId, yesLabel, noTouchLabel, isXrDevice, isWatchDevice, out)
     }
 
     private fun addMemoryAndArchitectureHighlights(

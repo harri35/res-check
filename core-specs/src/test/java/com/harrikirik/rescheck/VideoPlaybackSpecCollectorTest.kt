@@ -384,4 +384,21 @@ class VideoPlaybackSpecCollectorTest {
         assertNull(VideoPlaybackSpecCollector.cleanHdcpLabel("  "))
         assertNull(VideoPlaybackSpecCollector.cleanHdcpLabel(null))
     }
+
+    @Test
+    fun summarizeProfiles_dolbyVisionRequiresNonEmptyProfilesForHdrAndBitDepth() {
+        val unsupported = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_DOLBY_VISION,
+            emptyList(),
+        )
+        assertEquals(BitDepthTier.UNKNOWN, unsupported.bitDepthTier)
+        assertTrue(unsupported.hdrFormats.isEmpty())
+
+        val supported = VideoCodecProfileFormatter.summarizeProfiles(
+            VideoCodecProfileFormatter.MIME_DOLBY_VISION,
+            listOf(CodecProfileLevel.DolbyVisionProfileDvheSt to CodecProfileLevel.DolbyVisionLevelUhd60),
+        )
+        assertEquals(BitDepthTier.BIT_10_HDR, supported.bitDepthTier)
+        assertEquals(listOf("Dolby Vision"), supported.hdrFormats)
+    }
 }

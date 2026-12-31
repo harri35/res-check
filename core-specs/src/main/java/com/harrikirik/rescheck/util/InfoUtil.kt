@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.os.SystemClock
-import android.text.TextUtils
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.View
@@ -35,11 +34,7 @@ object InfoUtil {
     private const val API_ANDROID_15 = 35
     private const val API_ANDROID_16 = 36
     private const val API_ANDROID_17 = 37
-    private const val DENSITY_280 = 280
-    private const val DENSITY_400 = 400
-    private const val DENSITY_420 = 420
-    private const val DENSITY_440 = 440
-    private const val DENSITY_560 = 560
+    private const val API_ANDROID_18 = 38
     private const val WIDTH_MEDIUM_DP = 600
     private const val WIDTH_EXPANDED_DP = 840
     private const val WIDTH_LARGE_DP = 1200
@@ -103,6 +98,7 @@ object InfoUtil {
         API_ANDROID_15 to "ANDROID 15",
         API_ANDROID_16 to "ANDROID 16",
         API_ANDROID_17 to "ANDROID 17",
+        API_ANDROID_18 to "ANDROID 18",
         Build.VERSION_CODES.CUR_DEVELOPMENT to "DEVELOPMENT",
     )
 
@@ -186,20 +182,13 @@ object InfoUtil {
     fun getAndroidVersionLabel(sdkInt: Int): String? = ANDROID_VERSION_NAMES[sdkInt]
 
     fun getDensityBucketName(densityDpi: Int): String = when {
-        densityDpi <= DisplayMetrics.DENSITY_LOW -> "LDPI"
-        densityDpi <= DisplayMetrics.DENSITY_MEDIUM -> "MDPI"
-        densityDpi <= DisplayMetrics.DENSITY_TV -> "TVDPI"
-        densityDpi <= DisplayMetrics.DENSITY_HIGH -> "HDPI"
-        densityDpi <= DENSITY_280 -> "280DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XHIGH -> "XHDPI"
-        densityDpi <= DENSITY_400 -> "400DPI"
-        densityDpi <= DENSITY_420 -> "420DPI"
-        densityDpi <= DENSITY_440 -> "440DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XXHIGH -> "XXHDPI"
-        densityDpi <= DENSITY_560 -> "560DPI"
-        densityDpi <= DisplayMetrics.DENSITY_XXXHIGH -> "XXXHDPI"
-        else -> "UNKNOWN"
+        densityDpi <= 0 -> "UNKNOWN"
+        densityDpi == DisplayMetrics.DENSITY_TV -> "TVDPI"
+        else -> DpPxConverter.canonicalDensityQualifier(densityDpi).uppercase(Locale.ROOT)
     }
+
+    internal fun formatSdkLevelNumber(sdkInt: Int, minorSdkInt: Int = 0): String =
+        if (minorSdkInt > 0) "$sdkInt.$minorSdkInt" else sdkInt.toString()
 
     fun formatUptime(uptimeMillis: Long): String {
         val safeMillis = uptimeMillis.coerceAtLeast(0L)
@@ -272,7 +261,11 @@ object InfoUtil {
                 id = "device_build_version",
                 section = section,
                 key = context.getString(R.string.text_build_version),
-                value = getBuildVersionName(),
+                value = formatBuildVersionName(
+                    release = Build.VERSION.RELEASE,
+                    codename = Build.VERSION.CODENAME,
+                    previewSdkInt = Build.VERSION.PREVIEW_SDK_INT,
+                ),
                 description = context.getString(R.string.desc_build_version),
                 apiRef = "Build.VERSION.RELEASE / Build.VERSION.CODENAME",
                 related = listOf("device_api_level", "device_security_patch"),
@@ -481,8 +474,18 @@ object InfoUtil {
         val activeMode = display.mode
         val widthPx = activeMode.physicalWidth.takeIf { it > 0 } ?: metrics.widthPixels
         val heightPx = activeMode.physicalHeight.takeIf { it > 0 } ?: metrics.heightPixels
-        val info = DisplayInfo(display, metrics, widthPx, heightPx, prefix, section)
+        val rawModes = display.supportedModes.map {
+            DisplayResolutionAnalyzer.RawDisplayMode(it.physicalWidth, it.physicalHeight, it.refreshRate)
+        }
+        val info = DisplayInfo(display, metrics, widthPx, heightPx, prefix, section, rawModes)
         val entries = ArrayList<SpecEntry>()
+        val higherModeTip = DisplayResolutionAnalyzer.resolveHigherResolutionMode(
+            activeWidthPx = info.widthPx,
+            activeHeightPx = info.heightPx,
+            modes = rawModes,
+        )?.let { (maxW, maxH) ->
+            context.getString(R.string.tip_display_lower_resolution_mode, "$maxW×$maxH")
+        }
 
         addBasicDisplayEntries(context, info, entries)
         entries.add(
@@ -493,6 +496,7 @@ object InfoUtil {
                 value = context.getString(R.string.text_x_pixels, "${info.widthPx}x${info.heightPx}"),
                 description = context.getString(R.string.desc_display_resolution_px),
                 apiRef = "Display.Mode.getPhysicalWidth() / getPhysicalHeight()",
+                developerTip = higherModeTip,
                 visualKind = if (resolutionExplainer != null) SpecVisualKind.RESOLUTION_EXPLAINER else SpecVisualKind.NONE,
                 resolutionExplainer = resolutionExplainer,
                 related = listOf("screen_logical_size_dp", "screen_window_size_dp", "screen_density", "${prefix}physical_size"),
@@ -576,9 +580,7 @@ object InfoUtil {
             ),
         )
 
-        val modeStrings = display.supportedModes.map {
-            "${it.physicalWidth}x${it.physicalHeight} @ ${String.format(Locale.ROOT, "%.2f", it.refreshRate)}Hz"
-        }
+        val modeStrings = DisplayResolutionAnalyzer.formatUniqueSupportedModes(info.rawModes)
         entries.add(
             displayEntry(
                 id = "${prefix}supported_modes",
@@ -629,6 +631,7 @@ object InfoUtil {
         val heightPx: Int,
         val prefix: String,
         val section: String,
+        val rawModes: List<DisplayResolutionAnalyzer.RawDisplayMode>,
     )
 
     private fun addDisplayColorCapabilities(
@@ -892,26 +895,26 @@ object InfoUtil {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val isLowRam = am?.isLowRamDevice == true
         val memInfo = am?.let { mgr -> ActivityManager.MemoryInfo().also { mgr.getMemoryInfo(it) } }
-        val totalRamBytes = memInfo?.let { info ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && info.advertisedMem > 0L) info.advertisedMem else info.totalMem
-        } ?: 0L
+        val usedAdvertisedMem = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && (memInfo?.advertisedMem ?: 0L) > 0L
+        val totalRamBytes = memInfo?.let { if (usedAdvertisedMem) it.advertisedMem else it.totalMem } ?: 0L
         val relatedMem = listOf("hw_total_ram", "hw_memory_class", "hw_max_memory", "hw_low_ram")
-
-        val ramEntry = if (memInfo != null && totalRamBytes > 0L) {
-            val totalText = formatByteSize(context, totalRamBytes)
-            val availText = formatByteSize(context, memInfo.availMem)
+        val maxAllowedBytes = Runtime.getRuntime().maxMemory().takeIf { it != Long.MAX_VALUE } ?: DEFAULT_MEMORY_BYTES
+        val ramEntry = memInfo?.takeIf { totalRamBytes > 0L }?.let { info ->
             hardwareEntry(
                 id = "hw_total_ram",
                 section = section,
                 key = context.getString(R.string.text_total_ram),
-                value = context.getString(R.string.text_ram_total_avail, totalText, availText),
+                value = context.getString(
+                    R.string.text_ram_total_avail,
+                    formatByteSize(context, totalRamBytes),
+                    formatByteSize(context, info.availMem),
+                ),
                 description = context.getString(R.string.desc_total_ram),
                 apiRef = "ActivityManager.getMemoryInfo() · advertisedMem / totalMem / availMem",
+                developerTip = context.getString(if (usedAdvertisedMem) R.string.tip_total_ram_advertised else R.string.tip_total_ram_legacy),
                 totalRamBytes = totalRamBytes,
                 related = relatedMem - "hw_total_ram",
             )
-        } else {
-            null
         }
         return listOfNotNull(
             ramEntry,
@@ -919,7 +922,7 @@ object InfoUtil {
                 id = "hw_memory_class",
                 section = section,
                 key = context.getString(R.string.text_device_memory_class_mb),
-                value = context.getString(R.string.text_x_mb, (getMemoryClassBytes(am) / BYTES_PER_MB).toString()),
+                value = context.getString(R.string.text_x_mb, (getMemoryClassBytes(am) / BYTES_PER_MB).roundToInt().toString()),
                 description = context.getString(R.string.desc_memory_class),
                 apiRef = "ActivityManager.getMemoryClass()",
                 related = relatedMem - "hw_memory_class",
@@ -928,7 +931,7 @@ object InfoUtil {
                 id = "hw_max_memory",
                 section = section,
                 key = context.getString(R.string.text_device_max_memory_mb),
-                value = context.getString(R.string.text_x_mb, (getAllowedMemoryBytes() / BYTES_PER_MB).toString()),
+                value = context.getString(R.string.text_x_mb, (maxAllowedBytes / BYTES_PER_MB).roundToInt().toString()),
                 description = context.getString(R.string.desc_max_memory),
                 apiRef = "Runtime.getRuntime().maxMemory()",
                 related = relatedMem - "hw_max_memory",
@@ -1009,6 +1012,7 @@ object InfoUtil {
                 ),
                 description = context.getString(R.string.desc_internal_storage),
                 apiRef = "StatFs(Environment.getDataDirectory()).totalBytes / availableBytes",
+                developerTip = context.getString(R.string.tip_internal_storage),
                 related = listOf("hw_total_ram"),
             ),
         )
@@ -1101,16 +1105,39 @@ object InfoUtil {
             }
         }
 
-    private fun getBuildVersionName(): String =
-        if (TextUtils.equals(Build.VERSION.CODENAME, "REL")) Build.VERSION.RELEASE else Build.VERSION.CODENAME
+    internal fun formatBuildVersionName(
+        release: String,
+        codename: String,
+        previewSdkInt: Int,
+    ): String {
+        val cleanRelease = release.trim()
+        val cleanCodename = codename.trim()
+        return when {
+            cleanCodename.equals("REL", ignoreCase = true) || cleanCodename.isEmpty() -> cleanRelease
+            previewSdkInt > 0 && cleanRelease.isNotEmpty() && !cleanRelease.equals(cleanCodename, ignoreCase = true) ->
+                "$cleanRelease ($cleanCodename)"
+            else -> cleanCodename
+        }
+    }
 
     private fun getAndroidVersionName(context: Context): String {
-        val versionInt = Build.VERSION.SDK_INT
-        val versionName = getAndroidVersionLabel(versionInt)
-        return if (!versionName.isNullOrEmpty()) {
-            context.getString(R.string.text_api_level_x_y, versionInt.toString(), versionName)
+        val sdkInt = Build.VERSION.SDK_INT
+        val minorSdk = if (sdkInt >= Build.VERSION_CODES.BAKLAVA) {
+            Build.getMinorSdkVersion(Build.VERSION.SDK_INT_FULL)
         } else {
-            versionInt.toString()
+            0
+        }
+        val sdkNumber = formatSdkLevelNumber(sdkInt, minorSdk)
+        val versionName = getAndroidVersionLabel(sdkInt)
+        val isPreview = Build.VERSION.PREVIEW_SDK_INT > 0
+        return when {
+            !versionName.isNullOrEmpty() && isPreview ->
+                context.getString(R.string.text_api_level_x_y_preview, sdkNumber, versionName)
+            !versionName.isNullOrEmpty() ->
+                context.getString(R.string.text_api_level_x_y, sdkNumber, versionName)
+            isPreview ->
+                context.getString(R.string.text_api_level_x_preview, sdkNumber)
+            else -> sdkNumber
         }
     }
 
@@ -1192,11 +1219,6 @@ object InfoUtil {
         else -> context.getString(R.string.tip_window_width_compact)
     }
 
-    private fun getAllowedMemoryBytes(): Long {
-        val value = Runtime.getRuntime().maxMemory()
-        return if (value == Long.MAX_VALUE) DEFAULT_MEMORY_BYTES else value
-    }
-
     private fun getMemoryClassBytes(activityManager: ActivityManager?): Long =
         if (activityManager != null) {
             activityManager.memoryClass * BYTES_PER_MB.toLong()
@@ -1232,6 +1254,7 @@ object InfoUtil {
         value: String,
         description: String,
         apiRef: String? = null,
+        developerTip: String? = null,
         visualKind: SpecVisualKind = SpecVisualKind.NONE,
         chipValues: List<String> = emptyList(),
         resolutionExplainer: ResolutionExplainerDetail? = null,
@@ -1244,6 +1267,7 @@ object InfoUtil {
         value = value,
         description = description,
         apiReference = apiRef,
+        developerTip = developerTip,
         visualKind = visualKind,
         chipValues = chipValues,
         resolutionExplainer = resolutionExplainer,

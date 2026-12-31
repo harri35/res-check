@@ -12,23 +12,44 @@ import org.junit.Test
 class InfoUtilTest {
 
     @Test
-    fun getDensityBucketName_mapsStandardAndIntermediateBuckets() {
+    fun getDensityBucketName_mapsCanonicalAospBucketsAndTvDpi() {
+        assertEquals("UNKNOWN", InfoUtil.getDensityBucketName(0))
         assertEquals("LDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_LOW))
         assertEquals("MDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_MEDIUM))
         assertEquals("TVDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_TV))
         assertEquals("HDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_HIGH))
         assertEquals("XHDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_XHIGH))
-        assertEquals("420DPI", InfoUtil.getDensityBucketName(420))
+        assertEquals("XHDPI", InfoUtil.getDensityBucketName(360))
+        assertEquals("XXHDPI", InfoUtil.getDensityBucketName(420))
+        assertEquals("XXHDPI", InfoUtil.getDensityBucketName(440))
+        assertEquals("XXHDPI", InfoUtil.getDensityBucketName(450))
         assertEquals("XXHDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_XXHIGH))
+        assertEquals("XXXHDPI", InfoUtil.getDensityBucketName(540))
         assertEquals("XXXHDPI", InfoUtil.getDensityBucketName(DisplayMetrics.DENSITY_XXXHIGH))
     }
 
     @Test
-    fun getAndroidVersionLabel_includesRecentApiLevels() {
+    fun getAndroidVersionLabel_includesRecentAndForwardApiLevels() {
         assertEquals("ANDROID 15", InfoUtil.getAndroidVersionLabel(35))
         assertEquals("ANDROID 16", InfoUtil.getAndroidVersionLabel(36))
         assertEquals("ANDROID 17", InfoUtil.getAndroidVersionLabel(37))
+        assertEquals("ANDROID 18", InfoUtil.getAndroidVersionLabel(38))
         assertNull(InfoUtil.getAndroidVersionLabel(9999))
+    }
+
+    @Test
+    fun formatSdkLevelNumber_includesNonZeroMinorSdkVersion() {
+        assertEquals("37", InfoUtil.formatSdkLevelNumber(37, 0))
+        assertEquals("37.2", InfoUtil.formatSdkLevelNumber(37, 2))
+        assertEquals("38.1", InfoUtil.formatSdkLevelNumber(38, 1))
+    }
+
+    @Test
+    fun formatBuildVersionName_handlesReleasesAndDeveloperPreviews() {
+        assertEquals("17", InfoUtil.formatBuildVersionName("17", "REL", 0))
+        assertEquals("17 (DEV)", InfoUtil.formatBuildVersionName("17", "DEV", 3802))
+        assertEquals("DEV", InfoUtil.formatBuildVersionName("DEV", "DEV", 1))
+        assertEquals("Baklava", InfoUtil.formatBuildVersionName("16", "Baklava", 0))
     }
 
     @Test

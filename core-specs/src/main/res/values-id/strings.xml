@@ -13,6 +13,8 @@
     <string name="text_product">Produk</string>
     <string name="text_api_level">Level API</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Pratinjau)</string>
+    <string name="text_api_level_x_preview">%1$s (Pratinjau)</string>
     <string name="text_build_version">Versi build</string>
     <string name="text_device_display">Tampilan perangkat</string>
     <string name="text_display_id">ID Tampilan</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">Lebar saat ini adalah Ekstra Besar (1600dp+): ideal untuk dasbor multi-kolom dan jendela desktop.</string>
     <string name="tip_low_ram_true">Mode Low-RAM aktif: jaga penggunaan memori latar belakang tetap minimal dan hindari animasi berat.</string>
     <string name="tip_low_ram_false">Profil memori standar: caching bitmap normal dan layanan latar belakang didukung.</string>
+    <string name="tip_display_lower_resolution_mode">Layar berjalan dalam mode resolusi lebih rendah; panel mendukung hingga %1$s px. Anda dapat mengubahnya di Setelan Tampilan.</string>
+    <string name="tip_total_ram_advertised">Total mencerminkan RAM terpasang (advertisedMem); memori tersedia tidak termasuk RAM yang dicadangkan untuk OS, GPU, dan modem.</string>
+    <string name="tip_total_ram_legacy">Android 13 dan yang lebih lama melaporkan RAM yang terlihat kernel (totalMem), sedikit di bawah spesifikasi pabrikan karena cadangan GPU, modem, dan firmware.</string>
+    <string name="tip_internal_storage">Melaporkan ruang /data yang dapat digunakan dalam GiB biner (1 GB = 1024 MB) tidak termasuk partisi OS Android — lebih rendah dari spesifikasi GB desimal.</string>
 
     <string name="desc_model">Nama produk perangkat keras yang terlihat oleh pengguna akhir (misalnya, Pixel 8 Pro). Berguna untuk laporan bug.</string>
     <string name="desc_build_version">String rilis OS Android yang terlihat pengguna (seperti 16 atau 17) atau kode rilis pratinjau.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Tablet pertama Samsung dengan empat speaker AKG, Super AMOLED siap HDR, dan S Pen dalam kotak — klasik sejati!</string>
     <string name="fun_fact_pixel_8_pro">Pixel pertama dengan sensor suhu bawaan, layar Super Actua LTPO 2.400 nit, dan 7 tahun pembaruan OS!</string>
     <string name="fun_fact_pixel_8">Membawa layar Actua OLED 120 Hz Google dan 7 tahun pembaruan Android dalam ukuran ringkas yang nyaman!</string>
+    <string name="fun_fact_pixel_tablet">Tablet 11 inci Tensor G2 serbaguna dari Google yang juga berfungsi sebagai hub rumah pintar pada Charging Speaker Dock magnetiknya!</string>
+    <string name="fun_fact_pixel_3">Google Pixel 3 klasik yang memelopori fotografi Night Sight, kamera depan ganda, dan fotografi komputasional unggulan!</string>
     <string name="fun_fact_pixel_9">Desain Pixel tepi datar yang rapi dengan sensor sidik jari ultrasonik, layar Super Actua super cerah, dan Tensor G4!</string>
     <string name="fun_fact_pixel_fold">Salah satu ponsel lipat tertipis, terbuka menjadi kanvas persegi luas yang ideal untuk layar terpisah!</string>
     <string name="fun_fact_pixel_10">Generasi Tensor G5 buatan TSMC dari Google yang memperkenalkan aksesori magnetik Qi2 Pixelsnap bawaan!</string>
@@ -524,7 +532,7 @@
     <string name="text_cameras">Kamera</string>
     <string name="text_camera_overview">Ringkasan kamera</string>
     <string name="desc_camera_overview">Ringkasan kamera yang dilaporkan Android Camera2, termasuk arah lensa, tingkat perangkat keras tertinggi, dan kemampuan utama tanpa izin apa pun.</string>
-    <string name="tip_camera_zero_permission">Dibaca melalui CameraManager tanpa meminta izin CAMERA. Di Android 10+, kunci kalibrasi dan pose yang sensitif tetap tersembunyi.</string>
+    <string name="tip_camera_zero_permission">Dibaca melalui CameraManager tanpa izin CAMERA. Beberapa OEM menyembunyikan lensa tambahan dari aplikasi pihak ketiga, menampilkan ID kamera terpotong, atau melaporkan sensor 48–200 MP dalam mode pixel-binning (~12 MP).</string>
     <plurals name="camera_count">
         <item quantity="other">%1$d kamera</item>
     </plurals>
