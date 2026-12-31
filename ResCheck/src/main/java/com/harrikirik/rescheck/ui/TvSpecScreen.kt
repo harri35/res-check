@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.ui
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -662,7 +663,7 @@ private fun TvLiveDetailContent(
             ResolutionExplainerSection(detail = secondaryExplainer)
         }
 
-        TvReadOnlyDevHelpers(entry = entry, snapshot = snapshot)
+        TvReadOnlyDevHelpers(entry = entry)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -772,12 +773,10 @@ private fun TvDetailTipBox(tip: String) {
     }
 }
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TvReadOnlyDevHelpers(
-    entry: SpecEntry,
-    snapshot: LiveEnvironmentSnapshot,
-) {
+private fun TvReadOnlyDevHelpers(entry: SpecEntry) {
     if (DpPxConverter.supportsDpPxConverter(entry.id)) {
         val density = LocalDensity.current.density
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -803,14 +802,14 @@ private fun TvReadOnlyDevHelpers(
         val configuration = LocalConfiguration.current
         val qualifiers = remember(
             configuration.smallestScreenWidthDp,
-            snapshot.windowWidthDp,
-            snapshot.windowHeightDp,
+            configuration.screenWidthDp,
+            configuration.screenHeightDp,
             configuration.densityDpi,
         ) {
             DpPxConverter.buildResourceQualifiers(
                 smallestWidthDp = configuration.smallestScreenWidthDp,
-                windowWidthDp = snapshot.windowWidthDp,
-                windowHeightDp = snapshot.windowHeightDp,
+                windowWidthDp = configuration.screenWidthDp,
+                windowHeightDp = configuration.screenHeightDp,
                 densityDpi = configuration.densityDpi,
                 isTelevision = true,
             )

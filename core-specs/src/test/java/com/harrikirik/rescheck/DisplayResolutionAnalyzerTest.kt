@@ -18,8 +18,8 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 1080,
             windowWidthDp = 960,
             windowHeightDp = 540,
-            usableWidthDp = 960,
-            usableHeightDp = 540,
+            usableWidthPx = 1920,
+            usableHeightPx = 1080,
             density = 2f,
             isTvDevice = true,
         )
@@ -33,7 +33,7 @@ class DisplayResolutionAnalyzerTest {
     }
 
     @Test
-    fun `detects system bars and cutouts on edge-to-edge phone`() {
+    fun `detects system bars and cutouts on edge-to-edge phone using inset-subtracted pixels`() {
         val result = DisplayResolutionAnalyzer.analyze(
             physicalWidthPx = 1080,
             physicalHeightPx = 2400,
@@ -41,14 +41,16 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 2400,
             windowWidthDp = 411,
             windowHeightDp = 914,
-            usableWidthDp = 411,
-            usableHeightDp = 842,
+            usableWidthPx = 1080,
+            usableHeightPx = 2209,
             density = 2.625f,
             isTvDevice = false,
         )
 
         assertNotNull(result)
         assertEquals(ResolutionExplainerReason.SYSTEM_BARS_AND_CUTOUTS, result!!.reason)
+        assertEquals(1080, result.usableWidthPx)
+        assertEquals(2209, result.usableHeightPx)
         assertEquals(411, result.usableWidthDp)
         assertEquals(842, result.usableHeightDp)
     }
@@ -62,8 +64,8 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 1200,
             windowWidthDp = 411,
             windowHeightDp = 457,
-            usableWidthDp = 411,
-            usableHeightDp = 430,
+            usableWidthPx = 1080,
+            usableHeightPx = 1129,
             density = 2.625f,
             isTvDevice = false,
         )
@@ -81,8 +83,8 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 1080,
             windowWidthDp = 914,
             windowHeightDp = 411,
-            usableWidthDp = 860,
-            usableHeightDp = 411,
+            usableWidthPx = 2258,
+            usableHeightPx = 1080,
             density = 2.625f,
             isTvDevice = false,
         )
@@ -100,8 +102,8 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 1080,
             windowWidthDp = 960,
             windowHeightDp = 540,
-            usableWidthDp = 960,
-            usableHeightDp = 540,
+            usableWidthPx = 1920,
+            usableHeightPx = 1080,
             density = 2f,
             isTvDevice = true,
         )
@@ -119,8 +121,8 @@ class DisplayResolutionAnalyzerTest {
             windowHeightPx = 2400,
             windowWidthDp = 411,
             windowHeightDp = 914,
-            usableWidthDp = 411,
-            usableHeightDp = 842,
+            usableWidthPx = 1080,
+            usableHeightPx = 2209,
             density = 2.625f,
             isTvDevice = false,
         )

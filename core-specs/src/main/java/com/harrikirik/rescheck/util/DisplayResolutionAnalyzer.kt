@@ -1,10 +1,16 @@
 package com.harrikirik.rescheck.util
 
+import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.view.Display
+import android.view.WindowInsets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.ResolutionExplainerDetail
 import com.harrikirik.rescheck.model.ResolutionExplainerReason
@@ -23,17 +29,66 @@ object DisplayResolutionAnalyzer {
     private const val WINDOW_MATCH_TOLERANCE_PX = 24
     private const val USABLE_DIFF_TOLERANCE_PX = 16
 
-    fun resolveForDefaultDisplay(
+    fun resolveActivityDisplayId(activity: Activity): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { activity.display?.displayId }.getOrNull() ?: Display.DEFAULT_DISPLAY
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { activity.windowManager.defaultDisplay?.displayId }.getOrNull()
+                ?: Display.DEFAULT_DISPLAY
+        }
+
+    fun resolveActivityUsableSizePx(
+        activity: Activity,
+        windowBounds: Rect,
+        density: Float,
+    ): Pair<Int, Int> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val insets = activity.windowManager.currentWindowMetrics.windowInsets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            val usableW = (windowBounds.width() - insets.left - insets.right).coerceAtLeast(0)
+            val usableH = (windowBounds.height() - insets.top - insets.bottom).coerceAtLeast(0)
+            return usableW to usableH
+        }
+        val rootInsets = ViewCompat.getRootWindowInsets(activity.window.decorView)
+        if (rootInsets != null) {
+            val insets = rootInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            val usableW = (windowBounds.width() - insets.left - insets.right).coerceAtLeast(0)
+            val usableH = (windowBounds.height() - insets.top - insets.bottom).coerceAtLeast(0)
+            return usableW to usableH
+        }
+        val safeDensity = if (density > 0f) density else 1f
+        val conf = activity.resources.configuration
+        val usableW = (conf.screenWidthDp.coerceAtLeast(0) * safeDensity).roundToInt()
+        val usableH = (conf.screenHeightDp.coerceAtLeast(0) * safeDensity).roundToInt()
+        return usableW to usableH
+    }
+
+    fun resolveForHostDisplay(
         context: Context,
         snapshot: LiveEnvironmentSnapshot,
     ): ResolutionExplainerDetail? = runCatching {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY) ?: return@runCatching null
+        val display = dm?.getDisplay(snapshot.hostDisplayId) ?: return@runCatching null
         val displayMetrics = context.createDisplayContext(display).resources.displayMetrics
         val activeMode = display.mode
         val physW = activeMode.physicalWidth.takeIf { it > 0 } ?: displayMetrics.widthPixels
         val physH = activeMode.physicalHeight.takeIf { it > 0 } ?: displayMetrics.heightPixels
         val conf = context.resources.configuration
+        val appDensity = context.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val usableWidthPx = if (snapshot.usableWidthPx > 0) {
+            snapshot.usableWidthPx
+        } else {
+            (conf.screenWidthDp.coerceAtLeast(0) * appDensity).roundToInt()
+        }
+        val usableHeightPx = if (snapshot.usableHeightPx > 0) {
+            snapshot.usableHeightPx
+        } else {
+            (conf.screenHeightDp.coerceAtLeast(0) * appDensity).roundToInt()
+        }
         val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val isTv = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
         analyze(
@@ -43,9 +98,9 @@ object DisplayResolutionAnalyzer {
             windowHeightPx = snapshot.windowHeightPx,
             windowWidthDp = snapshot.windowWidthDp,
             windowHeightDp = snapshot.windowHeightDp,
-            usableWidthDp = conf.screenWidthDp,
-            usableHeightDp = conf.screenHeightDp,
-            density = context.resources.displayMetrics.density,
+            usableWidthPx = usableWidthPx,
+            usableHeightPx = usableHeightPx,
+            density = appDensity,
             isTvDevice = isTv,
         )
     }.getOrNull()
@@ -58,20 +113,28 @@ object DisplayResolutionAnalyzer {
         windowHeightPx: Int,
         windowWidthDp: Int,
         windowHeightDp: Int,
-        usableWidthDp: Int,
-        usableHeightDp: Int,
+        usableWidthPx: Int,
+        usableHeightPx: Int,
         density: Float,
         isTvDevice: Boolean,
     ): ResolutionExplainerDetail? {
         if (physicalWidthPx <= 0 || physicalHeightPx <= 0) return null
         val safeDensity = if (density > 0f) density else 1f
-        val safeUsableW = usableWidthDp.coerceAtLeast(0)
-        val safeUsableH = usableHeightDp.coerceAtLeast(0)
-        val usableWidthPx = (safeUsableW * safeDensity).roundToInt()
-        val usableHeightPx = (safeUsableH * safeDensity).roundToInt()
+        val safeUsableWidthPx = usableWidthPx.coerceAtLeast(0)
+        val safeUsableHeightPx = usableHeightPx.coerceAtLeast(0)
+        val usableWidthDp = (safeUsableWidthPx / safeDensity).roundToInt()
+        val usableHeightDp = (safeUsableHeightPx / safeDensity).roundToInt()
 
-        val resolvedWindowWidthPx = if (windowWidthPx > 0) windowWidthPx else usableWidthPx.coerceAtLeast(physicalWidthPx)
-        val resolvedWindowHeightPx = if (windowHeightPx > 0) windowHeightPx else usableHeightPx.coerceAtLeast(physicalHeightPx)
+        val resolvedWindowWidthPx = if (windowWidthPx > 0) {
+            windowWidthPx
+        } else {
+            safeUsableWidthPx.coerceAtLeast(physicalWidthPx)
+        }
+        val resolvedWindowHeightPx = if (windowHeightPx > 0) {
+            windowHeightPx
+        } else {
+            safeUsableHeightPx.coerceAtLeast(physicalHeightPx)
+        }
         val resolvedWindowWidthDp = if (windowWidthDp > 0) {
             windowWidthDp
         } else {
@@ -88,8 +151,8 @@ object DisplayResolutionAnalyzer {
             physicalHeightPx = physicalHeightPx,
             windowWidthPx = resolvedWindowWidthPx,
             windowHeightPx = resolvedWindowHeightPx,
-            usableWidthPx = usableWidthPx,
-            usableHeightPx = usableHeightPx,
+            usableWidthPx = safeUsableWidthPx,
+            usableHeightPx = safeUsableHeightPx,
             isTvDevice = isTvDevice,
         )
 
@@ -100,10 +163,10 @@ object DisplayResolutionAnalyzer {
             windowHeightPx = resolvedWindowHeightPx,
             windowWidthDp = resolvedWindowWidthDp,
             windowHeightDp = resolvedWindowHeightDp,
-            usableWidthDp = safeUsableW,
-            usableHeightDp = safeUsableH,
-            usableWidthPx = usableWidthPx,
-            usableHeightPx = usableHeightPx,
+            usableWidthDp = usableWidthDp,
+            usableHeightDp = usableHeightDp,
+            usableWidthPx = safeUsableWidthPx,
+            usableHeightPx = safeUsableHeightPx,
             reason = reason,
         )
     }

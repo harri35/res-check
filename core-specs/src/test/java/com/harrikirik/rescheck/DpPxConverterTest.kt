@@ -18,14 +18,24 @@ class DpPxConverterTest {
     }
 
     @Test
-    fun `spToPx applies both density and fontScale`() {
-        assertEquals(189.0, DpPxConverter.spToPx(48.0, 2.625f, 1.5f), 0.001)
+    fun `spToPx prefers platform nonlinear converter and falls back to linear scaling`() {
+        // Android 14+ nonlinear font scaling scales large SP values less aggressively than linear math
+        val nonlinearConverted = DpPxConverter.convert(
+            input = 48.0,
+            direction = ConversionDirection.SP_TO_PX,
+            density = 2.625f,
+            fontScale = 2.0f,
+            spToPxConverter = { sp -> sp * 1.35 * 2.625 },
+        )
+        assertEquals(170.1, nonlinearConverted, 0.001)
+
+        assertEquals(189.0, DpPxConverter.spToPxLinear(48.0, 2.625f, 1.5f), 0.001)
         assertEquals(
             189.0,
             DpPxConverter.convert(48.0, ConversionDirection.SP_TO_PX, 2.625f, 1.5f),
             0.001,
         )
-        assertEquals(126.0, DpPxConverter.spToPx(48.0, 2.625f, 0f), 0.001)
+        assertEquals(126.0, DpPxConverter.spToPxLinear(48.0, 2.625f, 0f), 0.001)
     }
 
     @Test
@@ -38,33 +48,46 @@ class DpPxConverterTest {
     }
 
     @Test
-    fun `canonicalDensityQualifier maps intermediate DPIs to standard Android buckets`() {
+    fun `canonicalDensityQualifier matches Android ResTable_config best-match selection`() {
         assertEquals("ldpi", DpPxConverter.canonicalDensityQualifier(120))
+        assertEquals("ldpi", DpPxConverter.canonicalDensityQualifier(131))
+        assertEquals("mdpi", DpPxConverter.canonicalDensityQualifier(132))
         assertEquals("mdpi", DpPxConverter.canonicalDensityQualifier(160))
+        assertEquals("mdpi", DpPxConverter.canonicalDensityQualifier(181))
+        assertEquals("hdpi", DpPxConverter.canonicalDensityQualifier(182))
         assertEquals("hdpi", DpPxConverter.canonicalDensityQualifier(240))
+        assertEquals("hdpi", DpPxConverter.canonicalDensityQualifier(263))
+        assertEquals("xhdpi", DpPxConverter.canonicalDensityQualifier(264))
+        assertEquals("xhdpi", DpPxConverter.canonicalDensityQualifier(280))
         assertEquals("xhdpi", DpPxConverter.canonicalDensityQualifier(320))
+        assertEquals("xhdpi", DpPxConverter.canonicalDensityQualifier(360))
+        assertEquals("xhdpi", DpPxConverter.canonicalDensityQualifier(363))
+        assertEquals("xxhdpi", DpPxConverter.canonicalDensityQualifier(364))
         assertEquals("xxhdpi", DpPxConverter.canonicalDensityQualifier(420))
         assertEquals("xxhdpi", DpPxConverter.canonicalDensityQualifier(480))
+        assertEquals("xxhdpi", DpPxConverter.canonicalDensityQualifier(500))
+        assertEquals("xxhdpi", DpPxConverter.canonicalDensityQualifier(526))
+        assertEquals("xxxhdpi", DpPxConverter.canonicalDensityQualifier(527))
         assertEquals("xxxhdpi", DpPxConverter.canonicalDensityQualifier(560))
         assertEquals("xxxhdpi", DpPxConverter.canonicalDensityQualifier(640))
     }
 
     @Test
-    fun `buildResourceQualifiers builds phone qualifiers with canonical density bucket`() {
+    fun `buildResourceQualifiers builds phone qualifiers with Android-selected density bucket`() {
         val chips = DpPxConverter.buildResourceQualifiers(
             smallestWidthDp = 411,
             windowWidthDp = 411,
-            windowHeightDp = 914,
+            windowHeightDp = 842,
             densityDpi = 420,
         )
         assertEquals(
-            listOf("sw411dp-xxhdpi", "values-sw411dp", "drawable-xxhdpi", "w411dp-h914dp"),
+            listOf("sw411dp-xxhdpi", "values-sw411dp", "drawable-xxhdpi", "w411dp-h842dp"),
             chips.map { it.value },
         )
     }
 
     @Test
-    fun `buildResourceQualifiers appends television suffix for Android TV`() {
+    fun `buildResourceQualifiers places television UI mode before density`() {
         val chips = DpPxConverter.buildResourceQualifiers(
             smallestWidthDp = 540,
             windowWidthDp = 960,
@@ -73,13 +96,13 @@ class DpPxConverterTest {
             isTelevision = true,
         )
         assertEquals(
-            listOf("sw540dp-xhdpi-television", "values-sw540dp", "drawable-xhdpi", "w960dp-h540dp"),
+            listOf("sw540dp-television-xhdpi", "values-sw540dp", "drawable-xhdpi", "w960dp-h540dp"),
             chips.map { it.value },
         )
     }
 
     @Test
-    fun `buildResourceQualifiers builds compact round watch qualifiers without window dimension chip`() {
+    fun `buildResourceQualifiers places watch UI mode after round and before density`() {
         val chips = DpPxConverter.buildResourceQualifiers(
             smallestWidthDp = 227,
             windowWidthDp = 227,
@@ -89,7 +112,7 @@ class DpPxConverterTest {
             isRoundScreen = true,
         )
         assertEquals(
-            listOf("sw227dp-round-xhdpi-watch", "values-sw227dp", "drawable-xhdpi"),
+            listOf("sw227dp-round-watch-xhdpi", "values-sw227dp", "drawable-xhdpi"),
             chips.map { it.value },
         )
     }

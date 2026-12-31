@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.model
 
+import android.view.Display
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.harrikirik.rescheck.core.R
@@ -69,6 +70,9 @@ data class LiveEnvironmentSnapshot(
     val windowHeightDp: Int = 0,
     val windowWidthPx: Int = 0,
     val windowHeightPx: Int = 0,
+    val usableWidthPx: Int = 0,
+    val usableHeightPx: Int = 0,
+    val hostDisplayId: Int = Display.DEFAULT_DISPLAY,
     val widthSizeClass: String = "",
     val heightSizeClass: String = "",
     val foldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE,

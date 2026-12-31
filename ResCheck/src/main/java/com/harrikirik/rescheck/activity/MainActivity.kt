@@ -22,10 +22,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,6 +59,7 @@ import com.harrikirik.rescheck.ui.components.WatchReportDialog
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
 import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
+import com.harrikirik.rescheck.util.DisplayResolutionAnalyzer
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.util.ResCheckPrintHelper
 import com.harrikirik.rescheck.util.SpecExportFormatter
@@ -99,12 +107,13 @@ class MainActivity : ComponentActivity() {
             val watchReportState by viewModel.watchReportState.collectAsStateWithLifecycle()
             val darkTheme = isDarkThemeActive(uiState.themeMode)
             val configuration = LocalConfiguration.current
+            val insetKey = rememberSystemBarInsetKey()
 
             LaunchedEffect(darkTheme) {
                 configureEdgeToEdgeBars(darkTheme)
             }
 
-            LaunchedEffect(configuration) {
+            LaunchedEffect(configuration, insetKey) {
                 pushEnvironmentSnapshot(lastFoldablePosture)
             }
 
@@ -329,6 +338,12 @@ class MainActivity : ComponentActivity() {
         val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
         val widthDp = (bounds.width() / density).roundToInt()
         val heightDp = (bounds.height() / density).roundToInt()
+        val (usableWidthPx, usableHeightPx) = DisplayResolutionAnalyzer.resolveActivityUsableSizePx(
+            activity = this,
+            windowBounds = bounds,
+            density = density,
+        )
+        val hostDisplayId = DisplayResolutionAnalyzer.resolveActivityDisplayId(this)
         val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
         val displayCount = displayManager?.displays?.size ?: 1
 
@@ -337,12 +352,28 @@ class MainActivity : ComponentActivity() {
             windowHeightDp = heightDp,
             windowWidthPx = bounds.width(),
             windowHeightPx = bounds.height(),
+            usableWidthPx = usableWidthPx,
+            usableHeightPx = usableHeightPx,
+            hostDisplayId = hostDisplayId,
             widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
             heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
             foldablePosture = posture,
             displayCount = displayCount,
         )
         viewModel.updateEnvironmentSnapshot(snapshot, this)
+    }
+
+    @Composable
+    private fun rememberSystemBarInsetKey(): List<Int> {
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        return listOf(
+            insets.getLeft(density, layoutDirection),
+            insets.getTop(density),
+            insets.getRight(density, layoutDirection),
+            insets.getBottom(density),
+        )
     }
 
     private fun resolveFoldablePosture(layoutInfo: WindowLayoutInfo): FoldablePosture {

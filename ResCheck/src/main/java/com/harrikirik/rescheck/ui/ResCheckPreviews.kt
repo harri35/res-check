@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.CameraDetail
@@ -1070,8 +1071,7 @@ fun DpPxConverterAndQualifiersPreview() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 DpPxConverterCard(
-                    density = 2.625f,
-                    fontScale = 1.0f,
+                    composeDensity = Density(density = 2.625f, fontScale = 1.0f),
                     initialDirection = ConversionDirection.DP_TO_PX,
                     onCopyText = {},
                 )
@@ -1117,8 +1117,7 @@ fun Phase2ToolsEstonianPreview() {
                     }
                 }
                 DpPxConverterCard(
-                    density = 2.625f,
-                    fontScale = 1.0f,
+                    composeDensity = Density(density = 2.625f, fontScale = 1.0f),
                     initialDirection = ConversionDirection.DP_TO_PX,
                     onCopyText = {},
                 )

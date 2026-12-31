@@ -1,5 +1,7 @@
 package com.harrikirik.rescheck.util
 
+import android.util.DisplayMetrics
+import android.util.TypedValue
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -17,12 +19,17 @@ data class ResourceQualifierChip(val value: String, val folderExample: String? =
  */
 object DpPxConverter {
 
-    private const val DPI_LDPI_MAX = 120
-    private const val DPI_MDPI_MAX = 160
-    private const val DPI_HDPI_MAX = 240
-    private const val DPI_XHDPI_MAX = 320
-    private const val DPI_XXHDPI_MAX = 480
     private const val WHOLE_EPSILON = 0.005
+
+    @Suppress("MagicNumber")
+    private val STANDARD_DENSITY_BUCKETS = listOf(
+        120 to "ldpi",
+        160 to "mdpi",
+        240 to "hdpi",
+        320 to "xhdpi",
+        480 to "xxhdpi",
+        640 to "xxxhdpi",
+    )
 
     @Suppress("MagicNumber")
     val QUICK_PRESETS = listOf(16, 24, 48, 64, 360)
@@ -63,7 +70,22 @@ object DpPxConverter {
         return px / density
     }
 
-    fun spToPx(sp: Double, density: Float, fontScale: Float): Double {
+    /**
+     * Platform-aware SP-to-PX conversion honoring Android 14+ nonlinear accessibility font scaling.
+     */
+    fun spToPx(sp: Double, displayMetrics: DisplayMetrics): Double {
+        if (displayMetrics.density <= 0f) return 0.0
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            sp.toFloat(),
+            displayMetrics,
+        ).toDouble()
+    }
+
+    /**
+     * Linear SP-to-PX formula used on API < 34 and pure-JVM contexts without a platform font-scale curve.
+     */
+    fun spToPxLinear(sp: Double, density: Float, fontScale: Float): Double {
         val safeFontScale = if (fontScale > 0f) fontScale else 1f
         if (density <= 0f) return 0.0
         return sp * density * safeFontScale
@@ -74,10 +96,12 @@ object DpPxConverter {
         direction: ConversionDirection,
         density: Float,
         fontScale: Float = 1f,
+        spToPxConverter: ((Double) -> Double)? = null,
     ): Double = when (direction) {
         ConversionDirection.DP_TO_PX -> dpToPx(input, density)
         ConversionDirection.PX_TO_DP -> pxToDp(input, density)
-        ConversionDirection.SP_TO_PX -> spToPx(input, density, fontScale)
+        ConversionDirection.SP_TO_PX -> spToPxConverter?.invoke(input)
+            ?: spToPxLinear(input, density, fontScale)
     }
 
     fun formatNumber(value: Double): String {
@@ -92,16 +116,31 @@ object DpPxConverter {
     }
 
     /**
-     * Maps any Android density DPI (including intermediate buckets like 420 dpi) to the standard
-     * resource bucket qualifier Android loads resources from (`ldpi`..`xxxhdpi`).
+     * Selects the standard Android density bucket (`ldpi`..`xxxhdpi`) using AOSP's
+     * `ResTable_config::isBetterThan` rule: between adjacent buckets `low < dpi < high`,
+     * Android selects `low` when `((2 * low) - dpi) * high > dpi * dpi` and `high` otherwise.
      */
-    fun canonicalDensityQualifier(densityDpi: Int): String = when {
-        densityDpi <= DPI_LDPI_MAX -> "ldpi"
-        densityDpi <= DPI_MDPI_MAX -> "mdpi"
-        densityDpi <= DPI_HDPI_MAX -> "hdpi"
-        densityDpi <= DPI_XHDPI_MAX -> "xhdpi"
-        densityDpi <= DPI_XXHDPI_MAX -> "xxhdpi"
-        else -> "xxxhdpi"
+    fun canonicalDensityQualifier(densityDpi: Int): String {
+        val first = STANDARD_DENSITY_BUCKETS.first()
+        val last = STANDARD_DENSITY_BUCKETS.last()
+        return when {
+            densityDpi <= first.first -> first.second
+            densityDpi >= last.first -> last.second
+            else -> selectFromStandardBuckets(densityDpi)
+        }
+    }
+
+    private fun selectFromStandardBuckets(densityDpi: Int): String {
+        val (low, high) = STANDARD_DENSITY_BUCKETS.zipWithNext()
+            .first { (l, h) -> densityDpi in l.first..h.first }
+        val req = densityDpi.toLong()
+        val preferLow = ((2L * low.first) - req) * high.first > req * req
+        return when {
+            densityDpi == low.first -> low.second
+            densityDpi == high.first -> high.second
+            preferLow -> low.second
+            else -> high.second
+        }
     }
 
     @Suppress("LongParameterList")
@@ -121,9 +160,9 @@ object DpPxConverter {
         val combinedParts = buildList {
             if (safeSw > 0) add("sw${safeSw}dp")
             if (isWatch && isRoundScreen) add("round")
-            add(densityQual)
             if (isTelevision) add("television")
             if (isWatch) add("watch")
+            add(densityQual)
         }
         if (combinedParts.isNotEmpty()) {
             result.add(ResourceQualifierChip(value = combinedParts.joinToString("-")))

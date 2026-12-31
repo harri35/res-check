@@ -15,6 +15,7 @@ import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.ui.SpecViewModel
 import com.harrikirik.rescheck.ui.TvSpecScreen
+import com.harrikirik.rescheck.util.DisplayResolutionAnalyzer
 import com.harrikirik.rescheck.util.InfoUtil
 import kotlin.math.roundToInt
 
@@ -41,6 +42,12 @@ class TvActivity : ComponentActivity() {
         val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
         val widthDp = (bounds.width() / density).roundToInt()
         val heightDp = (bounds.height() / density).roundToInt()
+        val (usableWidthPx, usableHeightPx) = DisplayResolutionAnalyzer.resolveActivityUsableSizePx(
+            activity = this,
+            windowBounds = bounds,
+            density = density,
+        )
+        val hostDisplayId = DisplayResolutionAnalyzer.resolveActivityDisplayId(this)
         val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
         val displayCount = displayManager?.displays?.size ?: 1
 
@@ -50,6 +57,9 @@ class TvActivity : ComponentActivity() {
                 windowHeightDp = heightDp,
                 windowWidthPx = bounds.width(),
                 windowHeightPx = bounds.height(),
+                usableWidthPx = usableWidthPx,
+                usableHeightPx = usableHeightPx,
+                hostDisplayId = hostDisplayId,
                 widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
                 heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
                 foldablePosture = FoldablePosture.NOT_FOLDABLE,

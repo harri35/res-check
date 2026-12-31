@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -219,7 +219,6 @@ private fun DetailCardsColumn(
 
         DetailInteractiveToolsSection(
             entry = entry,
-            snapshot = snapshot,
             onCopyText = onCopyText,
             onOpenDisplaySettings = onOpenDisplaySettings,
         )
@@ -371,10 +370,10 @@ private fun DetailVisualizerCard(
     }
 }
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 private fun DetailInteractiveToolsSection(
     entry: SpecEntry,
-    snapshot: LiveEnvironmentSnapshot,
     onCopyText: (String) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
 ) {
@@ -401,10 +400,7 @@ private fun DetailInteractiveToolsSection(
     }
 
     if (DpPxConverter.supportsDpPxConverter(entry.id)) {
-        val localDensity = LocalDensity.current
         DpPxConverterCard(
-            density = localDensity.density,
-            fontScale = localDensity.fontScale,
             initialDirection = DpPxConverter.defaultDirectionForSpec(entry.id),
             onCopyText = onCopyText,
         )
@@ -414,14 +410,14 @@ private fun DetailInteractiveToolsSection(
         val configuration = LocalConfiguration.current
         val qualifiers = remember(
             configuration.smallestScreenWidthDp,
-            snapshot.windowWidthDp,
-            snapshot.windowHeightDp,
+            configuration.screenWidthDp,
+            configuration.screenHeightDp,
             configuration.densityDpi,
         ) {
             DpPxConverter.buildResourceQualifiers(
                 smallestWidthDp = configuration.smallestScreenWidthDp,
-                windowWidthDp = snapshot.windowWidthDp,
-                windowHeightDp = snapshot.windowHeightDp,
+                windowWidthDp = configuration.screenWidthDp,
+                windowHeightDp = configuration.screenHeightDp,
                 densityDpi = configuration.densityDpi,
             )
         }

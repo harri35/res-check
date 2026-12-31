@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -43,7 +44,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.ResolutionExplainerDetail
 import com.harrikirik.rescheck.model.ResolutionExplainerReason
@@ -109,8 +112,8 @@ private fun ResolutionComparisonBox(detail: ResolutionExplainerDetail) {
         detail.usableHeightPx > 0 &&
         (
             detail.reason == ResolutionExplainerReason.SYSTEM_BARS_AND_CUTOUTS ||
-                detail.usableWidthDp != detail.windowWidthDp ||
-                detail.usableHeightDp != detail.windowHeightDp
+                detail.usableWidthPx != detail.windowWidthPx ||
+                detail.usableHeightPx != detail.windowHeightPx
             )
 
     Surface(
@@ -206,17 +209,16 @@ private fun resolutionExplanationText(detail: ResolutionExplainerDetail): String
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DpPxConverterCard(
-    density: Float,
-    fontScale: Float,
     initialDirection: ConversionDirection,
     onCopyText: (String) -> Unit,
     modifier: Modifier = Modifier,
+    composeDensity: Density = LocalDensity.current,
 ) {
     var direction by rememberSaveable(initialDirection) { mutableStateOf(initialDirection) }
     var rawInput by rememberSaveable { mutableStateOf(DEFAULT_CONVERTER_INPUT) }
 
     val parsedInput = rawInput.trim().replace(',', '.').toDoubleOrNull()
-    val converted = parsedInput?.let { DpPxConverter.convert(it, direction, density, fontScale) }
+    val converted = parsedInput?.let { convertWithComposeDensity(it, direction, composeDensity) }
     val resultText = if (parsedInput != null && converted != null) {
         formatConversionResult(
             direction = direction,
@@ -263,8 +265,8 @@ fun DpPxConverterCard(
                 }
 
                 ConverterScaleAndPresets(
-                    density = density,
-                    fontScale = fontScale,
+                    density = composeDensity.density,
+                    fontScale = composeDensity.fontScale,
                     onSelectPreset = { preset -> rawInput = preset.toString() },
                 )
             }
@@ -448,6 +450,24 @@ fun ResourceQualifiersCard(
         }
     }
 }
+
+private fun convertWithComposeDensity(
+    value: Double,
+    direction: ConversionDirection,
+    composeDensity: Density,
+): Double = DpPxConverter.convert(
+    input = value,
+    direction = direction,
+    density = composeDensity.density,
+    fontScale = composeDensity.fontScale,
+    spToPxConverter = { sp ->
+        if (composeDensity.density <= 0f) {
+            0.0
+        } else {
+            with(composeDensity) { sp.toFloat().sp.toPx().toDouble() }
+        }
+    },
+)
 
 private fun directionLabelRes(direction: ConversionDirection): Int = when (direction) {
     ConversionDirection.DP_TO_PX -> R.string.converter_mode_dp_to_px

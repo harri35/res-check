@@ -123,12 +123,12 @@ object InfoUtil {
         collectSafely("getGeneralDeviceInfo") {
             entries.addAll(getGeneralDeviceInfo(context, cachedProbes.webView.takeUnless { isWatch }))
         }
-        val defaultDisplayExplainer = DisplayResolutionAnalyzer.resolveForDefaultDisplay(context, snapshot)
+        val hostDisplayExplainer = DisplayResolutionAnalyzer.resolveForHostDisplay(context, snapshot)
         collectSafely("getDisplayEntries") {
-            entries.addAll(getAllDisplayInfo(context, defaultDisplayExplainer))
+            entries.addAll(getAllDisplayInfo(context, snapshot.hostDisplayId, hostDisplayExplainer))
         }
         collectSafely("getScreenInfo") {
-            entries.addAll(getScreenInfo(context, snapshot, defaultDisplayExplainer))
+            entries.addAll(getScreenInfo(context, snapshot, hostDisplayExplainer))
         }
         collectSafely("getHardwareInfo") {
             entries.addAll(getMemoryInfo(context))
@@ -452,13 +452,14 @@ object InfoUtil {
 
     private fun getAllDisplayInfo(
         context: Context,
-        defaultDisplayExplainer: ResolutionExplainerDetail?,
+        hostDisplayId: Int,
+        hostDisplayExplainer: ResolutionExplainerDetail?,
     ): List<SpecEntry> {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         val displays = dm?.displays ?: emptyArray()
         val entries = ArrayList<SpecEntry>()
         for (display in displays) {
-            val explainer = if (display.displayId == Display.DEFAULT_DISPLAY) defaultDisplayExplainer else null
+            val explainer = if (display.displayId == hostDisplayId) hostDisplayExplainer else null
             entries.addAll(getSingleDisplayInfo(context, display, explainer))
         }
         return entries
@@ -679,6 +680,7 @@ object InfoUtil {
         val section = context.getString(R.string.text_device_screen)
         val entries = ArrayList<SpecEntry>()
 
+        val hostDisplayResId = "display_${snapshot.hostDisplayId}_resolution_px"
         addWindowAdaptiveEntries(context, snapshot, conf, section, resolutionExplainer, entries)
         entries.add(
             screenEntry(
@@ -690,7 +692,7 @@ object InfoUtil {
                 apiRef = "Configuration.screenWidthDp / screenHeightDp",
                 visualKind = if (resolutionExplainer != null) SpecVisualKind.RESOLUTION_EXPLAINER else SpecVisualKind.NONE,
                 resolutionExplainer = resolutionExplainer,
-                related = listOf("display_0_resolution_px", "screen_window_size_dp", "screen_smallest_width_dp", "screen_density"),
+                related = listOf(hostDisplayResId, "screen_window_size_dp", "screen_smallest_width_dp", "screen_density"),
             ),
         )
         entries.add(
@@ -735,7 +737,12 @@ object InfoUtil {
                 developerTip = windowTip,
                 visualKind = SpecVisualKind.WINDOW_SIZE_CLASS,
                 resolutionExplainer = resolutionExplainer,
-                related = listOf("display_0_resolution_px", "screen_window_size_class", "screen_logical_size_dp", "screen_foldable_posture"),
+                related = listOf(
+                    "display_${snapshot.hostDisplayId}_resolution_px",
+                    "screen_window_size_class",
+                    "screen_logical_size_dp",
+                    "screen_foldable_posture",
+                ),
             ),
         )
         entries.add(

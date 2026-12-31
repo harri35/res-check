@@ -11,6 +11,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
+import com.harrikirik.rescheck.util.DisplayResolutionAnalyzer
 import com.harrikirik.rescheck.util.InfoUtil
 import com.harrikirik.rescheck.wear.ui.WearResCheckApp
 import com.harrikirik.rescheck.wear.ui.WearSpecViewModel
@@ -50,6 +51,7 @@ class WearActivity : ComponentActivity() {
         val heightPx = metrics.heightPixels
         val widthDp = (widthPx / density).roundToInt()
         val heightDp = (heightPx / density).roundToInt()
+        val hostDisplayId = DisplayResolutionAnalyzer.resolveActivityDisplayId(this)
 
         viewModel.updateEnvironmentSnapshot(
             snapshot = LiveEnvironmentSnapshot(
@@ -57,6 +59,9 @@ class WearActivity : ComponentActivity() {
                 windowHeightDp = heightDp,
                 windowWidthPx = widthPx,
                 windowHeightPx = heightPx,
+                usableWidthPx = widthPx,
+                usableHeightPx = heightPx,
+                hostDisplayId = hostDisplayId,
                 widthSizeClass = InfoUtil.resolveWidthSizeClassLabel(this, widthDp),
                 heightSizeClass = InfoUtil.resolveHeightSizeClassLabel(this, heightDp),
                 foldablePosture = FoldablePosture.NOT_FOLDABLE,
