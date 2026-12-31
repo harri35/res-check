@@ -1,9 +1,16 @@
 package com.harrikirik.rescheck
 
+import com.harrikirik.rescheck.model.CameraDetail
+import com.harrikirik.rescheck.model.CameraHardwareLevel
+import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
+import com.harrikirik.rescheck.model.ResolutionExplainerDetail
+import com.harrikirik.rescheck.model.ResolutionExplainerReason
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -139,4 +146,118 @@ class SpecExportFormatterTest {
         assertTrue(json.contains("\"id\": \"camera_id_0\""))
         assertTrue(json.contains("\"section\": \"Cameras\""))
     }
+
+    @Test
+    fun exportFormats_includeRichStructuredDetailsInMarkdownAndJsonOnly() {
+        val richEntries = sampleRichStructuredEntries()
+        val plain = SpecExportFormatter.toPlainText(richEntries)
+        val md = SpecExportFormatter.toMarkdown(richEntries)
+        val json = SpecExportFormatter.toJson(richEntries)
+
+        assertFalse(plain.contains("Lens 2:"))
+        assertFalse(plain.contains("c2.exynos.hevc.decoder"))
+
+        assertTrue(md.contains("Sensor: 9.8 × 7.3 mm"))
+        assertTrue(md.contains("Capabilities: RAW, OIS"))
+        assertTrue(md.contains("Lens 2: 50.1 MP · f/1.68 · 6.9 mm (24 mm eq.) · 9.8 × 7.3 mm · OIS"))
+        assertTrue(md.contains("Cropped/virtual sub-IDs: 5, 6"))
+        assertTrue(md.contains("Profile/Level: Main 10 HDR10 @ L5.1"))
+        assertTrue(md.contains("Decoders: c2.exynos.hevc.decoder"))
+        assertTrue(md.contains("Usable: 1080 × 2209 px (411 × 842 dp)"))
+        assertTrue(md.contains("Reason: SYSTEM_BARS_AND_CUTOUTS"))
+        assertTrue(md.contains("Details: Accelerometer, Gyroscope, Barometer"))
+
+        assertTrue(json.contains("\"physicalLenses\": ["))
+        assertTrue(json.contains("\"croppedSubCameraIds\": [\"5\", \"6\"]"))
+        assertTrue(json.contains("\"maxProfileLevel\": \"Main 10 HDR10 @ L5.1\""))
+        assertTrue(json.contains("\"reason\": \"SYSTEM_BARS_AND_CUTOUTS\""))
+        assertTrue(json.contains("\"chips\": [\"Accelerometer\", \"Gyroscope\", \"Barometer\"]"))
+        assertTrue(json.contains("\"developerTip\": \"Check wake-up sensors carefully.\""))
+    }
+
+    private fun sampleRichStructuredEntries(): List<SpecEntry> =
+        sampleRichCameraAndVideoEntries() + sampleRichDisplayAndSensorEntries()
+
+    private fun sampleRichCameraAndVideoEntries(): List<SpecEntry> = listOf(
+        SpecEntry(
+            id = "camera_id_0",
+            categoryType = SpecCategoryType.HARDWARE,
+            sectionTitle = "Cameras",
+            key = "Back logical camera (ID 0)",
+            value = "50.1 MP · f/1.68 · 3 lenses · FULL",
+            description = "Camera2 metadata",
+            cameraDetail = CameraDetail(
+                cameraId = "0",
+                facingLabel = "Back",
+                hardwareLevel = CameraHardwareLevel.FULL,
+                isLogicalMultiCamera = true,
+                sensorSizeLabel = "9.8 × 7.3 mm",
+                focalLengthLabel = "6.9 mm (24 mm eq.)",
+                maxPhotoSizeLabel = "4080 × 3072",
+                maxVideoSizeLabel = "4K 60fps",
+                zoomRangeLabel = "0.5× – 30×",
+                capabilityChips = listOf("RAW", "OIS"),
+                extensionChips = listOf("Night"),
+                physicalLenses = listOf(
+                    PhysicalCameraLensDetail("2", "50.1 MP", "f/1.68", "6.9 mm (24 mm eq.)", "9.8 × 7.3 mm", true),
+                ),
+                croppedSubCameraIds = listOf("5", "6"),
+            ),
+        ),
+        SpecEntry(
+            id = "video_codec_hevc",
+            categoryType = SpecCategoryType.HARDWARE,
+            sectionTitle = "Video playback",
+            key = "H.265 (HEVC)",
+            value = "Hardware · 4K 60fps · 10-bit HDR",
+            description = "HEVC support",
+            videoCodecDetail = VideoCodecDetail(
+                codecTitle = "H.265 (HEVC)",
+                mimeType = "video/hevc",
+                isSupported = true,
+                isHardwareAccelerated = true,
+                hasSoftwareFallback = true,
+                maxProfileLevel = "Main 10 HDR10 @ L5.1",
+                maxBitrateLabel = "120 Mbps",
+                hdrFormats = listOf("HDR10", "HLG"),
+                features = listOf("Secure (DRM)"),
+                decoderNames = listOf("c2.exynos.hevc.decoder"),
+                maxInstances = 16,
+            ),
+        ),
+    )
+
+    private fun sampleRichDisplayAndSensorEntries(): List<SpecEntry> = listOf(
+        SpecEntry(
+            id = "display_0_resolution_px",
+            categoryType = SpecCategoryType.DISPLAY,
+            sectionTitle = "Device display",
+            key = "Physical resolution (px)",
+            value = "1080x2400 px",
+            description = "Resolution",
+            resolutionExplainer = ResolutionExplainerDetail(
+                physicalWidthPx = 1080,
+                physicalHeightPx = 2400,
+                windowWidthPx = 1080,
+                windowHeightPx = 2400,
+                windowWidthDp = 411,
+                windowHeightDp = 914,
+                usableWidthDp = 411,
+                usableHeightDp = 842,
+                usableWidthPx = 1080,
+                usableHeightPx = 2209,
+                reason = ResolutionExplainerReason.SYSTEM_BARS_AND_CUTOUTS,
+            ),
+        ),
+        SpecEntry(
+            id = "hw_sensors_count",
+            categoryType = SpecCategoryType.HARDWARE,
+            sectionTitle = "Sensors",
+            key = "Hardware sensors",
+            value = "47 sensors (12 wake-up)",
+            description = "Sensor inventory",
+            developerTip = "Check wake-up sensors carefully.",
+            chipValues = listOf("Accelerometer", "Gyroscope", "Barometer"),
+        ),
+    )
 }

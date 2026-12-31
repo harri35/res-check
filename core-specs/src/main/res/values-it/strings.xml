@@ -140,6 +140,8 @@
     <string name="action_share_selected">Condividi selezionati (%1$d)</string>
     <string name="action_export">Esporta report</string>
     <string name="action_export_txt">Testo semplice (.txt)</string>
+    <string name="action_export_qa_diagnostics">Report di diagnostica (.md)</string>
+    <string name="action_export_qa_diagnostics_subtitle">Include i valori hardware Android grezzi per segnalazioni di bug</string>
     <string name="action_export_md">Markdown (.md)</string>
     <string name="action_export_json">JSON (.json)</string>
     <string name="action_print">Stampa / Salva PDF</string>

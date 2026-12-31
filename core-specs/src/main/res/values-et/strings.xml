@@ -140,6 +140,8 @@
     <string name="action_share_selected">Jaga valituid (%1$d)</string>
     <string name="action_export">Ekspordi raport</string>
     <string name="action_export_txt">Lihttekst (.txt)</string>
+    <string name="action_export_qa_diagnostics">Diagnostikaraport (.md)</string>
+    <string name="action_export_qa_diagnostics_subtitle">Sisaldab tooreid Androidi riistvaraandmeid veateadete jaoks</string>
     <string name="action_export_md">Markdown (.md)</string>
     <string name="action_export_json">JSON (.json)</string>
     <string name="action_print">Prindi / Salvesta PDF</string>

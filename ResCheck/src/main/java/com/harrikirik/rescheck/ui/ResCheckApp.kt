@@ -121,6 +121,7 @@ data class AppHostActions(
     val onShareToSocial: (String, String, String) -> Unit = { _, _, _ -> },
     val onOpenUrl: (String) -> Unit = {},
     val onOpenDisplaySettings: () -> Unit = {},
+    val onExportQaDiagnostics: (() -> Unit)? = null,
 )
 
 @Composable
@@ -160,6 +161,7 @@ fun ResCheckApp(
         onRefresh = { viewModel.refreshInfo(context) },
         onXrSnapshotChanged = { xrSnapshot -> viewModel.updateXrSnapshot(xrSnapshot, context) },
         onOpenDisplaySettings = hostActions.onOpenDisplaySettings,
+        onExportQaDiagnostics = hostActions.onExportQaDiagnostics,
         connectActions = connectActions,
         modifier = modifier,
     )
@@ -190,6 +192,7 @@ fun ResCheckContent(
     initialSpecId: String? = null,
     onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)? = null,
     onOpenDisplaySettings: (() -> Unit)? = null,
+    onExportQaDiagnostics: (() -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
     val context = LocalContext.current
@@ -377,6 +380,7 @@ fun ResCheckContent(
             onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
             onExport = onExport,
             onPrint = onPrint,
+            onExportQaDiagnostics = onExportQaDiagnostics,
             onSelectTheme = onSetThemeMode,
             onDismiss = { activeModalSheet = null },
         )
@@ -436,6 +440,7 @@ fun ResCheckContent(
         onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
         onExport = onExport,
         onPrint = onPrint,
+        onExportQaDiagnostics = onExportQaDiagnostics,
         onSelectTheme = onSetThemeMode,
         onDismiss = { activeModalSheet = null },
     )
@@ -456,6 +461,7 @@ private fun ResCheckModalSheetHost(
     onOpenDpPxConverter: () -> Unit,
     onExport: (ExportFormat) -> Unit,
     onPrint: () -> Unit,
+    onExportQaDiagnostics: (() -> Unit)?,
     onSelectTheme: (ThemeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -468,6 +474,7 @@ private fun ResCheckModalSheetHost(
         ResCheckModalSheet.EXPORT -> ExportOptionsBottomSheet(
             onExport = onExport,
             onPrint = onPrint,
+            onExportQaDiagnostics = onExportQaDiagnostics,
             onDismiss = onDismiss,
         )
         ResCheckModalSheet.THEME -> ThemeBottomSheet(

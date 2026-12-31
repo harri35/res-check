@@ -86,6 +86,11 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         set(value) {
             savedStateHandle[KEY_PENDING_EXPORT_IS_WATCH] = value
         }
+    var pendingExportIsQa: Boolean
+        get() = savedStateHandle.get<Boolean>(KEY_PENDING_EXPORT_IS_QA) ?: false
+        set(value) {
+            savedStateHandle[KEY_PENDING_EXPORT_IS_QA] = value
+        }
 
     val uiState: StateFlow<SpecUiState> = combine(
         combine(allEntries, selectedCategory, searchQuery, layoutMode) { entries, category, query, layout ->
@@ -256,6 +261,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         pendingExportContent = ""
         pendingExportFormat = null
         pendingExportIsWatch = false
+        pendingExportIsQa = false
     }
 
     fun onCategorySelected(category: SpecCategoryType) {
@@ -336,6 +342,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     companion object {
         private const val KEY_PENDING_EXPORT_FORMAT = "pending_export_format"
         private const val KEY_PENDING_EXPORT_IS_WATCH = "pending_export_is_watch"
+        private const val KEY_PENDING_EXPORT_IS_QA = "pending_export_is_qa"
         private const val WATCH_REPORT_SYNC_TIMEOUT_MS = 6_000L
         private const val VIDEO_ENTRY_PREFIX = "video_"
         private const val CAMERA_ENTRY_PREFIX = "camera_"
