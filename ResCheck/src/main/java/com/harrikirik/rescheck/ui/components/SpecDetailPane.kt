@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +58,7 @@ import com.harrikirik.rescheck.model.recommendedVisualToolForSpec
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
 import com.harrikirik.rescheck.ui.theme.SpecDetailValueTextStyle
+import com.harrikirik.rescheck.ui.tools.isTelevisionDevice
 import com.harrikirik.rescheck.util.DpPxConverter
 
 @Suppress("LongParameterList")
@@ -198,6 +201,10 @@ private fun DetailCardsColumn(
     onOpenVisualTool: (VisualToolType) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
 ) {
+    val context = LocalContext.current
+    val isTelevision = remember(context) { context.isTelevisionDevice() }
+    val effectiveDisplaySettings = if (isTelevision) null else onOpenDisplaySettings
+
     Column(
         modifier = Modifier.widthIn(max = MAX_DETAIL_WIDTH),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -213,14 +220,15 @@ private fun DetailCardsColumn(
             DetailVisualizerCard(
                 entry = entry,
                 snapshot = snapshot,
-                onOpenDisplaySettings = onOpenDisplaySettings,
+                onOpenDisplaySettings = effectiveDisplaySettings,
             )
         }
 
         DetailInteractiveToolsSection(
             entry = entry,
+            isTelevision = isTelevision,
             onCopyText = onCopyText,
-            onOpenDisplaySettings = onOpenDisplaySettings,
+            onOpenDisplaySettings = effectiveDisplaySettings,
         )
 
         DetailDescriptionCard(entry = entry)
@@ -374,6 +382,7 @@ private fun DetailVisualizerCard(
 @Composable
 private fun DetailInteractiveToolsSection(
     entry: SpecEntry,
+    isTelevision: Boolean,
     onCopyText: (String) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
 ) {
@@ -400,10 +409,14 @@ private fun DetailInteractiveToolsSection(
     }
 
     if (DpPxConverter.supportsDpPxConverter(entry.id)) {
-        DpPxConverterCard(
-            initialDirection = DpPxConverter.defaultDirectionForSpec(entry.id),
-            onCopyText = onCopyText,
-        )
+        if (isTelevision) {
+            DpPxReadOnlyReferenceCard(density = LocalDensity.current.density)
+        } else {
+            DpPxConverterCard(
+                initialDirection = DpPxConverter.defaultDirectionForSpec(entry.id),
+                onCopyText = onCopyText,
+            )
+        }
     }
 
     if (DpPxConverter.supportsResourceQualifiers(entry.id)) {
@@ -413,17 +426,19 @@ private fun DetailInteractiveToolsSection(
             configuration.screenWidthDp,
             configuration.screenHeightDp,
             configuration.densityDpi,
+            isTelevision,
         ) {
             DpPxConverter.buildResourceQualifiers(
                 smallestWidthDp = configuration.smallestScreenWidthDp,
                 windowWidthDp = configuration.screenWidthDp,
                 windowHeightDp = configuration.screenHeightDp,
                 densityDpi = configuration.densityDpi,
+                isTelevision = isTelevision,
             )
         }
         ResourceQualifiersCard(
             qualifiers = qualifiers,
-            onCopyText = onCopyText,
+            onCopyText = if (isTelevision) null else onCopyText,
         )
     }
 }

@@ -20,6 +20,9 @@ data class ResourceQualifierChip(val value: String, val folderExample: String? =
 object DpPxConverter {
 
     private const val WHOLE_EPSILON = 0.005
+    private const val DECIMAL_RADIX = 10
+    private const val MAX_DECIMAL_DIGIT = 9
+    const val MAX_DECIMAL_INPUT_LEN = 8
 
     @Suppress("MagicNumber")
     private val STANDARD_DENSITY_BUCKETS = listOf(
@@ -113,6 +116,30 @@ object DpPxConverter {
         return String.format(Locale.US, "%.2f", value)
             .trimEnd('0')
             .trimEnd('.')
+    }
+
+    /**
+     * Keeps decimal digits and at most one `.` or `,` separator, normalizing localized Unicode
+     * decimal digits (e.g. Devanagari `१६`, Arabic-Indic `١٦`) to ASCII `0..9` so `toDoubleOrNull`
+     * parses them reliably.
+     */
+    fun sanitizeDecimalInput(
+        raw: String,
+        maxLength: Int = MAX_DECIMAL_INPUT_LEN,
+    ): String {
+        val result = StringBuilder(maxLength)
+        var hasSeparator = false
+        for (ch in raw) {
+            if (result.length >= maxLength) break
+            val digit = Character.digit(ch, DECIMAL_RADIX)
+            if (digit in 0..MAX_DECIMAL_DIGIT) {
+                result.append(('0'.code + digit).toChar())
+            } else if ((ch == '.' || ch == ',') && !hasSeparator) {
+                hasSeparator = true
+                result.append(ch)
+            }
+        }
+        return result.toString()
     }
 
     /**

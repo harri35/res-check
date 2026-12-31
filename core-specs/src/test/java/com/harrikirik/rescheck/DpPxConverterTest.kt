@@ -48,6 +48,15 @@ class DpPxConverterTest {
     }
 
     @Test
+    fun `sanitizeDecimalInput normalizes localized Unicode digits to ASCII and enforces single separator`() {
+        assertEquals("16", DpPxConverter.sanitizeDecimalInput("१६"))
+        assertEquals("48.5", DpPxConverter.sanitizeDecimalInput("٤٨.٥"))
+        assertEquals("12,5", DpPxConverter.sanitizeDecimalInput("१२,५"))
+        assertEquals("48.25", DpPxConverter.sanitizeDecimalInput(" 48.2.5dp "))
+        assertEquals("12345678", DpPxConverter.sanitizeDecimalInput("1234567890"))
+    }
+
+    @Test
     fun `canonicalDensityQualifier matches Android ResTable_config best-match selection`() {
         assertEquals("ldpi", DpPxConverter.canonicalDensityQualifier(120))
         assertEquals("ldpi", DpPxConverter.canonicalDensityQualifier(131))

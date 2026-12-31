@@ -58,7 +58,6 @@ import com.harrikirik.rescheck.util.DpPxConverter
 import com.harrikirik.rescheck.util.ResourceQualifierChip
 
 private const val DEFAULT_CONVERTER_INPUT = "48"
-private const val MAX_CONVERTER_INPUT_LEN = 8
 
 @Composable
 fun ResolutionExplainerSection(
@@ -250,7 +249,7 @@ fun DpPxConverterCard(
 
                 OutlinedTextField(
                     value = rawInput,
-                    onValueChange = { updated -> rawInput = sanitizeDecimalInput(updated) },
+                    onValueChange = { updated -> rawInput = DpPxConverter.sanitizeDecimalInput(updated) },
                     label = { Text(stringResource(inputLabelRes(direction))) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -398,9 +397,50 @@ private fun ConverterResultBanner(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+fun DpPxReadOnlyReferenceCard(
+    density: Float,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.converter_tv_quick_ref_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DpPxConverter.TV_REFERENCE_DP.forEach { dp ->
+                    val px = DpPxConverter.formatNumber(DpPxConverter.dpToPx(dp.toDouble(), density))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.converter_result_dp_to_px, dp.toString(), px),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 fun ResourceQualifiersCard(
     qualifiers: List<ResourceQualifierChip>,
-    onCopyText: (String) -> Unit,
+    onCopyText: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (qualifiers.isEmpty()) return
@@ -417,36 +457,55 @@ fun ResourceQualifiersCard(
                     text = stringResource(R.string.qualifiers_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = stringResource(R.string.qualifiers_tap_to_copy),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (onCopyText != null) {
+                    Text(
+                        text = stringResource(R.string.qualifiers_tap_to_copy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     qualifiers.forEach { chip ->
-                        AssistChip(
-                            onClick = { onCopyText(chip.value) },
-                            label = {
-                                Text(
-                                    text = chip.value,
-                                    style = ApiCodeTextStyle,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = ResCheckIcons.ContentCopy,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        )
+                        ResourceQualifierChipItem(chip = chip, onCopyText = onCopyText)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResourceQualifierChipItem(
+    chip: ResourceQualifierChip,
+    onCopyText: ((String) -> Unit)?,
+) {
+    if (onCopyText != null) {
+        AssistChip(
+            onClick = { onCopyText(chip.value) },
+            label = { Text(text = chip.value, style = ApiCodeTextStyle) },
+            leadingIcon = {
+                Icon(
+                    imageVector = ResCheckIcons.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            },
+            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+        )
+    } else {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = RoundedCornerShape(8.dp),
+        ) {
+            Text(
+                text = chip.value,
+                style = ApiCodeTextStyle,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
     }
 }
@@ -490,19 +549,4 @@ private fun formatConversionResult(
     ConversionDirection.DP_TO_PX -> stringResource(R.string.converter_result_dp_to_px, inputText, outputText)
     ConversionDirection.PX_TO_DP -> stringResource(R.string.converter_result_px_to_dp, inputText, outputText)
     ConversionDirection.SP_TO_PX -> stringResource(R.string.converter_result_sp_to_px, inputText, outputText)
-}
-
-private fun sanitizeDecimalInput(raw: String): String {
-    val result = StringBuilder(MAX_CONVERTER_INPUT_LEN)
-    var hasSeparator = false
-    for (ch in raw) {
-        if (result.length >= MAX_CONVERTER_INPUT_LEN) break
-        if (ch.isDigit()) {
-            result.append(ch)
-        } else if ((ch == '.' || ch == ',') && !hasSeparator) {
-            hasSeparator = true
-            result.append(ch)
-        }
-    }
-    return result.toString()
 }
