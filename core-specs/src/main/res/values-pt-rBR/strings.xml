@@ -140,6 +140,7 @@
     <string name="action_share_selected">Compartilhar selecionados (%1$d)</string>
     <string name="action_export">Exportar relatório</string>
     <string name="action_export_txt">Texto simples (.txt)</string>
+    <string name="action_export_qa_diagnostics">Diagnóstico QA (.md)</string>
     <string name="action_export_md">Markdown (.md)</string>
     <string name="action_export_json">JSON (.json)</string>
     <string name="action_print">Imprimir / Salvar PDF</string>

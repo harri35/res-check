@@ -187,58 +187,78 @@ fun ExportOptionsBottomSheet(
     onExport: (ExportFormat) -> Unit,
     onPrint: () -> Unit,
     onDismiss: () -> Unit,
+    onExportQaDiagnostics: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.sheet_export_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            SheetActionRow(
-                icon = ResCheckIcons.Download,
-                label = stringResource(R.string.action_export_md),
-                onClick = {
+        ExportOptionsSheetContent(
+            onExport = { format ->
+                onDismiss()
+                onExport(format)
+            },
+            onPrint = {
+                onDismiss()
+                onPrint()
+            },
+            onExportQaDiagnostics = onExportQaDiagnostics?.let { exportQa ->
+                {
                     onDismiss()
-                    onExport(ExportFormat.MARKDOWN)
-                },
-            )
+                    exportQa()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ExportOptionsSheetContent(
+    onExport: (ExportFormat) -> Unit,
+    onPrint: () -> Unit,
+    onExportQaDiagnostics: (() -> Unit)?,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.sheet_export_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        SheetActionRow(
+            icon = ResCheckIcons.Download,
+            label = stringResource(R.string.action_export_md),
+            onClick = { onExport(ExportFormat.MARKDOWN) },
+        )
+        SheetActionRow(
+            icon = ResCheckIcons.Download,
+            label = stringResource(R.string.action_export_json),
+            onClick = { onExport(ExportFormat.JSON) },
+        )
+        SheetActionRow(
+            icon = ResCheckIcons.Download,
+            label = stringResource(R.string.action_export_txt),
+            onClick = { onExport(ExportFormat.PLAIN_TEXT) },
+        )
+        SheetActionRow(
+            icon = ResCheckIcons.Print,
+            label = stringResource(R.string.action_print),
+            onClick = onPrint,
+        )
+        if (onExportQaDiagnostics != null) {
             SheetActionRow(
-                icon = ResCheckIcons.Download,
-                label = stringResource(R.string.action_export_json),
-                onClick = {
-                    onDismiss()
-                    onExport(ExportFormat.JSON)
-                },
-            )
-            SheetActionRow(
-                icon = ResCheckIcons.Download,
-                label = stringResource(R.string.action_export_txt),
-                onClick = {
-                    onDismiss()
-                    onExport(ExportFormat.PLAIN_TEXT)
-                },
-            )
-            SheetActionRow(
-                icon = ResCheckIcons.Print,
-                label = stringResource(R.string.action_print),
-                onClick = {
-                    onDismiss()
-                    onPrint()
-                },
+                icon = ResCheckIcons.Info,
+                label = stringResource(R.string.action_export_qa_diagnostics),
+                onClick = onExportQaDiagnostics,
             )
         }
     }

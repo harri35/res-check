@@ -140,6 +140,7 @@
     <string name="action_share_selected">Bagikan pilihan (%1$d)</string>
     <string name="action_export">Ekspor laporan</string>
     <string name="action_export_txt">Teks biasa (.txt)</string>
+    <string name="action_export_qa_diagnostics">Diagnostik QA (.md)</string>
     <string name="action_export_md">Markdown (.md)</string>
     <string name="action_export_json">JSON (.json)</string>
     <string name="action_print">Cetak / Simpan PDF</string>

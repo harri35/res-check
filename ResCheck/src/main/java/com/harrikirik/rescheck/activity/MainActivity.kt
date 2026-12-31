@@ -61,6 +61,7 @@ import com.harrikirik.rescheck.ui.theme.isDarkThemeActive
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.DisplayResolutionAnalyzer
 import com.harrikirik.rescheck.util.InfoUtil
+import com.harrikirik.rescheck.util.QaDiagnosticsCollector
 import com.harrikirik.rescheck.util.ResCheckPrintHelper
 import com.harrikirik.rescheck.util.SpecExportFormatter
 import com.harrikirik.rescheck.util.Util
@@ -71,6 +72,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -140,16 +144,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun buildHostActions(): AppHostActions = AppHostActions(
-        onExportReport = ::launchExportReport,
-        onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this, entries) },
-        onOpenNewWindow = ::openNewWindow,
-        onToggleFullscreen = ::toggleFullscreenMode,
-        onEmailDeveloper = ::openDeveloperEmail,
-        onShareToSocial = ::shareToSocial,
-        onOpenUrl = ::openExternalUrl,
-        onOpenDisplaySettings = ::openDisplaySettings,
-    )
+    private fun buildHostActions(): AppHostActions {
+        val qaEnabled = BuildConfig.DEBUG || BuildConfig.FLAVOR == FLAVOR_DEVELOPMENT
+        return AppHostActions(
+            onExportReport = ::launchExportReport,
+            onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this, entries) },
+            onOpenNewWindow = ::openNewWindow,
+            onToggleFullscreen = ::toggleFullscreenMode,
+            onEmailDeveloper = ::openDeveloperEmail,
+            onShareToSocial = ::shareToSocial,
+            onOpenUrl = ::openExternalUrl,
+            onOpenDisplaySettings = ::openDisplaySettings,
+            onExportQaDiagnostics = if (qaEnabled) ::launchQaDiagnosticsExport else null,
+        )
+    }
 
     private fun buildWatchReportActions(): WatchReportActions = WatchReportActions(
         onShare = ::shareWatchReport,
@@ -232,9 +240,11 @@ class MainActivity : ComponentActivity() {
         val inMemory = viewModel.pendingExportContent
         val format = viewModel.pendingExportFormat
         val isWatch = viewModel.pendingExportIsWatch
+        val isQa = viewModel.pendingExportIsQa
         viewModel.clearPendingExport()
 
         when {
+            isQa -> writeQaDiagnosticsToUri(uri)
             inMemory.isNotEmpty() -> writeExportToUri(uri, inMemory)
             isWatch && format != null -> restoreAndWriteWatchExport(uri, format)
             !isWatch && format != null -> writeExportToUri(uri, formatExportContent(format, viewModel.getExportEntries()))
@@ -392,6 +402,7 @@ class MainActivity : ComponentActivity() {
 
     private fun launchExportReport(format: ExportFormat, entries: List<SpecEntry>) {
         viewModel.pendingExportIsWatch = false
+        viewModel.pendingExportIsQa = false
         viewModel.pendingExportFormat = format
         viewModel.pendingExportContent = formatExportContent(format, entries)
         val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -402,6 +413,43 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_TITLE, fileName)
         }
         createDocumentLauncher.launch(intent)
+    }
+
+    private fun launchQaDiagnosticsExport() {
+        viewModel.pendingExportIsWatch = false
+        viewModel.pendingExportIsQa = true
+        viewModel.pendingExportFormat = ExportFormat.MARKDOWN
+        viewModel.pendingExportContent = ""
+        val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val dateStamp = SimpleDateFormat("yyyy.MM.dd", Locale.US).format(Date())
+        val fileName = "rescheck-qa-$safeModel-$dateStamp.md"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = ExportFormat.MARKDOWN.mimeType
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        createDocumentLauncher.launch(intent)
+    }
+
+    private fun writeQaDiagnosticsToUri(uri: Uri) {
+        val state = viewModel.uiState.value
+        val title = getString(R.string.print_document_title, Build.MODEL)
+        val variantLabel = "${BuildConfig.FLAVOR}/${BuildConfig.BUILD_TYPE}"
+        lifecycleScope.launch {
+            val report = withContext(Dispatchers.IO) {
+                runCatching {
+                    QaDiagnosticsCollector.buildReport(
+                        context = this@MainActivity,
+                        entries = state.allEntries,
+                        snapshot = state.environmentSnapshot,
+                        appVersionName = BuildConfig.VERSION_NAME,
+                        buildVariant = variantLabel,
+                        documentTitle = title,
+                    )
+                }.onFailure { Timber.e(it, "Failed to build QA diagnostics report") }.getOrDefault("")
+            }
+            writeExportToUri(uri, report)
+        }
     }
 
     private fun formatExportContent(format: ExportFormat, entries: List<SpecEntry>): String = when (format) {
@@ -538,5 +586,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private val DEFAULT_DARK_NAV_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        private const val FLAVOR_DEVELOPMENT = "development"
     }
 }
