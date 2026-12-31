@@ -144,20 +144,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun buildHostActions(): AppHostActions {
-        val qaEnabled = BuildConfig.DEBUG || BuildConfig.FLAVOR == FLAVOR_DEVELOPMENT
-        return AppHostActions(
-            onExportReport = ::launchExportReport,
-            onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this, entries) },
-            onOpenNewWindow = ::openNewWindow,
-            onToggleFullscreen = ::toggleFullscreenMode,
-            onEmailDeveloper = ::openDeveloperEmail,
-            onShareToSocial = ::shareToSocial,
-            onOpenUrl = ::openExternalUrl,
-            onOpenDisplaySettings = ::openDisplaySettings,
-            onExportQaDiagnostics = if (qaEnabled) ::launchQaDiagnosticsExport else null,
-        )
-    }
+    private fun buildHostActions(): AppHostActions = AppHostActions(
+        onExportReport = ::launchExportReport,
+        onPrintReport = { entries -> ResCheckPrintHelper.printSpecs(this, entries) },
+        onOpenNewWindow = ::openNewWindow,
+        onToggleFullscreen = ::toggleFullscreenMode,
+        onEmailDeveloper = ::openDeveloperEmail,
+        onShareToSocial = ::shareToSocial,
+        onOpenUrl = ::openExternalUrl,
+        onOpenDisplaySettings = ::openDisplaySettings,
+        onExportQaDiagnostics = ::launchQaDiagnosticsExport,
+    )
 
     private fun buildWatchReportActions(): WatchReportActions = WatchReportActions(
         onShare = ::shareWatchReport,
@@ -422,7 +419,7 @@ class MainActivity : ComponentActivity() {
         viewModel.pendingExportContent = ""
         val safeModel = Build.MODEL.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val dateStamp = SimpleDateFormat("yyyy.MM.dd", Locale.US).format(Date())
-        val fileName = "rescheck-qa-$safeModel-$dateStamp.md"
+        val fileName = "rescheck-diagnostics-$safeModel-$dateStamp.md"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = ExportFormat.MARKDOWN.mimeType
@@ -586,6 +583,5 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private val DEFAULT_DARK_NAV_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
-        private const val FLAVOR_DEVELOPMENT = "development"
     }
 }

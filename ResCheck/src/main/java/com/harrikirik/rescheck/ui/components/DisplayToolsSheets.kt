@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -255,9 +256,11 @@ private fun ExportOptionsSheetContent(
             onClick = onPrint,
         )
         if (onExportQaDiagnostics != null) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
             SheetActionRow(
                 icon = ResCheckIcons.Info,
                 label = stringResource(R.string.action_export_qa_diagnostics),
+                subtitle = stringResource(R.string.action_export_qa_diagnostics_subtitle),
                 onClick = onExportQaDiagnostics,
             )
         }
@@ -307,7 +310,6 @@ fun ThemeBottomSheet(
                         icon = ResCheckIcons.Contrast,
                         label = stringResource(labelRes),
                         selected = currentMode == mode,
-                        isRadioOption = true,
                         onClick = {
                             onDismiss()
                             onSelectTheme(mode)
@@ -324,22 +326,23 @@ private fun SheetActionRow(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    selected: Boolean = false,
-    isRadioOption: Boolean = false,
+    subtitle: String? = null,
+    selected: Boolean? = null,
 ) {
-    val containerColor = if (selected) {
+    val isSelected = selected == true
+    val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    val contentColor = if (selected) {
+    val contentColor = if (isSelected) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val interactionModifier = if (isRadioOption) {
+    val interactionModifier = if (selected != null) {
         Modifier.selectable(
-            selected = selected,
+            selected = isSelected,
             role = Role.RadioButton,
             onClick = onClick,
         )
@@ -365,13 +368,13 @@ private fun SheetActionRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            SheetActionRowText(
+                label = label,
+                subtitle = subtitle,
+                isSelected = isSelected,
                 modifier = Modifier.weight(1f),
             )
-            if (selected) {
+            if (isSelected) {
                 Icon(
                     imageVector = ResCheckIcons.CheckCircle,
                     contentDescription = null,
@@ -379,6 +382,32 @@ private fun SheetActionRow(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SheetActionRowText(
+    label: String,
+    subtitle: String?,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

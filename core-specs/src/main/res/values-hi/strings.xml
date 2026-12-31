@@ -140,7 +140,8 @@
     <string name="action_share_selected">चयनित साझा करें (%1$d)</string>
     <string name="action_export">रिपोर्ट निर्यात करें</string>
     <string name="action_export_txt">सादा पाठ (.txt)</string>
-    <string name="action_export_qa_diagnostics">QA डायग्नोस्टिक्स (.md)</string>
+    <string name="action_export_qa_diagnostics">डायग्नोस्टिक रिपोर्ट (.md)</string>
+    <string name="action_export_qa_diagnostics_subtitle">बग रिपोर्ट के लिए कच्चे Android हार्डवेयर मान शामिल हैं</string>
     <string name="action_export_md">Markdown (.md)</string>
     <string name="action_export_json">JSON (.json)</string>
     <string name="action_print">प्रिंट / PDF सहेजें</string>

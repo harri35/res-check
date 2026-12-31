@@ -1,7 +1,9 @@
 package com.harrikirik.rescheck.util
 
 import android.app.ActivityManager
+import android.app.UiModeManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.ImageFormat
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -30,8 +32,8 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Zero-permission, read-only QA diagnostics exporter combining the full enriched ResCheck report
- * with raw Android platform/HAL values for cross-checking device specs against published data.
+ * Zero-permission, read-only diagnostic report exporter combining the full enriched ResCheck report
+ * with raw Android platform/HAL values for bug reports and device spec cross-checking.
  */
 object QaDiagnosticsCollector {
 
@@ -85,15 +87,24 @@ object QaDiagnosticsCollector {
     ) {
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(Date())
         val conf = context.resources.configuration
+        val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        val isTelevision = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        val isWatch = WearSpecCollector.isWatchDevice(context)
         val qualifiers = DpPxConverter.buildResourceQualifiers(
             smallestWidthDp = conf.smallestScreenWidthDp,
             windowWidthDp = conf.screenWidthDp,
             windowHeightDp = conf.screenHeightDp,
             densityDpi = conf.densityDpi,
+            isTelevision = isTelevision,
+            isWatch = isWatch,
+            isRoundScreen = conf.isScreenRound,
         )
         val highlights = runCatching { DeviceHighlightsAnalyzer.analyze(context, entries, snapshot) }.getOrNull()
 
-        builder.append("# QA Diagnostics — ").append(documentTitle).append('\n')
+        builder.append("# Diagnostic Report — ").append(documentTitle).append('\n')
+        builder.append(
+            "> Contains hardware & Android API diagnostics only — no personal data, accounts, or device IDs.\n\n",
+        )
         builder.append("- **App version**: `v").append(appVersionName).append(" (").append(buildVariant).append(")`\n")
         builder.append("- **Exported at**: `").append(timestamp).append("`\n")
         builder.append("- **Locale**: `").append(Locale.getDefault().toLanguageTag()).append("`\n")
