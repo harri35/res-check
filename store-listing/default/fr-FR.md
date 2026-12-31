@@ -16,12 +16,12 @@ Appuyez sur n'importe quelle caractéristique pour lire une explication simple, 
 Écran, affichage et tests intégrés
 • Résolution physique, utile et logique : Dimensions en pixels (px), taille en dp, plus petite largeur (swdp), diagonale physique et explication claire physique vs utile vs interface TV avec raccourci vers les paramètres d'affichage.
 • Densité, convertisseur DP ↔ PX et qualificateurs : DPI logique et physique, bucket de densité (mdpi à xxxhdpi), aperçu de l'échelle de police, convertisseur interactif DP ↔ PX / SP et copie en 1 geste des qualificateurs Android (ex. sw411dp-xxhdpi).
-• Rafraîchissement, HDR et tests d'écran : Fréquence active en Hz, modes pris en charge, HDR (Dolby Vision, HDR10, HDR10+, HLG), large gamme de couleurs et multi-écrans — plus Inspecteur d'encoche et grille, Test de pixels morts / uniformité OLED et Testeur de Hz (VRR) en direct.
+• Rafraîchissement, HDR et tests d'écran : Fréquence active en Hz, modes pris en charge, HDR (Dolby Vision, HDR10, HDR10+, HLG), large gamme de couleurs et multi-écrans – plus Inspecteur d'encoche et grille, Test de pixels morts / uniformité OLED et Testeur de Hz (VRR) en direct.
 • Moniteur de fenêtre et pliables : Suivez en temps réel la Window Size Class (Compact à Extra-Large) et la posture pliable (Flat, Book, Tabletop).
 
 Codecs vidéo, Camera2 et diagnostic matériel
 • Lecture vidéo et Widevine DRM : Décodeurs matériel vs logiciel (H.264, H.265/HEVC, VP9, AV1, Dolby Vision), résolutions et FPS max, lecture HDR 10 bits, cible d'encodage recommandée, niveau Widevine L1/L3 et HDCP.
-• Capacités Camera2 (sans autorisation) : Orientation, mégapixels, taille du capteur, ouvertures (f/), focale éq. 35 mm, modes photo/vidéo et ralenti, zoom, niveau matériel (LEGACY à LEVEL_3), RAW/OIS/EIS/HDR 10 bits, objectifs multi-caméra et extensions Camera2 — sans demander l'autorisation Appareil photo.
+• Capacités Camera2 (sans autorisation) : Orientation, mégapixels, taille du capteur, ouvertures (f/), focale éq. 35 mm, modes photo/vidéo et ralenti, zoom, niveau matériel (LEGACY à LEVEL_3), RAW/OIS/EIS/HDR 10 bits, objectifs multi-caméra et extensions Camera2 – sans demander l'autorisation Appareil photo.
 • Points forts, mémoire, GPU, WebView et capteurs : Points forts de l'appareil, RAM système, limites de heap, taille de page mémoire (4 Ko / 16 Ko), SoC et cœurs CPU, stockage interne, GPU et taille max de texture, Vulkan et OpenGL ES, version d'Android System WebView, ABI CPU et capteurs matériels.
 
 Conçu pour chaque écran Android

@@ -4,7 +4,7 @@
 Ekraani info (ResCheck)
 
 ## Short description
-Ekraani info, DPI, Hz, HDR, Camera2 ja testid — telefon, TV, XR ja Wear OS.
+Ekraani info, DPI, Hz, HDR, Camera2 ja testid – telefon, TV, XR ja Wear OS.
 
 ## Full description
 ResCheck – Põhjalik ekraani, meedia, kaamera ja riistvara diagnostika
@@ -16,12 +16,12 @@ Puuduta mis tahes näitajat, et lugeda arusaadavat selgitust, vaadata täpset An
 Ekraani paneel, paigutus ja sisseehitatud testid
 • Füüsiline, kasutatav ja loogiline resolutsioon: Täpsed pikslimõõdud (px), suurus dp-des, vähim laius (swdp), ekraani diagonaal ning selgitus füüsilise, kasutatava ja TV kasutajaliidese resolutsiooni erinevuse kohta koos otseteega ekraaniseadetesse.
 • Tihedus, DP ↔ PX kalkulaator ja kvalifikaatorid: Loogiline ja füüsiline DPI, tihedusgrupp (mdpi kuni xxxhdpi), fondi skaala eelvaade, interaktiivne DP ↔ PX / SP teisendaja ja ühe puudutusega ressursikvalifikaatorite kopeerimine (nt sw411dp-xxhdpi).
-• Värskendussagedus, HDR ja ekraanitestid: Aktiivne Hz, toetatud kuvarežiimid, HDR-vormingud (Dolby Vision, HDR10, HDR10+, HLG), lai värvigamma ja mitme ekraani tugi — lisaks sälgu ja ruudustiku inspektor, surnud pikslite / OLED ühtluse test ning reaalajas Hz (VRR) tester.
+• Värskendussagedus, HDR ja ekraanitestid: Aktiivne Hz, toetatud kuvarežiimid, HDR-vormingud (Dolby Vision, HDR10, HDR10+, HLG), lai värvigamma ja mitme ekraani tugi – lisaks sälgu ja ruudustiku inspektor, surnud pikslite / OLED ühtluse test ning reaalajas Hz (VRR) tester.
 • Akna ja volditava seadme monitor: Jälgi reaalajas aknaklassi (Compact kuni Extra-Large) ja volditava seadme asendit (Flat, Book, Tabletop).
 
 Videokoodekid, Camera2 ja riistvara diagnostika
 • Video taasesitus ja Widevine DRM: Riistvaralised ja tarkvaralised dekoodrid (H.264, H.265/HEVC, VP9, AV1, Dolby Vision), max resolutsioon ja FPS, 10-bitise HDR-video tugi, soovituslik kodeerimissäte, Widevine L1/L3 ja HDCP tase.
-• Camera2 võimekus (ilma loata): Kaamera suund, megapikslid, sensori suurus, avad (f/), 35 mm ekvivalentne fookuskaugus, max foto-/video- ja aegluubi režiimid, suum, riistvaratase (LEGACY kuni LEVEL_3), RAW/OIS/EIS/10-bitine HDR, mitmikläätsed ja Camera2 laiendused — kaameraluba küsimata.
+• Camera2 võimekus (ilma loata): Kaamera suund, megapikslid, sensori suurus, avad (f/), 35 mm ekvivalentne fookuskaugus, max foto-/video- ja aegluubi režiimid, suum, riistvaratase (LEGACY kuni LEVEL_3), RAW/OIS/EIS/10-bitine HDR, mitmikläätsed ja Camera2 laiendused – kaameraluba küsimata.
 • Esiletõstud, mälu, GPU, WebView ja andurid: Seadme esiletõstud, süsteemi RAM, rakenduse mälu piirangud, 4 KB / 16 KB mälulehe suurus, SoC ja CPU tuumad, salvestusruum, GPU renderdaja ja max tekstuuri suurus, Vulkan ja OpenGL ES, Android System WebView versioon, CPU ABI-d ning riistvaraandurid.
 
 Loodud igale Androidi ekraanile

@@ -16,12 +16,12 @@ Tap any specification to read a plain-English explanation, inspect the exact And
 Display, Screen & Built-In Display Tests
 • Physical, Usable & Logical Resolution: View exact pixel dimensions (px), density-independent size (dp), smallest width (swdp), physical diagonal size, and a clear Physical vs. Usable vs. TV UI resolution explainer with a shortcut to Display Settings.
 • Density, DP ↔ PX Converter & Qualifiers: Check logical and physical DPI, resource density bucket (mdpi through xxxhdpi), live font scale previews, an interactive DP ↔ PX / SP converter, and 1-tap Android resource qualifier copy (e.g., sw411dp-xxhdpi).
-• Refresh Rate, HDR & Screen Tests: Inspect active Hz, supported display modes, HDR formats (Dolby Vision, HDR10, HDR10+, HLG), Wide Color Gamut, and multi-display setups — plus launch the Cutout & Grid Inspector, Dead Pixel / OLED Uniformity Test, and Live Refresh-Rate (VRR) Tester.
+• Refresh Rate, HDR & Screen Tests: Inspect active Hz, supported display modes, HDR formats (Dolby Vision, HDR10, HDR10+, HLG), Wide Color Gamut, and multi-display setups – plus launch the Cutout & Grid Inspector, Dead Pixel / OLED Uniformity Test, and Live Refresh-Rate (VRR) Tester.
 • Live Window & Foldable Monitor: Watch Window Size Class (Compact to Extra-Large) and foldable posture (Flat, Book, Tabletop) update live as you resize or fold.
 
 Video Codecs, Camera2 & Hardware Diagnostics
 • Video Playback & Widevine DRM: Inspect hardware vs. software decoders (H.264, H.265/HEVC, VP9, AV1, Dolby Vision), max resolution and FPS tiers, 10-bit HDR playback readiness, recommended encode target, Widevine L1/L3 security level, and HDCP level.
-• Camera2 Capabilities (Zero Permission): Inspect lens facing, megapixels, sensor size, apertures (f/), 35 mm equivalent focal lengths, max photo/video and slow-mo tiers, zoom range, Hardware Level (LEGACY to LEVEL_3), RAW/OIS/EIS/10-bit HDR, logical multi-camera lenses, and Camera2 Extensions — without requesting Camera permission.
+• Camera2 Capabilities (Zero Permission): Inspect lens facing, megapixels, sensor size, apertures (f/), 35 mm equivalent focal lengths, max photo/video and slow-mo tiers, zoom range, Hardware Level (LEGACY to LEVEL_3), RAW/OIS/EIS/10-bit HDR, logical multi-camera lenses, and Camera2 Extensions – without requesting Camera permission.
 • Highlights, Memory, GPU, WebView & Sensors: See Device Highlights and curated spotlights, System RAM, app heap limits, 4 KB / 16 KB memory page size, SoC & CPU cores, internal storage, GPU renderer & max texture size, Vulkan & OpenGL ES, Android System WebView version, CPU ABIs, and hardware sensors.
 
 Built for Every Android Screen

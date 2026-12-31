@@ -9,14 +9,14 @@ Resolução de Tela (ResCheck)
 Resolução real (px/dp), DPI, Hz, HDR e testes no celular, TV, XR e Wear OS.
 
 ## Full description
-Descubra a resolução exata da sua tela em segundos — no celular, tablet, dobrável, Android TV, Chromebook, Android XR ou relógio Wear OS.
+Descubra a resolução exata da sua tela em segundos – no celular, tablet, dobrável, Android TV, Chromebook, Android XR ou relógio Wear OS.
 
 Quer confirmar se a sua tela está realmente em Full HD, QHD ou 4K, conferir o DPI para jogos e design, checar a taxa de atualização em Hz ou testar pixels mortos? O ResCheck mostra imediatamente a resolução física em pixels (px), a resolução útil e lógica em dp, a densidade (DPI) e todos os modos de exibição suportados pelo seu aparelho.
 
 Tudo sobre a resolução da sua tela
-• Resolução Real (px), Útil e Lógica (dp): Confira largura e altura exatas, menor largura (swdp), tamanho físico em polegadas e uma explicação clara entre resolução física, área útil e interface de TV — com atalho direto para as Configurações de tela.
+• Resolução Real (px), Útil e Lógica (dp): Confira largura e altura exatas, menor largura (swdp), tamanho físico em polegadas e uma explicação clara entre resolução física, área útil e interface de TV – com atalho direto para as Configurações de tela.
 • Densidade (DPI), Conversor DP ↔ PX e Qualificadores: Veja DPI lógico e físico (X/Y), categoria de densidade Android (mdpi a xxxhdpi), conversor interativo DP ↔ PX / SP e cópia em 1 toque de qualificadores (ex.: sw411dp-xxhdpi).
-• Taxa de Atualização, HDR e Testes de Tela: Veja os Hz ativos (60 Hz, 90 Hz, 120 Hz+), todos os modos suportados, HDR (Dolby Vision, HDR10, HDR10+, HLG) e ampla gama de cores — além de Inspetor de recortes e grade, Teste de pixels mortos / uniformidade OLED e Testador de Hz (VRR) ao vivo.
+• Taxa de Atualização, HDR e Testes de Tela: Veja os Hz ativos (60 Hz, 90 Hz, 120 Hz+), todos os modos suportados, HDR (Dolby Vision, HDR10, HDR10+, HLG) e ampla gama de cores – além de Inspetor de recortes e grade, Teste de pixels mortos / uniformidade OLED e Testador de Hz (VRR) ao vivo.
 • Explicações Claras ao Tocar: Não sabe o que significa cada métrica? Toque em qualquer item para ler uma explicação simples, ver visualizadores ao vivo e consultar a referência técnica.
 
 Vídeo, câmera e especificações completas do aparelho

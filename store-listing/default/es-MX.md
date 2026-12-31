@@ -16,12 +16,12 @@ Toca cualquier especificación para leer una explicación clara, ver la referenc
 Pantalla y herramientas visuales integradas
 • Resolución física, útil y lógica: Dimensiones exactas en píxeles (px), tamaño en dp, ancho mínimo (swdp), diagonal en pulgadas y explicación de resolución física vs. útil vs. interfaz de TV con acceso directo a Ajustes de pantalla.
 • Densidad, conversor DP ↔ PX y calificadores: DPI lógico y físico, categoría de densidad (mdpi a xxxhdpi), vista previa de escala de fuente, conversor interactivo DP ↔ PX / SP y copia en 1 toque de calificadores Android (ej. sw411dp-xxhdpi).
-• Frecuencia, HDR y pruebas de pantalla: Hz activos, modos compatibles, HDR (Dolby Vision, HDR10, HDR10+, HLG), gama de colores amplia y múltiples pantallas — más Inspector de recortes y cuadrícula, Prueba de píxeles muertos / uniformidad OLED y Probador de Hz (VRR) en vivo.
+• Frecuencia, HDR y pruebas de pantalla: Hz activos, modos compatibles, HDR (Dolby Vision, HDR10, HDR10+, HLG), gama de colores amplia y múltiples pantallas – más Inspector de recortes y cuadrícula, Prueba de píxeles muertos / uniformidad OLED y Probador de Hz (VRR) en vivo.
 • Monitor de ventana y plegables: Observa en vivo la Window Size Class (Compact a Extra-Large) y la postura plegable (Flat, Book, Tabletop) al redimensionar o plegar.
 
 Códecs de video, Camera2 y hardware
 • Reproducción de video y Widevine DRM: Decodificadores de hardware vs. software (H.264, H.265/HEVC, VP9, AV1, Dolby Vision), resolución y FPS máximos, compatibilidad HDR de 10 bits, perfil de codificación sugerido, Widevine L1/L3 y nivel HDCP.
-• Capacidades Camera2 (sin permisos): Ubicación, megapíxeles, tamaño de sensor, aperturas (f/), distancia focal eq. 35 mm, foto/video y cámara lenta, zoom, nivel de hardware (LEGACY a LEVEL_3), RAW/OIS/EIS/HDR 10 bits, lentes multicámara y extensiones Camera2 — sin pedir permiso de cámara.
+• Capacidades Camera2 (sin permisos): Ubicación, megapíxeles, tamaño de sensor, aperturas (f/), distancia focal eq. 35 mm, foto/video y cámara lenta, zoom, nivel de hardware (LEGACY a LEVEL_3), RAW/OIS/EIS/HDR 10 bits, lentes multicámara y extensiones Camera2 – sin pedir permiso de cámara.
 • Destacados, memoria, GPU, WebView y sensores: Resumen del dispositivo, RAM total y disponible, límites de heap, tamaño de página (4 KB / 16 KB), SoC y núcleos CPU, almacenamiento, GPU y tamaño máx. de textura, Vulkan y OpenGL ES, versión de Android System WebView, ABIs y sensores de hardware.
 
 Diseñado para cada pantalla Android
