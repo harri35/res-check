@@ -646,7 +646,8 @@
     <string name="action_export_and_print">Export &amp; print</string>
     <string name="action_appearance">Appearance</string>
     <string name="sheet_display_tools_title">Interactive display tools</string>
-    <string name="sheet_display_tools_subtitle">Zero-permission fullscreen checks for cutouts, pixels, and refresh rate.</string>
+    <string name="sheet_display_tools_subtitle">Zero-permission checks for cutouts, pixels, refresh rate, and DP/PX conversion.</string>
+    <string name="tool_converter_subtitle">Convert dp, px, and sp for this screen\'s density, and copy resource qualifiers.</string>
     <string name="sheet_export_title">Export &amp; print report</string>
     <string name="sheet_theme_title">App appearance</string>
     <string name="shortcut_display_tools">Open display tools</string>

@@ -644,7 +644,8 @@
     <string name="action_export_and_print">Esporta e stampa</string>
     <string name="action_appearance">Aspetto</string>
     <string name="sheet_display_tools_title">Strumenti display interattivi</string>
-    <string name="sheet_display_tools_subtitle">Test a schermo intero senza permessi per ritagli, pixel e frequenza.</string>
+    <string name="sheet_display_tools_subtitle">Strumenti senza permessi per ritagli, pixel, frequenza e conversione DP/PX.</string>
+    <string name="tool_converter_subtitle">Converti dp, px e sp in base alla densità di questo schermo e copia i qualificatori delle risorse.</string>
     <string name="sheet_export_title">Esporta e stampa report</string>
     <string name="sheet_theme_title">Aspetto dell\'app</string>
     <string name="shortcut_display_tools">Apri strumenti display</string>

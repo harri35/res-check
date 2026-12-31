@@ -182,6 +182,7 @@ fun XrEnvironmentObserver(onXrSnapshotChanged: (LiveXrSnapshot) -> Unit) {
 fun XrFullSpaceLayout(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    focusConverterToken: Int,
     isOverviewActive: Boolean,
     isSearchActive: Boolean,
     searchFocusTrigger: Int,
@@ -215,6 +216,7 @@ fun XrFullSpaceLayout(
             XrDetailSpatialPanel(
                 uiState = uiState,
                 selectedSpec = selectedSpec,
+                focusConverterToken = focusConverterToken,
                 isOverviewActive = isOverviewActive,
                 listCallbacks = listCallbacks,
                 shortcutHandlers = shortcutHandlers,
@@ -285,6 +287,7 @@ private fun XrListSpatialPanel(
 private fun XrDetailSpatialPanel(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    focusConverterToken: Int,
     isOverviewActive: Boolean,
     listCallbacks: SpecListCallbacks,
     shortcutHandlers: KeyboardShortcutHandlers,
@@ -315,6 +318,7 @@ private fun XrDetailSpatialPanel(
         XrRightPanelBody(
             uiState = uiState,
             selectedSpec = selectedSpec,
+            focusConverterToken = focusConverterToken,
             listCallbacks = listCallbacks,
             shortcutHandlers = shortcutHandlers,
             connectActions = connectActions,
@@ -329,6 +333,7 @@ private fun XrDetailSpatialPanel(
 private fun XrRightPanelBody(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    focusConverterToken: Int,
     listCallbacks: SpecListCallbacks,
     shortcutHandlers: KeyboardShortcutHandlers,
     connectActions: OverviewConnectActions,
@@ -356,6 +361,7 @@ private fun XrRightPanelBody(
                 onSelectRelated = onSelectRelated,
                 onOpenVisualTool = listCallbacks.onOpenVisualTool,
                 onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
+                focusConverterToken = focusConverterToken,
             )
         } else {
             DeviceOverviewPane(
@@ -366,6 +372,7 @@ private fun XrRightPanelBody(
                 onPrint = listCallbacks.onPrint,
                 onOpenNewWindow = listCallbacks.onOpenNewWindow,
                 onOpenVisualTool = listCallbacks.onOpenVisualTool,
+                onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
                 connectActions = connectActions,
             )
         }

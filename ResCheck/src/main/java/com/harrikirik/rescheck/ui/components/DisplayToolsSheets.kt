@@ -52,6 +52,7 @@ fun iconForVisualTool(tool: VisualToolType): ImageVector = when (tool) {
 fun DisplayToolsBottomSheet(
     onSelectTool: (VisualToolType) -> Unit,
     onDismiss: () -> Unit,
+    onOpenDpPxConverter: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -63,6 +64,12 @@ fun DisplayToolsBottomSheet(
                 onDismiss()
                 onSelectTool(tool)
             },
+            onOpenDpPxConverter = onOpenDpPxConverter?.let { openConverter ->
+                {
+                    onDismiss()
+                    openConverter()
+                }
+            },
         )
     }
 }
@@ -71,6 +78,7 @@ fun DisplayToolsBottomSheet(
 fun DisplayToolsSheetContent(
     onSelectTool: (VisualToolType) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenDpPxConverter: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -92,17 +100,29 @@ fun DisplayToolsSheetContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         VisualToolType.entries.forEach { tool ->
-            VisualToolSheetItem(
-                tool = tool,
+            DisplayToolSheetItem(
+                icon = iconForVisualTool(tool),
+                title = stringResource(tool.titleRes),
+                subtitle = stringResource(tool.subtitleRes),
                 onClick = { onSelectTool(tool) },
+            )
+        }
+        if (onOpenDpPxConverter != null) {
+            DisplayToolSheetItem(
+                icon = ResCheckIcons.GridView,
+                title = stringResource(R.string.converter_title),
+                subtitle = stringResource(R.string.tool_converter_subtitle),
+                onClick = onOpenDpPxConverter,
             )
         }
     }
 }
 
 @Composable
-private fun VisualToolSheetItem(
-    tool: VisualToolType,
+private fun DisplayToolSheetItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -130,7 +150,7 @@ private fun VisualToolSheetItem(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = iconForVisualTool(tool),
+                        imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
                     )
@@ -141,12 +161,12 @@ private fun VisualToolSheetItem(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(tool.titleRes),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = stringResource(tool.subtitleRes),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

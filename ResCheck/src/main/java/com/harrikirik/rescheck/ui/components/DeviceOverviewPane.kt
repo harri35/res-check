@@ -87,6 +87,7 @@ fun DeviceOverviewPane(
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onOpenVisualTool: (VisualToolType) -> Unit = {},
+    onOpenDpPxConverter: (() -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
     appVersionName: String = BuildConfig.VERSION_NAME,
     supportSlot: (@Composable () -> Unit)? = null,
@@ -115,6 +116,7 @@ fun DeviceOverviewPane(
                 onPrint = onPrint,
                 onOpenNewWindow = onOpenNewWindow,
                 onOpenVisualTool = onOpenVisualTool,
+                onOpenDpPxConverter = onOpenDpPxConverter,
                 connectActions = connectActions,
                 appVersionName = appVersionName,
                 supportSlot = supportSlot,
@@ -133,6 +135,7 @@ fun DeviceOverviewPane(
             onPrint = onPrint,
             onOpenNewWindow = onOpenNewWindow,
             onOpenVisualTool = onOpenVisualTool,
+            onOpenDpPxConverter = onOpenDpPxConverter,
             connectActions = connectActions,
             appVersionName = appVersionName,
             supportSlot = supportSlot,
@@ -196,6 +199,7 @@ private fun DeviceOverviewBody(
     onPrint: () -> Unit,
     onOpenNewWindow: () -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
+    onOpenDpPxConverter: (() -> Unit)?,
     connectActions: OverviewConnectActions,
     appVersionName: String,
     supportSlot: (@Composable () -> Unit)?,
@@ -233,7 +237,10 @@ private fun DeviceOverviewBody(
 
                 LiveWindowMonitorCard(snapshot = snapshot)
 
-                InteractiveDisplayToolsCard(onOpenVisualTool = onOpenVisualTool)
+                InteractiveDisplayToolsCard(
+                    onOpenVisualTool = onOpenVisualTool,
+                    onOpenDpPxConverter = onOpenDpPxConverter,
+                )
 
                 QuickActionsCard(
                     onCopyAll = onCopyAll,
@@ -465,7 +472,10 @@ private fun LiveWindowMonitorCard(snapshot: LiveEnvironmentSnapshot) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InteractiveDisplayToolsCard(onOpenVisualTool: (VisualToolType) -> Unit) {
+private fun InteractiveDisplayToolsCard(
+    onOpenVisualTool: (VisualToolType) -> Unit,
+    onOpenDpPxConverter: (() -> Unit)?,
+) {
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -493,6 +503,13 @@ private fun InteractiveDisplayToolsCard(onOpenVisualTool: (VisualToolType) -> Un
                         label = stringResource(tool.titleRes),
                         onClick = { onOpenVisualTool(tool) },
                         primary = index == 0,
+                    )
+                }
+                if (onOpenDpPxConverter != null) {
+                    QuickActionButton(
+                        icon = ResCheckIcons.GridView,
+                        label = stringResource(R.string.converter_title),
+                        onClick = onOpenDpPxConverter,
                     )
                 }
             }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -37,7 +39,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -75,6 +82,7 @@ fun SpecDetailPane(
     modifier: Modifier = Modifier,
     onOpenVisualTool: (VisualToolType) -> Unit = {},
     onOpenDisplaySettings: (() -> Unit)? = null,
+    focusConverterToken: Int = 0,
 ) {
     Scaffold(
         modifier = modifier,
@@ -96,6 +104,7 @@ fun SpecDetailPane(
             onSelectRelated = onSelectRelated,
             onOpenVisualTool = onOpenVisualTool,
             onOpenDisplaySettings = onOpenDisplaySettings,
+            focusConverterToken = focusConverterToken,
         )
     }
 }
@@ -148,9 +157,14 @@ private fun SpecDetailBody(
     onSelectRelated: (String) -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
+    focusConverterToken: Int,
 ) {
     val scrollState = rememberScrollState()
-    LaunchedEffect(entry.id) { scrollState.scrollTo(0) }
+    LaunchedEffect(entry.id, focusConverterToken) {
+        if (focusConverterToken == 0) {
+            scrollState.scrollTo(0)
+        }
+    }
     val layoutDirection = LocalLayoutDirection.current
     val paddedContent = PaddingValues(
         start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
@@ -177,6 +191,7 @@ private fun SpecDetailBody(
                     onSelectRelated = onSelectRelated,
                     onOpenVisualTool = onOpenVisualTool,
                     onOpenDisplaySettings = onOpenDisplaySettings,
+                    focusConverterToken = focusConverterToken,
                 )
             }
         }
@@ -200,6 +215,7 @@ private fun DetailCardsColumn(
     onSelectRelated: (String) -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
+    focusConverterToken: Int,
 ) {
     val context = LocalContext.current
     val isTelevision = remember(context) { context.isTelevisionDevice() }
@@ -229,6 +245,7 @@ private fun DetailCardsColumn(
             isTelevision = isTelevision,
             onCopyText = onCopyText,
             onOpenDisplaySettings = effectiveDisplaySettings,
+            focusConverterToken = focusConverterToken,
         )
 
         DetailDescriptionCard(entry = entry)
@@ -385,6 +402,7 @@ private fun DetailInteractiveToolsSection(
     isTelevision: Boolean,
     onCopyText: (String) -> Unit,
     onOpenDisplaySettings: (() -> Unit)?,
+    focusConverterToken: Int,
 ) {
     val secondaryExplainer = entry.resolutionExplainer
     if (secondaryExplainer != null && entry.visualKind != SpecVisualKind.RESOLUTION_EXPLAINER) {
@@ -409,14 +427,12 @@ private fun DetailInteractiveToolsSection(
     }
 
     if (DpPxConverter.supportsDpPxConverter(entry.id)) {
-        if (isTelevision) {
-            DpPxReadOnlyReferenceCard(density = LocalDensity.current.density)
-        } else {
-            DpPxConverterCard(
-                initialDirection = DpPxConverter.defaultDirectionForSpec(entry.id),
-                onCopyText = onCopyText,
-            )
-        }
+        DetailConverterToolBlock(
+            entryId = entry.id,
+            isTelevision = isTelevision,
+            focusConverterToken = focusConverterToken,
+            onCopyText = onCopyText,
+        )
     }
 
     if (DpPxConverter.supportsResourceQualifiers(entry.id)) {
@@ -439,6 +455,37 @@ private fun DetailInteractiveToolsSection(
         ResourceQualifiersCard(
             qualifiers = qualifiers,
             onCopyText = if (isTelevision) null else onCopyText,
+        )
+    }
+}
+
+@Composable
+private fun DetailConverterToolBlock(
+    entryId: String,
+    isTelevision: Boolean,
+    focusConverterToken: Int,
+    onCopyText: (String) -> Unit,
+) {
+    val converterBringIntoView = remember { BringIntoViewRequester() }
+    var lastFocusedToken by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(entryId, focusConverterToken) {
+        if (focusConverterToken > 0 && focusConverterToken != lastFocusedToken) {
+            lastFocusedToken = focusConverterToken
+            withFrameNanos { }
+            converterBringIntoView.bringIntoView()
+        }
+    }
+    val converterModifier = Modifier.bringIntoViewRequester(converterBringIntoView)
+    if (isTelevision) {
+        DpPxReadOnlyReferenceCard(
+            density = LocalDensity.current.density,
+            modifier = converterModifier,
+        )
+    } else {
+        DpPxConverterCard(
+            initialDirection = DpPxConverter.defaultDirectionForSpec(entryId),
+            onCopyText = onCopyText,
+            modifier = converterModifier,
         )
     }
 }

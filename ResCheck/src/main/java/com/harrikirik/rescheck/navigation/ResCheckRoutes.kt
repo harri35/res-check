@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data object SpecListRoute : NavKey
 
 @Serializable
-data class SpecDetailRoute(val specId: String) : NavKey
+data class SpecDetailRoute(val specId: String, val focusConverterToken: Int = 0) : NavKey
 
 @Serializable
 data object DeviceOverviewRoute : NavKey

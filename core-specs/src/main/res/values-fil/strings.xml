@@ -644,7 +644,8 @@
     <string name="action_export_and_print">I-export at i-print</string>
     <string name="action_appearance">Hitsura</string>
     <string name="sheet_display_tools_title">Interactive na display tools</string>
-    <string name="sheet_display_tools_subtitle">Fullscreen check na walang permiso para sa cutout, pixel, at refresh rate.</string>
+    <string name="sheet_display_tools_subtitle">Walang-permisong tool para sa cutout, pixel, refresh rate, at DP/PX conversion.</string>
+    <string name="tool_converter_subtitle">I-convert ang dp, px, at sp batay sa density ng screen at kopyahin ang resource qualifiers.</string>
     <string name="sheet_export_title">I-export at i-print ang ulat</string>
     <string name="sheet_theme_title">Hitsura ng app</string>
     <string name="shortcut_display_tools">Buksan ang display tools</string>

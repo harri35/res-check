@@ -443,6 +443,7 @@ fun DeviceOverviewPhonePreview() {
             onExportMarkdown = {},
             onPrint = {},
             onOpenNewWindow = {},
+            onOpenDpPxConverter = {},
         )
     }
 }
@@ -461,6 +462,7 @@ fun DeviceOverviewPhoneLightPreview() {
             onExportMarkdown = {},
             onPrint = {},
             onOpenNewWindow = {},
+            onOpenDpPxConverter = {},
         )
     }
 }
@@ -955,7 +957,11 @@ private fun sampleLocalizedQuickWinsEntries(context: Context): List<SpecEntry> {
 fun DisplayToolsSheetLightPreview() {
     ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         Surface {
-            DisplayToolsSheetContent(onSelectTool = {}, modifier = Modifier.padding(top = 16.dp))
+            DisplayToolsSheetContent(
+                onSelectTool = {},
+                onOpenDpPxConverter = {},
+                modifier = Modifier.padding(top = 16.dp),
+            )
         }
     }
 }
@@ -965,7 +971,11 @@ fun DisplayToolsSheetLightPreview() {
 fun DisplayToolsSheetEstonianPreview() {
     ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         Surface {
-            DisplayToolsSheetContent(onSelectTool = {}, modifier = Modifier.padding(top = 16.dp))
+            DisplayToolsSheetContent(
+                onSelectTool = {},
+                onOpenDpPxConverter = {},
+                modifier = Modifier.padding(top = 16.dp),
+            )
         }
     }
 }

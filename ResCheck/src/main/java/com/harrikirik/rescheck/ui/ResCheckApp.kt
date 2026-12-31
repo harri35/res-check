@@ -227,6 +227,7 @@ fun ResCheckContent(
     val scaffoldFocusRequester = remember { FocusRequester() }
     var activeVisualTool by rememberSaveable { mutableStateOf<VisualToolType?>(null) }
     var activeModalSheet by rememberSaveable { mutableStateOf<ResCheckModalSheet?>(null) }
+    var converterFocusCounter by rememberSaveable { mutableIntStateOf(0) }
 
     val listCallbacks = remember(
         onSearchQueryChanged,
@@ -280,6 +281,10 @@ fun ResCheckContent(
                 runCatching { scaffoldFocusRequester.saveFocusedChild() }
                 activeVisualTool = tool
             },
+            onOpenDpPxConverter = {
+                val nextToken = ++converterFocusCounter
+                openSpecDetail(backStack, SPEC_ID_SCREEN_DENSITY, isSinglePane, focusConverterToken = nextToken)
+            },
             onOpenExportSheet = { activeModalSheet = ResCheckModalSheet.EXPORT },
             onOpenThemeSheet = { activeModalSheet = ResCheckModalSheet.THEME },
             onOpenDisplaySettings = onOpenDisplaySettings,
@@ -330,7 +335,9 @@ fun ResCheckContent(
         )
     }
 
-    val selectedSpecId = (backStack.lastOrNull() as? SpecDetailRoute)?.specId
+    val activeDetailRoute = backStack.lastOrNull() as? SpecDetailRoute
+    val selectedSpecId = activeDetailRoute?.specId
+    val activeFocusConverterToken = activeDetailRoute?.focusConverterToken ?: 0
     val isOverviewActive = selectedSpecId == null
     val selectedSpec = remember(uiState.allEntries, selectedSpecId) {
         uiState.allEntries.firstOrNull { it.id == selectedSpecId }
@@ -350,6 +357,7 @@ fun ResCheckContent(
         XrFullSpaceLayout(
             uiState = uiState,
             selectedSpec = selectedSpec,
+            focusConverterToken = activeFocusConverterToken,
             isOverviewActive = isOverviewActive,
             isSearchActive = isSearchActive,
             searchFocusTrigger = searchFocusTrigger,
@@ -366,6 +374,7 @@ fun ResCheckContent(
             activeSheet = activeModalSheet,
             themeMode = uiState.themeMode,
             onSelectTool = { tool -> activeVisualTool = tool },
+            onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
             onExport = onExport,
             onPrint = onPrint,
             onSelectTheme = onSetThemeMode,
@@ -424,6 +433,7 @@ fun ResCheckContent(
         activeSheet = activeModalSheet,
         themeMode = uiState.themeMode,
         onSelectTool = { tool -> activeVisualTool = tool },
+        onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
         onExport = onExport,
         onPrint = onPrint,
         onSelectTheme = onSetThemeMode,
@@ -443,6 +453,7 @@ private fun ResCheckModalSheetHost(
     activeSheet: ResCheckModalSheet?,
     themeMode: ThemeMode,
     onSelectTool: (VisualToolType) -> Unit,
+    onOpenDpPxConverter: () -> Unit,
     onExport: (ExportFormat) -> Unit,
     onPrint: () -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
@@ -451,6 +462,7 @@ private fun ResCheckModalSheetHost(
     when (activeSheet) {
         ResCheckModalSheet.DISPLAY_TOOLS -> DisplayToolsBottomSheet(
             onSelectTool = onSelectTool,
+            onOpenDpPxConverter = onOpenDpPxConverter,
             onDismiss = onDismiss,
         )
         ResCheckModalSheet.EXPORT -> ExportOptionsBottomSheet(
@@ -615,9 +627,11 @@ private fun AdaptiveNavPaneContent(
     connectActions: OverviewConnectActions,
 ) {
     if (isTabletop) {
+        val focusToken = (backStack.lastOrNull() as? SpecDetailRoute)?.focusConverterToken ?: 0
         TabletopPostureLayout(
             uiState = uiState,
             selectedSpec = selectedSpec,
+            focusConverterToken = focusToken,
             isOverviewActive = isOverviewActive,
             isCompactWidth = isCompactWidth,
             isSearchActive = isSearchActive,
@@ -724,10 +738,12 @@ private fun AdaptiveListDetailNavHost(
             }
 
             entry<SpecDetailRoute>(
+                clazzContentKey = { "spec_detail_${it.specId}" },
                 metadata = ListDetailSceneStrategy.detailPane() + fastPaneAnimation,
             ) { route ->
                 SpecDetailRouteContent(
                     specId = route.specId,
+                    focusConverterToken = route.focusConverterToken,
                     uiState = uiState,
                     isSinglePane = isSinglePane,
                     backStack = backStack,
@@ -749,6 +765,7 @@ private fun AdaptiveListDetailNavHost(
                     onPrint = listCallbacks.onPrint,
                     onOpenNewWindow = listCallbacks.onOpenNewWindow,
                     onOpenVisualTool = listCallbacks.onOpenVisualTool,
+                    onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
                     connectActions = connectActions,
                 )
             }
@@ -782,6 +799,7 @@ private fun ThreePaneScaffoldScope.ResizablePaneDragHandle(
 @Composable
 private fun SpecDetailRouteContent(
     specId: String,
+    focusConverterToken: Int,
     uiState: SpecUiState,
     isSinglePane: Boolean,
     backStack: NavBackStack<NavKey>,
@@ -808,6 +826,7 @@ private fun SpecDetailRouteContent(
             },
             onOpenVisualTool = listCallbacks.onOpenVisualTool,
             onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
+            focusConverterToken = focusConverterToken,
         )
     } else {
         OverviewPlaceholder(uiState, listCallbacks, connectActions)
@@ -828,6 +847,7 @@ private fun OverviewPlaceholder(
         onPrint = listCallbacks.onPrint,
         onOpenNewWindow = listCallbacks.onOpenNewWindow,
         onOpenVisualTool = listCallbacks.onOpenVisualTool,
+        onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
         connectActions = connectActions,
     )
 }
@@ -837,6 +857,7 @@ private fun OverviewPlaceholder(
 private fun TabletopPostureLayout(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    focusConverterToken: Int,
     isOverviewActive: Boolean,
     isCompactWidth: Boolean,
     isSearchActive: Boolean,
@@ -854,6 +875,7 @@ private fun TabletopPostureLayout(
         TabletopTopPane(
             uiState = uiState,
             selectedSpec = selectedSpec,
+            focusConverterToken = focusConverterToken,
             listCallbacks = listCallbacks,
             connectActions = connectActions,
             onSelectRelated = onSelectRelated,
@@ -888,6 +910,7 @@ private fun TabletopPostureLayout(
 private fun TabletopTopPane(
     uiState: SpecUiState,
     selectedSpec: SpecEntry?,
+    focusConverterToken: Int,
     listCallbacks: SpecListCallbacks,
     connectActions: OverviewConnectActions,
     onSelectRelated: (String) -> Unit,
@@ -911,6 +934,7 @@ private fun TabletopTopPane(
             onSelectRelated = onSelectRelated,
             onOpenVisualTool = listCallbacks.onOpenVisualTool,
             onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
+            focusConverterToken = focusConverterToken,
             modifier = modifier,
         )
     } else {
@@ -922,6 +946,7 @@ private fun TabletopTopPane(
             onPrint = listCallbacks.onPrint,
             onOpenNewWindow = listCallbacks.onOpenNewWindow,
             onOpenVisualTool = listCallbacks.onOpenVisualTool,
+            onOpenDpPxConverter = listCallbacks.onOpenDpPxConverter,
             connectActions = connectActions,
             modifier = modifier,
         )
@@ -971,10 +996,13 @@ private fun openSpecDetail(
     backStack: NavBackStack<NavKey>,
     specId: String,
     isSinglePane: Boolean,
+    focusConverterToken: Int = 0,
 ) {
-    val target = SpecDetailRoute(specId)
+    val target = SpecDetailRoute(specId, focusConverterToken)
     val top = backStack.lastOrNull()
-    if (!isSinglePane && (top is SpecDetailRoute || top is DeviceOverviewRoute)) {
+    val replaceExisting = (!isSinglePane && (top is SpecDetailRoute || top is DeviceOverviewRoute)) ||
+        (top is SpecDetailRoute && top.specId == specId)
+    if (replaceExisting) {
         backStack[backStack.lastIndex] = target
     } else if (top != target) {
         backStack.add(target)
@@ -1036,6 +1064,7 @@ internal fun iconForCategory(category: SpecCategoryType): ImageVector = when (ca
     SpecCategoryType.HARDWARE -> ResCheckIcons.Memory
 }
 
+private const val SPEC_ID_SCREEN_DENSITY = "screen_density"
 private val MIN_DRAG_TOUCH_DP = 48.dp
 private val MIN_WIDE_RAIL_WIDTH = 96.dp
 private val MIN_WIDE_RAIL_HEIGHT = 140.dp
