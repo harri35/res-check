@@ -40,8 +40,6 @@ object QaDiagnosticsCollector {
     private const val PIXELS_PER_MEGAPIXEL = 1_000_000.0
     private const val LARGE_MP_THRESHOLD = 10.0
     private const val HEX_RADIX = 16
-    private const val MAX_CODECS_IN_DUMP = 60
-    private const val MAX_SENSORS_IN_DUMP = 120
     private val WIDEVINE_UUID = UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
 
     private val CAMCORDER_QUALITIES = listOf(
@@ -387,7 +385,7 @@ object QaDiagnosticsCollector {
             val decoders = MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
                 .filter { !it.isEncoder && it.supportedTypes.any { t -> t.startsWith("video/", ignoreCase = true) } }
             builder.append("- Total video decoders: `").append(decoders.size).append("`\n")
-            decoders.take(MAX_CODECS_IN_DUMP).forEach { codec ->
+            decoders.forEach { codec ->
                 appendSingleCodecRaw(builder, codec)
             }
         }
@@ -455,7 +453,7 @@ object QaDiagnosticsCollector {
         val wakeUpCount = sensors.count { it.isWakeUpSensor }
         builder.append("- Total sensors: `").append(sensors.size)
             .append("` (wake-up: `").append(wakeUpCount).append("`)\n")
-        sensors.take(MAX_SENSORS_IN_DUMP).forEach { sensor ->
+        sensors.forEach { sensor ->
             builder.append("  - [type=").append(sensor.type).append("] `").append(sensor.name)
                 .append("` · vendor=`").append(sensor.vendor).append('`')
             if (sensor.isWakeUpSensor) builder.append(" · wake-up")
