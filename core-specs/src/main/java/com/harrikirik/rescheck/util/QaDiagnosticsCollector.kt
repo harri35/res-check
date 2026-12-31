@@ -42,6 +42,9 @@ object QaDiagnosticsCollector {
     private const val PIXELS_PER_MEGAPIXEL = 1_000_000.0
     private const val LARGE_MP_THRESHOLD = 10.0
     private const val HEX_RADIX = 16
+    private const val DEVICE_SERIAL_ENTRY_ID = "device_serial"
+    private const val DISPLAY_ENTRY_PREFIX = "display_"
+    private const val DISPLAY_NAME_SUFFIX = "_name"
     private val WIDEVINE_UUID = UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
 
     private val CAMCORDER_QUALITIES = listOf(
@@ -61,10 +64,11 @@ object QaDiagnosticsCollector {
         buildVariant: String,
         documentTitle: String,
     ): String {
+        val sanitizedEntries = sanitizeEntriesForDiagnostics(entries)
         val builder = StringBuilder()
-        appendHeaderAndOverview(builder, context, entries, snapshot, appVersionName, buildVariant, documentTitle)
+        appendHeaderAndOverview(builder, context, sanitizedEntries, snapshot, appVersionName, buildVariant, documentTitle)
         builder.append("\n---\n\n")
-        builder.append(SpecExportFormatter.toMarkdown(entries, documentTitle))
+        builder.append(SpecExportFormatter.toMarkdown(sanitizedEntries, documentTitle))
         builder.append("\n\n---\n\n# Raw Android Platform Diagnostics\n")
         appendBuildAndOsRaw(builder)
         appendDisplayAndWindowRaw(builder, context, snapshot)
@@ -73,6 +77,18 @@ object QaDiagnosticsCollector {
         appendMediaCodecsAndDrmRaw(builder)
         appendSensorsRaw(builder, context)
         return builder.toString().trimEnd()
+    }
+
+    internal fun sanitizeEntriesForDiagnostics(entries: List<SpecEntry>): List<SpecEntry> =
+        entries.filterNot { entry ->
+            entry.id == DEVICE_SERIAL_ENTRY_ID ||
+                (entry.id.startsWith(DISPLAY_ENTRY_PREFIX) && entry.id.endsWith(DISPLAY_NAME_SUFFIX))
+        }
+
+    internal fun formatRawDisplayHeading(displayId: Int): String = if (displayId == Display.DEFAULT_DISPLAY) {
+        "- **Display $displayId** (default):\n"
+    } else {
+        "- **Display $displayId**:\n"
     }
 
     @Suppress("LongParameterList")
@@ -187,7 +203,7 @@ object QaDiagnosticsCollector {
 
     private fun appendSingleDisplayRaw(builder: StringBuilder, display: Display) {
         val active = display.mode
-        builder.append("- **Display ").append(display.displayId).append("** (`").append(display.name).append("`):\n")
+        builder.append(formatRawDisplayHeading(display.displayId))
         builder.append("  - Active mode: `").append(active.physicalWidth).append('×').append(active.physicalHeight)
             .append(" @ ").append(String.format(Locale.US, "%.2f", active.refreshRate)).append(" Hz`")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
