@@ -20,6 +20,8 @@ store-listing/
 │   └── pt-BR.md        # Portuguese (Brazil) — optimized for 'resolução'
 ├── custom/
 │   └── resolucao-pt-BR.md  # Custom store listing for Play Console 'resolução' keyword searches
+├── release-notes/
+│   └── 5.2.0.md        # Copy-paste Play Console 'What's new' XML blocks (Standard & Wear OS, ≤ 500 chars)
 ├── screenshots/
 │   ├── phone/          # 4 × 1080×1920 px (9:16), 24-bit RGB PNG
 │   ├── foldable/       # 4 × 1:1 (1800×1800), 4:3 (1920×1440), 10:16 (1200×1920), 24-bit RGB PNG
@@ -40,6 +42,7 @@ store-listing/
 - **App name / Title:** max **30 characters**
 - **Short description:** max **80 characters**
 - **Full description:** max **4,000 characters**
+- **Release notes ("What's new"):** max **500 characters** per locale
 
 ### Store Settings → Category & Tags
 - **App or game:** App
