@@ -716,4 +716,36 @@
     <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
     <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
     <string name="tool_vrr_idle_dash">—</string>
+
+    <string name="overview_about_version">v%1$s</string>
+    <string name="app_version_full">ResCheck v%1$s</string>
+    <string name="action_open_display_settings">Ava ekraaniseaded</string>
+    <string name="display_settings_unavailable">Ekraaniseaded pole selles seadmes saadaval</string>
+    <string name="res_explainer_title">Füüsiline vs. kasutatav eraldusvõime</string>
+    <string name="res_explainer_physical_label">Füüsiline paneel / väljund</string>
+    <string name="res_explainer_window_label">Rakenduse aken</string>
+    <string name="res_explainer_tv_ui_label">TV kasutajaliidese kiht</string>
+    <string name="res_explainer_usable_label">Kasutatav rakenduse ala</string>
+    <string name="res_explainer_tv_scaling">Android TV renderdab rakenduste liidest sujuvuse nimel %1$d × %2$d px juures, kuid väljastab videot %3$d × %4$d px eraldusvõimega.</string>
+    <string name="res_explainer_system_bars">Paneelil on %1$d × %2$d füüsilist pikslit. Rakendused näevad väiksemat ala, sest süsteemiribad ja kaameraavad võtavad osa ruumist.</string>
+    <string name="res_explainer_multi_window">Praegune rakenduse aken (%1$d × %2$d px) on mitmikakna või skaleerimise tõttu väiksem kui füüsiline ekraan (%3$d × %4$d px).</string>
+    <string name="res_explainer_exact">Kasutatav rakenduse ala vastab ekraani %1$d × %2$d füüsilisele eraldusvõimele.</string>
+    <string name="res_explainer_settings_note">Ekraani eraldusvõimet ja skaleerimist hallatakse Androidi süsteemiseadetes.</string>
+    <string name="res_explainer_fmt_px">%1$d × %2$d px</string>
+    <string name="res_explainer_fmt_px_dp">%1$d × %2$d px (%3$d × %4$d dp)</string>
+
+    <string name="converter_title">Reaalajas DP ↔ PX teisendaja</string>
+    <string name="converter_mode_dp_to_px">DP → PX</string>
+    <string name="converter_mode_px_to_dp">PX → DP</string>
+    <string name="converter_mode_sp_to_px">SP → PX</string>
+    <string name="converter_input_dp">Väärtus dp-des</string>
+    <string name="converter_input_px">Väärtus pikslites</string>
+    <string name="converter_input_sp">Väärtus sp-des</string>
+    <string name="converter_result_dp_to_px">%1$s dp = %2$s px</string>
+    <string name="converter_result_px_to_dp">%1$s px = %2$s dp</string>
+    <string name="converter_result_sp_to_px">%1$s sp = %2$s px</string>
+    <string name="converter_scale_note">Tihedus %1$s× · Fondi skaala %2$s×</string>
+    <string name="converter_tv_quick_ref_title">DP → PX spikker</string>
+    <string name="qualifiers_title">Androidi ressursikvalifikaatorid</string>
+    <string name="qualifiers_tap_to_copy">Kopeerimiseks puuduta kvalifikaatorit</string>
 </resources>

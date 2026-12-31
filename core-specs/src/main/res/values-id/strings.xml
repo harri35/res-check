@@ -708,4 +708,36 @@
     <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
     <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
     <string name="tool_vrr_idle_dash">—</string>
+
+    <string name="overview_about_version">v%1$s</string>
+    <string name="app_version_full">ResCheck v%1$s</string>
+    <string name="action_open_display_settings">Buka Setelan Layar</string>
+    <string name="display_settings_unavailable">Setelan layar tidak tersedia di perangkat ini</string>
+    <string name="res_explainer_title">Resolusi fisik vs. area pakai</string>
+    <string name="res_explainer_physical_label">Panel fisik / output</string>
+    <string name="res_explainer_window_label">Jendela aplikasi</string>
+    <string name="res_explainer_tv_ui_label">Framebuffer UI TV</string>
+    <string name="res_explainer_usable_label">Area pakai aplikasi</string>
+    <string name="res_explainer_tv_scaling">Android TV merender antarmuka aplikasi pada %1$d × %2$d px agar mulus sambil mengeluarkan video %3$d × %4$d px.</string>
+    <string name="res_explainer_system_bars">Panel memiliki %1$d × %2$d piksel fisik. Aplikasi melihat area pakai yang lebih kecil karena bilah sistem dan cutout memakan ruang.</string>
+    <string name="res_explainer_multi_window">Jendela aplikasi saat ini (%1$d × %2$d px) lebih kecil dari layar fisik (%3$d × %4$d px) karena mode multi-jendela atau penskalaan layar.</string>
+    <string name="res_explainer_exact">Area pakai aplikasi sesuai dengan resolusi fisik layar %1$d × %2$d px.</string>
+    <string name="res_explainer_settings_note">Resolusi dan skala layar diatur melalui setelan sistem Android.</string>
+    <string name="res_explainer_fmt_px">%1$d × %2$d px</string>
+    <string name="res_explainer_fmt_px_dp">%1$d × %2$d px (%3$d × %4$d dp)</string>
+
+    <string name="converter_title">Konverter DP ↔ PX langsung</string>
+    <string name="converter_mode_dp_to_px">DP → PX</string>
+    <string name="converter_mode_px_to_dp">PX → DP</string>
+    <string name="converter_mode_sp_to_px">SP → PX</string>
+    <string name="converter_input_dp">Nilai dalam dp</string>
+    <string name="converter_input_px">Nilai dalam px</string>
+    <string name="converter_input_sp">Nilai dalam sp</string>
+    <string name="converter_result_dp_to_px">%1$s dp = %2$s px</string>
+    <string name="converter_result_px_to_dp">%1$s px = %2$s dp</string>
+    <string name="converter_result_sp_to_px">%1$s sp = %2$s px</string>
+    <string name="converter_scale_note">Kepadatan %1$s× · Skala font %2$s×</string>
+    <string name="converter_tv_quick_ref_title">Referensi DP → PX</string>
+    <string name="qualifiers_title">Kualifikasi resource Android</string>
+    <string name="qualifiers_tap_to_copy">Ketuk kualifikasi mana saja untuk menyalin</string>
 </resources>

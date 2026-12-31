@@ -120,6 +120,7 @@ data class AppHostActions(
     val onEmailDeveloper: (String, String) -> Unit = { _, _ -> },
     val onShareToSocial: (String, String, String) -> Unit = { _, _, _ -> },
     val onOpenUrl: (String) -> Unit = {},
+    val onOpenDisplaySettings: () -> Unit = {},
 )
 
 @Composable
@@ -158,6 +159,7 @@ fun ResCheckApp(
         onToggleFullscreen = hostActions.onToggleFullscreen,
         onRefresh = { viewModel.refreshInfo(context) },
         onXrSnapshotChanged = { xrSnapshot -> viewModel.updateXrSnapshot(xrSnapshot, context) },
+        onOpenDisplaySettings = hostActions.onOpenDisplaySettings,
         connectActions = connectActions,
         modifier = modifier,
     )
@@ -187,6 +189,7 @@ fun ResCheckContent(
     modifier: Modifier = Modifier,
     initialSpecId: String? = null,
     onXrSnapshotChanged: ((LiveXrSnapshot) -> Unit)? = null,
+    onOpenDisplaySettings: (() -> Unit)? = null,
     connectActions: OverviewConnectActions = OverviewConnectActions(),
 ) {
     val context = LocalContext.current
@@ -241,6 +244,7 @@ fun ResCheckContent(
         onOpenNewWindow,
         onToggleFullscreen,
         onRefresh,
+        onOpenDisplaySettings,
         xrSpaceControls.onRequestFullSpace,
         isSinglePane,
     ) {
@@ -278,6 +282,7 @@ fun ResCheckContent(
             },
             onOpenExportSheet = { activeModalSheet = ResCheckModalSheet.EXPORT },
             onOpenThemeSheet = { activeModalSheet = ResCheckModalSheet.THEME },
+            onOpenDisplaySettings = onOpenDisplaySettings,
             onRequestFullSpace = xrSpaceControls.onRequestFullSpace,
         )
     }
@@ -802,6 +807,7 @@ private fun SpecDetailRouteContent(
                 openSpecDetail(backStack, relatedId, isSinglePane)
             },
             onOpenVisualTool = listCallbacks.onOpenVisualTool,
+            onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
         )
     } else {
         OverviewPlaceholder(uiState, listCallbacks, connectActions)
@@ -845,41 +851,18 @@ private fun TabletopPostureLayout(
         onBack()
     }
     Column(modifier = Modifier.fillMaxSize()) {
-        val topPaneModifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .consumeWindowInsets(WindowInsets.navigationBars)
-        if (selectedSpec != null) {
-            val related = remember(selectedSpec, uiState.allEntries) {
-                selectedSpec.relatedIds.mapNotNull { relId ->
-                    uiState.allEntries.firstOrNull { it.id == relId }
-                }
-            }
-            SpecDetailPane(
-                entry = selectedSpec,
-                relatedEntries = related,
-                snapshot = uiState.environmentSnapshot,
-                showBackButton = false,
-                onBack = onBack,
-                onCopyText = listCallbacks.onCopyText,
-                onShareText = listCallbacks.onShareText,
-                onSelectRelated = onSelectRelated,
-                onOpenVisualTool = listCallbacks.onOpenVisualTool,
-                modifier = topPaneModifier,
-            )
-        } else {
-            DeviceOverviewPane(
-                entries = uiState.allEntries,
-                snapshot = uiState.environmentSnapshot,
-                onCopyAll = listCallbacks.onCopyAll,
-                onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
-                onPrint = listCallbacks.onPrint,
-                onOpenNewWindow = listCallbacks.onOpenNewWindow,
-                onOpenVisualTool = listCallbacks.onOpenVisualTool,
-                connectActions = connectActions,
-                modifier = topPaneModifier,
-            )
-        }
+        TabletopTopPane(
+            uiState = uiState,
+            selectedSpec = selectedSpec,
+            listCallbacks = listCallbacks,
+            connectActions = connectActions,
+            onSelectRelated = onSelectRelated,
+            onBack = onBack,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .consumeWindowInsets(WindowInsets.navigationBars),
+        )
         HorizontalDivider()
         SpecListPane(
             uiState = uiState,
@@ -896,6 +879,51 @@ private fun TabletopPostureLayout(
                 .weight(1f)
                 .fillMaxWidth()
                 .consumeWindowInsets(WindowInsets.statusBars),
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TabletopTopPane(
+    uiState: SpecUiState,
+    selectedSpec: SpecEntry?,
+    listCallbacks: SpecListCallbacks,
+    connectActions: OverviewConnectActions,
+    onSelectRelated: (String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (selectedSpec != null) {
+        val related = remember(selectedSpec, uiState.allEntries) {
+            selectedSpec.relatedIds.mapNotNull { relId ->
+                uiState.allEntries.firstOrNull { it.id == relId }
+            }
+        }
+        SpecDetailPane(
+            entry = selectedSpec,
+            relatedEntries = related,
+            snapshot = uiState.environmentSnapshot,
+            showBackButton = false,
+            onBack = onBack,
+            onCopyText = listCallbacks.onCopyText,
+            onShareText = listCallbacks.onShareText,
+            onSelectRelated = onSelectRelated,
+            onOpenVisualTool = listCallbacks.onOpenVisualTool,
+            onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
+            modifier = modifier,
+        )
+    } else {
+        DeviceOverviewPane(
+            entries = uiState.allEntries,
+            snapshot = uiState.environmentSnapshot,
+            onCopyAll = listCallbacks.onCopyAll,
+            onExportMarkdown = { listCallbacks.onExport(ExportFormat.MARKDOWN) },
+            onPrint = listCallbacks.onPrint,
+            onOpenNewWindow = listCallbacks.onOpenNewWindow,
+            onOpenVisualTool = listCallbacks.onOpenVisualTool,
+            connectActions = connectActions,
+            modifier = modifier,
         )
     }
 }

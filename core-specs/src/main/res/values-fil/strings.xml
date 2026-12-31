@@ -715,4 +715,36 @@
     <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
     <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
     <string name="tool_vrr_idle_dash">—</string>
+
+    <string name="overview_about_version">v%1$s</string>
+    <string name="app_version_full">ResCheck v%1$s</string>
+    <string name="action_open_display_settings">Buksan ang Display Settings</string>
+    <string name="display_settings_unavailable">Hindi available ang Display Settings sa device na ito</string>
+    <string name="res_explainer_title">Pisikal vs. nagagamit na resolution</string>
+    <string name="res_explainer_physical_label">Pisikal na panel / output</string>
+    <string name="res_explainer_window_label">Window ng app</string>
+    <string name="res_explainer_tv_ui_label">TV UI framebuffer</string>
+    <string name="res_explainer_usable_label">Nagagamit na area ng app</string>
+    <string name="res_explainer_tv_scaling">Nire-render ng Android TV ang UI ng app sa %1$d × %2$d px para sa maayos na galaw habang naglalabas ng %3$d × %4$d px para sa video.</string>
+    <string name="res_explainer_system_bars">May %1$d × %2$d pisikal na pixel ang panel. Mas maliit ang nagagamit na area ng mga app dahil sa system bars at cutouts.</string>
+    <string name="res_explainer_multi_window">Mas maliit ang kasalukuyang window ng app (%1$d × %2$d px) kaysa sa pisikal na display (%3$d × %4$d px) dahil sa multi-window o display scaling.</string>
+    <string name="res_explainer_exact">Tugma ang nagagamit na area ng app sa %1$d × %2$d pisikal na resolution ng display.</string>
+    <string name="res_explainer_settings_note">Pinamamahalaan ng Android system settings ang resolution at scaling ng screen.</string>
+    <string name="res_explainer_fmt_px">%1$d × %2$d px</string>
+    <string name="res_explainer_fmt_px_dp">%1$d × %2$d px (%3$d × %4$d dp)</string>
+
+    <string name="converter_title">Live na DP ↔ PX converter</string>
+    <string name="converter_mode_dp_to_px">DP → PX</string>
+    <string name="converter_mode_px_to_dp">PX → DP</string>
+    <string name="converter_mode_sp_to_px">SP → PX</string>
+    <string name="converter_input_dp">Halaga sa dp</string>
+    <string name="converter_input_px">Halaga sa px</string>
+    <string name="converter_input_sp">Halaga sa sp</string>
+    <string name="converter_result_dp_to_px">%1$s dp = %2$s px</string>
+    <string name="converter_result_px_to_dp">%1$s px = %2$s dp</string>
+    <string name="converter_result_sp_to_px">%1$s sp = %2$s px</string>
+    <string name="converter_scale_note">Density %1$s× · Font scale %2$s×</string>
+    <string name="converter_tv_quick_ref_title">Gabay sa DP → PX</string>
+    <string name="qualifiers_title">Mga Android resource qualifier</string>
+    <string name="qualifiers_tap_to_copy">I-tap ang anumang qualifier para kopyahin</string>
 </resources>

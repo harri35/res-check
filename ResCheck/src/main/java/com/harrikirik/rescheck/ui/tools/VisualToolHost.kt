@@ -107,7 +107,7 @@ private fun VisualToolSystemBarsEffect(
     }
 }
 
-private fun Context.isTelevisionDevice(): Boolean {
+internal fun Context.isTelevisionDevice(): Boolean {
     val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
     return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 }

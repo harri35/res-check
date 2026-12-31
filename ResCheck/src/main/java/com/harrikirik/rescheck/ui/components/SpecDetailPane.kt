@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +37,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +58,8 @@ import com.harrikirik.rescheck.model.recommendedVisualToolForSpec
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
 import com.harrikirik.rescheck.ui.theme.ApiCodeTextStyle
 import com.harrikirik.rescheck.ui.theme.SpecDetailValueTextStyle
+import com.harrikirik.rescheck.ui.tools.isTelevisionDevice
+import com.harrikirik.rescheck.util.DpPxConverter
 
 @Suppress("LongParameterList")
 @Composable
@@ -67,6 +74,7 @@ fun SpecDetailPane(
     onSelectRelated: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenVisualTool: (VisualToolType) -> Unit = {},
+    onOpenDisplaySettings: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -87,6 +95,7 @@ fun SpecDetailPane(
             onShareText = onShareText,
             onSelectRelated = onSelectRelated,
             onOpenVisualTool = onOpenVisualTool,
+            onOpenDisplaySettings = onOpenDisplaySettings,
         )
     }
 }
@@ -138,6 +147,7 @@ private fun SpecDetailBody(
     onShareText: (String) -> Unit,
     onSelectRelated: (String) -> Unit,
     onOpenVisualTool: (VisualToolType) -> Unit,
+    onOpenDisplaySettings: (() -> Unit)?,
 ) {
     val scrollState = rememberScrollState()
     LaunchedEffect(entry.id) { scrollState.scrollTo(0) }
@@ -158,38 +168,16 @@ private fun SpecDetailBody(
                     .padding(paddedContent),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier.widthIn(max = MAX_DETAIL_WIDTH),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    DetailValueCard(
-                        entry = entry,
-                        onCopyText = onCopyText,
-                        onShareText = onShareText,
-                        onOpenVisualTool = onOpenVisualTool,
-                    )
-
-                    if (entry.visualKind != SpecVisualKind.NONE) {
-                        DetailVisualizerCard(entry = entry, snapshot = snapshot)
-                    }
-
-                    DetailDescriptionCard(entry = entry)
-
-                    val apiReference = entry.apiReference
-                    if (!apiReference.isNullOrBlank()) {
-                        DetailApiReferenceCard(
-                            apiReference = apiReference,
-                            onCopy = { onCopyText(apiReference) },
-                        )
-                    }
-
-                    if (relatedEntries.isNotEmpty()) {
-                        RelatedSpecsCard(
-                            relatedEntries = relatedEntries,
-                            onSelectRelated = onSelectRelated,
-                        )
-                    }
-                }
+                DetailCardsColumn(
+                    entry = entry,
+                    relatedEntries = relatedEntries,
+                    snapshot = snapshot,
+                    onCopyText = onCopyText,
+                    onShareText = onShareText,
+                    onSelectRelated = onSelectRelated,
+                    onOpenVisualTool = onOpenVisualTool,
+                    onOpenDisplaySettings = onOpenDisplaySettings,
+                )
             }
         }
 
@@ -198,6 +186,67 @@ private fun SpecDetailBody(
             contentPadding = contentPadding,
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun DetailCardsColumn(
+    entry: SpecEntry,
+    relatedEntries: List<SpecEntry>,
+    snapshot: LiveEnvironmentSnapshot,
+    onCopyText: (String) -> Unit,
+    onShareText: (String) -> Unit,
+    onSelectRelated: (String) -> Unit,
+    onOpenVisualTool: (VisualToolType) -> Unit,
+    onOpenDisplaySettings: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    val isTelevision = remember(context) { context.isTelevisionDevice() }
+    val effectiveDisplaySettings = if (isTelevision) null else onOpenDisplaySettings
+
+    Column(
+        modifier = Modifier.widthIn(max = MAX_DETAIL_WIDTH),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        DetailValueCard(
+            entry = entry,
+            onCopyText = onCopyText,
+            onShareText = onShareText,
+            onOpenVisualTool = onOpenVisualTool,
+        )
+
+        if (entry.visualKind != SpecVisualKind.NONE) {
+            DetailVisualizerCard(
+                entry = entry,
+                snapshot = snapshot,
+                onOpenDisplaySettings = effectiveDisplaySettings,
+            )
+        }
+
+        DetailInteractiveToolsSection(
+            entry = entry,
+            isTelevision = isTelevision,
+            onCopyText = onCopyText,
+            onOpenDisplaySettings = effectiveDisplaySettings,
+        )
+
+        DetailDescriptionCard(entry = entry)
+
+        val apiReference = entry.apiReference
+        if (!apiReference.isNullOrBlank()) {
+            DetailApiReferenceCard(
+                apiReference = apiReference,
+                onCopy = { onCopyText(apiReference) },
+            )
+        }
+
+        if (relatedEntries.isNotEmpty()) {
+            RelatedSpecsCard(
+                relatedEntries = relatedEntries,
+                onSelectRelated = onSelectRelated,
+            )
+        }
     }
 }
 
@@ -301,7 +350,13 @@ private fun DetailValueActions(
 private fun DetailVisualizerCard(
     entry: SpecEntry,
     snapshot: LiveEnvironmentSnapshot,
+    onOpenDisplaySettings: (() -> Unit)?,
 ) {
+    val titleRes = if (entry.visualKind == SpecVisualKind.RESOLUTION_EXPLAINER) {
+        R.string.res_explainer_title
+    } else {
+        R.string.detail_visual_breakdown
+    }
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -311,11 +366,80 @@ private fun DetailVisualizerCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.detail_visual_breakdown),
+                text = stringResource(titleRes),
                 style = MaterialTheme.typography.titleMedium,
             )
-            SpecVisualizerSection(entry = entry, snapshot = snapshot)
+            SpecVisualizerSection(
+                entry = entry,
+                snapshot = snapshot,
+                onOpenDisplaySettings = onOpenDisplaySettings,
+            )
         }
+    }
+}
+
+@SuppressLint("ConfigurationScreenWidthHeight")
+@Composable
+private fun DetailInteractiveToolsSection(
+    entry: SpecEntry,
+    isTelevision: Boolean,
+    onCopyText: (String) -> Unit,
+    onOpenDisplaySettings: (() -> Unit)?,
+) {
+    val secondaryExplainer = entry.resolutionExplainer
+    if (secondaryExplainer != null && entry.visualKind != SpecVisualKind.RESOLUTION_EXPLAINER) {
+        ElevatedCard(
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.res_explainer_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                ResolutionExplainerSection(
+                    detail = secondaryExplainer,
+                    onOpenDisplaySettings = onOpenDisplaySettings,
+                )
+            }
+        }
+    }
+
+    if (DpPxConverter.supportsDpPxConverter(entry.id)) {
+        if (isTelevision) {
+            DpPxReadOnlyReferenceCard(density = LocalDensity.current.density)
+        } else {
+            DpPxConverterCard(
+                initialDirection = DpPxConverter.defaultDirectionForSpec(entry.id),
+                onCopyText = onCopyText,
+            )
+        }
+    }
+
+    if (DpPxConverter.supportsResourceQualifiers(entry.id)) {
+        val configuration = LocalConfiguration.current
+        val qualifiers = remember(
+            configuration.smallestScreenWidthDp,
+            configuration.screenWidthDp,
+            configuration.screenHeightDp,
+            configuration.densityDpi,
+            isTelevision,
+        ) {
+            DpPxConverter.buildResourceQualifiers(
+                smallestWidthDp = configuration.smallestScreenWidthDp,
+                windowWidthDp = configuration.screenWidthDp,
+                windowHeightDp = configuration.screenHeightDp,
+                densityDpi = configuration.densityDpi,
+                isTelevision = isTelevision,
+            )
+        }
+        ResourceQualifiersCard(
+            qualifiers = qualifiers,
+            onCopyText = if (isTelevision) null else onCopyText,
+        )
     }
 }
 

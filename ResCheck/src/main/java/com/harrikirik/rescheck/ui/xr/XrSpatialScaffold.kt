@@ -355,6 +355,7 @@ private fun XrRightPanelBody(
                 onShareText = listCallbacks.onShareText,
                 onSelectRelated = onSelectRelated,
                 onOpenVisualTool = listCallbacks.onOpenVisualTool,
+                onOpenDisplaySettings = listCallbacks.onOpenDisplaySettings,
             )
         } else {
             DeviceOverviewPane(

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.CameraDetail
@@ -29,6 +30,8 @@ import com.harrikirik.rescheck.model.FoldablePosture
 import com.harrikirik.rescheck.model.HighlightCategory
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
+import com.harrikirik.rescheck.model.ResolutionExplainerDetail
+import com.harrikirik.rescheck.model.ResolutionExplainerReason
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
@@ -39,6 +42,9 @@ import com.harrikirik.rescheck.model.VideoCodecDetail
 import com.harrikirik.rescheck.ui.components.DeviceHighlightRow
 import com.harrikirik.rescheck.ui.components.DeviceOverviewPane
 import com.harrikirik.rescheck.ui.components.DisplayToolsSheetContent
+import com.harrikirik.rescheck.ui.components.DpPxConverterCard
+import com.harrikirik.rescheck.ui.components.ResolutionExplainerSection
+import com.harrikirik.rescheck.ui.components.ResourceQualifiersCard
 import com.harrikirik.rescheck.ui.components.SpecDetailPane
 import com.harrikirik.rescheck.ui.components.SpecVisualizerSection
 import com.harrikirik.rescheck.ui.theme.ResCheckTheme
@@ -52,7 +58,9 @@ import com.harrikirik.rescheck.util.CameraSpecCollector.CameraHdrFormat
 import com.harrikirik.rescheck.util.CameraSpecCollector.CameraSnapshot
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawCameraInfo
 import com.harrikirik.rescheck.util.CameraSpecCollector.RawPhysicalLensInfo
+import com.harrikirik.rescheck.util.ConversionDirection
 import com.harrikirik.rescheck.util.CutoutRectPx
+import com.harrikirik.rescheck.util.DpPxConverter
 import com.harrikirik.rescheck.util.FrameRateSnapshot
 import com.harrikirik.rescheck.util.GpuSpecCollector
 import com.harrikirik.rescheck.util.GridInspectorSnapshot
@@ -1005,3 +1013,154 @@ fun RefreshRateTesterPreview() {
         )
     }
 }
+
+@Suppress("MagicNumber")
+@Preview(name = "Resolution Explainer (Phone & TV)", showBackground = true, widthDp = 412, heightDp = 960)
+@Composable
+fun ResolutionExplainerPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.res_explainer_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        ResolutionExplainerSection(
+                            detail = samplePhoneResolutionExplainer(),
+                            onOpenDisplaySettings = {},
+                        )
+                    }
+                }
+                ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.res_explainer_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        ResolutionExplainerSection(detail = sampleTvResolutionExplainer())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+@Preview(name = "DP/PX Converter & Qualifiers", showBackground = true, widthDp = 412, heightDp = 760)
+@Composable
+fun DpPxConverterAndQualifiersPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                DpPxConverterCard(
+                    composeDensity = Density(density = 2.625f, fontScale = 1.0f),
+                    initialDirection = ConversionDirection.DP_TO_PX,
+                    onCopyText = {},
+                )
+                ResourceQualifiersCard(
+                    qualifiers = DpPxConverter.buildResourceQualifiers(
+                        smallestWidthDp = 411,
+                        windowWidthDp = 411,
+                        windowHeightDp = 914,
+                        densityDpi = 420,
+                    ),
+                    onCopyText = {},
+                )
+            }
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+@Preview(name = "Phase 2 Tools (Estonian)", locale = "et", showBackground = true, widthDp = 412, heightDp = 1120)
+@Composable
+fun Phase2ToolsEstonianPreview() {
+    ResCheckTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.res_explainer_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        ResolutionExplainerSection(
+                            detail = samplePhoneResolutionExplainer(),
+                            onOpenDisplaySettings = {},
+                        )
+                    }
+                }
+                DpPxConverterCard(
+                    composeDensity = Density(density = 2.625f, fontScale = 1.0f),
+                    initialDirection = ConversionDirection.DP_TO_PX,
+                    onCopyText = {},
+                )
+                ResourceQualifiersCard(
+                    qualifiers = DpPxConverter.buildResourceQualifiers(
+                        smallestWidthDp = 411,
+                        windowWidthDp = 411,
+                        windowHeightDp = 914,
+                        densityDpi = 420,
+                    ),
+                    onCopyText = {},
+                )
+            }
+        }
+    }
+}
+
+@Suppress("MagicNumber")
+private fun samplePhoneResolutionExplainer() = ResolutionExplainerDetail(
+    physicalWidthPx = 1080,
+    physicalHeightPx = 2400,
+    windowWidthPx = 1080,
+    windowHeightPx = 2400,
+    windowWidthDp = 411,
+    windowHeightDp = 914,
+    usableWidthDp = 411,
+    usableHeightDp = 842,
+    usableWidthPx = 1079,
+    usableHeightPx = 2210,
+    reason = ResolutionExplainerReason.SYSTEM_BARS_AND_CUTOUTS,
+)
+
+@Suppress("MagicNumber")
+private fun sampleTvResolutionExplainer() = ResolutionExplainerDetail(
+    physicalWidthPx = 3840,
+    physicalHeightPx = 2160,
+    windowWidthPx = 1920,
+    windowHeightPx = 1080,
+    windowWidthDp = 960,
+    windowHeightDp = 540,
+    usableWidthDp = 960,
+    usableHeightDp = 540,
+    usableWidthPx = 1920,
+    usableHeightPx = 1080,
+    reason = ResolutionExplainerReason.TV_UI_SCALING,
+)

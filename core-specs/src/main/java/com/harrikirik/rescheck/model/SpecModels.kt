@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck.model
 
+import android.view.Display
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.harrikirik.rescheck.core.R
@@ -20,6 +21,7 @@ enum class SpecVisualKind {
     CHIP_LIST,
     VIDEO_CODEC,
     CAMERA_SENSOR,
+    RESOLUTION_EXPLAINER,
 }
 
 enum class SpecLayoutMode {
@@ -68,6 +70,9 @@ data class LiveEnvironmentSnapshot(
     val windowHeightDp: Int = 0,
     val windowWidthPx: Int = 0,
     val windowHeightPx: Int = 0,
+    val usableWidthPx: Int = 0,
+    val usableHeightPx: Int = 0,
+    val hostDisplayId: Int = Display.DEFAULT_DISPLAY,
     val widthSizeClass: String = "",
     val heightSizeClass: String = "",
     val foldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE,
@@ -143,6 +148,28 @@ data class CameraDetail(
     val croppedSubCameraIds: List<String> = emptyList(),
 )
 
+enum class ResolutionExplainerReason {
+    TV_UI_SCALING,
+    SYSTEM_BARS_AND_CUTOUTS,
+    MULTI_WINDOW_OR_SCALED,
+    EXACT_MATCH,
+}
+
+@Immutable
+data class ResolutionExplainerDetail(
+    val physicalWidthPx: Int,
+    val physicalHeightPx: Int,
+    val windowWidthPx: Int,
+    val windowHeightPx: Int,
+    val windowWidthDp: Int,
+    val windowHeightDp: Int,
+    val usableWidthDp: Int,
+    val usableHeightDp: Int,
+    val usableWidthPx: Int,
+    val usableHeightPx: Int,
+    val reason: ResolutionExplainerReason,
+)
+
 @Immutable
 data class SpecEntry(
     val id: String,
@@ -161,6 +188,7 @@ data class SpecEntry(
     val chipValues: List<String> = emptyList(),
     val videoCodecDetail: VideoCodecDetail? = null,
     val cameraDetail: CameraDetail? = null,
+    val resolutionExplainer: ResolutionExplainerDetail? = null,
     val relatedIds: List<String> = emptyList(),
 ) {
     fun toPrintablePair(): String = "$key: $value"

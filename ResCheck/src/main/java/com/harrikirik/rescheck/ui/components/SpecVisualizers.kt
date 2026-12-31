@@ -62,6 +62,7 @@ fun SpecVisualizerSection(
     entry: SpecEntry,
     snapshot: LiveEnvironmentSnapshot,
     modifier: Modifier = Modifier,
+    onOpenDisplaySettings: (() -> Unit)? = null,
 ) {
     when (entry.visualKind) {
         SpecVisualKind.DENSITY_SCALE -> entry.densityDpi?.let { dpi ->
@@ -81,13 +82,39 @@ fun SpecVisualizerSection(
         SpecVisualKind.CHIP_LIST -> if (entry.chipValues.isNotEmpty()) {
             ChipValueFlowRow(values = entry.chipValues, modifier = modifier)
         }
+        SpecVisualKind.VIDEO_CODEC,
+        SpecVisualKind.CAMERA_SENSOR,
+        SpecVisualKind.RESOLUTION_EXPLAINER,
+        -> RenderStructuredSpecVisualizer(
+            entry = entry,
+            onOpenDisplaySettings = onOpenDisplaySettings,
+            modifier = modifier,
+        )
+        SpecVisualKind.NONE -> Unit
+    }
+}
+
+@Composable
+private fun RenderStructuredSpecVisualizer(
+    entry: SpecEntry,
+    onOpenDisplaySettings: (() -> Unit)?,
+    modifier: Modifier,
+) {
+    when (entry.visualKind) {
         SpecVisualKind.VIDEO_CODEC -> entry.videoCodecDetail?.let { detail ->
             VideoCodecVisualizer(detail = detail, modifier = modifier)
         }
         SpecVisualKind.CAMERA_SENSOR -> entry.cameraDetail?.let { detail ->
             CameraSensorVisualizer(detail = detail, modifier = modifier)
         }
-        SpecVisualKind.NONE -> Unit
+        SpecVisualKind.RESOLUTION_EXPLAINER -> entry.resolutionExplainer?.let { detail ->
+            ResolutionExplainerSection(
+                detail = detail,
+                onOpenDisplaySettings = onOpenDisplaySettings,
+                modifier = modifier,
+            )
+        }
+        else -> Unit
     }
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
@@ -65,7 +67,9 @@ import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.VisualToolType
 import com.harrikirik.rescheck.ui.icons.ResCheckIcons
+import com.harrikirik.rescheck.util.DpPxConverter
 import com.harrikirik.rescheck.util.WearSpecCollector
+import com.harrikirik.rescheck.wear.BuildConfig
 import com.harrikirik.rescheck.wear.R
 import com.harrikirik.rescheck.wear.navigation.WearHighlightsRoute
 import com.harrikirik.rescheck.wear.navigation.WearHomeRoute
@@ -484,6 +488,7 @@ fun WearSpecDetailScreen(entry: SpecEntry?) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
     val scrollCaptureInProgress = LocalScrollCaptureInProgress.current
+    val watchQualifiers = rememberWatchQualifiers(entry?.id)
 
     ScreenScaffold(
         scrollState = columnState,
@@ -504,36 +509,78 @@ fun WearSpecDetailScreen(entry: SpecEntry?) {
             item(key = "detail_value") {
                 WearSpecValueCard(entry = entry, transformationSpec = transformationSpec)
             }
-            if (entry.description.isNotBlank()) {
-                item(key = "detail_desc") {
+            if (watchQualifiers.isNotEmpty()) {
+                item(key = "detail_qualifiers") {
                     WearDetailInfoCard(
-                        title = stringResource(CoreR.string.detail_what_it_means),
-                        body = entry.description,
-                        transformationSpec = transformationSpec,
-                    )
-                }
-            }
-            val tip = entry.developerTip
-            if (!tip.isNullOrBlank()) {
-                item(key = "detail_tip") {
-                    WearDetailInfoCard(
-                        title = stringResource(CoreR.string.detail_developer_tip),
-                        body = tip,
-                        transformationSpec = transformationSpec,
-                    )
-                }
-            }
-            val apiRef = entry.apiReference
-            if (!apiRef.isNullOrBlank()) {
-                item(key = "detail_api") {
-                    WearDetailInfoCard(
-                        title = stringResource(CoreR.string.detail_api_reference),
-                        body = apiRef,
+                        title = stringResource(CoreR.string.qualifiers_title),
+                        body = watchQualifiers.joinToString("\n") { it.value },
                         transformationSpec = transformationSpec,
                         isMonospace = true,
                     )
                 }
             }
+            wearDetailTextItems(entry = entry, transformationSpec = transformationSpec)
+        }
+    }
+}
+
+@Composable
+private fun rememberWatchQualifiers(entryId: String?) = LocalConfiguration.current.let { config ->
+    remember(
+        entryId,
+        config.smallestScreenWidthDp,
+        config.screenWidthDp,
+        config.screenHeightDp,
+        config.densityDpi,
+        config.isScreenRound,
+    ) {
+        if (entryId != null && DpPxConverter.supportsResourceQualifiers(entryId)) {
+            DpPxConverter.buildResourceQualifiers(
+                smallestWidthDp = config.smallestScreenWidthDp,
+                windowWidthDp = config.screenWidthDp,
+                windowHeightDp = config.screenHeightDp,
+                densityDpi = config.densityDpi,
+                isWatch = true,
+                isRoundScreen = config.isScreenRound,
+            )
+        } else {
+            emptyList()
+        }
+    }
+}
+
+private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope.wearDetailTextItems(
+    entry: SpecEntry,
+    transformationSpec: TransformationSpec,
+) {
+    if (entry.description.isNotBlank()) {
+        item(key = "detail_desc") {
+            WearDetailInfoCard(
+                title = stringResource(CoreR.string.detail_what_it_means),
+                body = entry.description,
+                transformationSpec = transformationSpec,
+            )
+        }
+    }
+    val tip = entry.developerTip
+    if (!tip.isNullOrBlank()) {
+        item(key = "detail_tip") {
+            WearDetailInfoCard(
+                title = stringResource(CoreR.string.detail_developer_tip),
+                body = tip,
+                transformationSpec = transformationSpec,
+            )
+        }
+    }
+    val apiRef = entry.apiReference
+    if (!apiRef.isNullOrBlank()) {
+        item(key = "detail_api") {
+            WearDetailInfoCard(
+                title = stringResource(CoreR.string.detail_api_reference),
+                body = apiRef,
+                transformationSpec = transformationSpec,
+                isMonospace = true,
+            )
         }
     }
 }
@@ -635,6 +682,17 @@ fun WearHighlightsScreen(uiState: WearUiState) {
             }
             items(items = uiState.highlights.highlights, key = { it.title }) { highlight ->
                 WearHighlightCard(highlight = highlight, transformationSpec = transformationSpec)
+            }
+            item(key = "app_version") {
+                Text(
+                    text = stringResource(CoreR.string.app_version_full, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
             }
         }
     }

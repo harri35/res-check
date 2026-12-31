@@ -716,4 +716,36 @@
     <string name="tool_vrr_fmt_ms">%1$.1f ms</string>
     <string name="tool_vrr_fmt_min_max_ms">%1$.1f – %2$.1f ms</string>
     <string name="tool_vrr_idle_dash">—</string>
+
+    <string name="overview_about_version">v%1$s</string>
+    <string name="app_version_full">ResCheck v%1$s</string>
+    <string name="action_open_display_settings">Display-Einstellungen öffnen</string>
+    <string name="display_settings_unavailable">Display-Einstellungen auf diesem Gerät nicht verfügbar</string>
+    <string name="res_explainer_title">Physische vs. nutzbare Auflösung</string>
+    <string name="res_explainer_physical_label">Physisches Panel / Ausgabe</string>
+    <string name="res_explainer_window_label">App-Fenster</string>
+    <string name="res_explainer_tv_ui_label">TV-UI-Framebuffer</string>
+    <string name="res_explainer_usable_label">Nutzbarer App-Bereich</string>
+    <string name="res_explainer_tv_scaling">Android TV rendert App-Oberflächen mit %1$d × %2$d px für flüssige Navigation und gibt Videos mit %3$d × %4$d px aus.</string>
+    <string name="res_explainer_system_bars">Das Panel hat %1$d × %2$d physische Pixel. Apps erhalten weniger nutzbaren Platz, da Systemleisten und Aussparungen Raum reservieren.</string>
+    <string name="res_explainer_multi_window">Das aktuelle App-Fenster (%1$d × %2$d px) ist wegen Mehrfenster-Modus oder Skalierung kleiner als das physische Display (%3$d × %4$d px).</string>
+    <string name="res_explainer_exact">Der nutzbare App-Bereich entspricht der physischen Auflösung von %1$d × %2$d px.</string>
+    <string name="res_explainer_settings_note">Bildschirmauflösung und Skalierung werden in den Android-Systemeinstellungen verwaltet.</string>
+    <string name="res_explainer_fmt_px">%1$d × %2$d px</string>
+    <string name="res_explainer_fmt_px_dp">%1$d × %2$d px (%3$d × %4$d dp)</string>
+
+    <string name="converter_title">Live-DP-↔-PX-Umrechner</string>
+    <string name="converter_mode_dp_to_px">DP → PX</string>
+    <string name="converter_mode_px_to_dp">PX → DP</string>
+    <string name="converter_mode_sp_to_px">SP → PX</string>
+    <string name="converter_input_dp">Wert in dp</string>
+    <string name="converter_input_px">Wert in px</string>
+    <string name="converter_input_sp">Wert in sp</string>
+    <string name="converter_result_dp_to_px">%1$s dp = %2$s px</string>
+    <string name="converter_result_px_to_dp">%1$s px = %2$s dp</string>
+    <string name="converter_result_sp_to_px">%1$s sp = %2$s px</string>
+    <string name="converter_scale_note">Dichte %1$s× · Schriftgröße %2$s×</string>
+    <string name="converter_tv_quick_ref_title">DP → PX Referenz</string>
+    <string name="qualifiers_title">Android-Ressourcen-Qualifier</string>
+    <string name="qualifiers_tap_to_copy">Zum Kopieren auf Qualifier tippen</string>
 </resources>
