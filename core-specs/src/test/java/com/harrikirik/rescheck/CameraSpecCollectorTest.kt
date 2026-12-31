@@ -243,12 +243,15 @@ class CameraSpecCollectorTest {
             partitionedAux.primaryLenses.single().let { it.pixelArrayWidth to it.pixelArrayHeight },
         )
 
-        // Distinct non-collapsed lenses sharing an optical group must NOT overwrite each other's pixels.
-        val distinctSameAreaPair = listOf(
+        // Distinct primary lenses sharing an optical group must NOT cross-inherit pixels, even when a crop is present.
+        val distinctSameAreaWithCrop = listOf(
             RawPhysicalLensInfo("10", 4000, 3000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
             RawPhysicalLensInfo("11", 8000, 6000, 5.6f, 4.2f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
+            RawPhysicalLensInfo("12", 8000, 6000, 2.8f, 2.1f, listOf(2.0f), listOf(4.0f), colorFilterArrangement = 0),
         )
-        val partitionedDistinct = CameraSpecCollector.partitionPhysicalLenses(distinctSameAreaPair)
+        val partitionedDistinct = CameraSpecCollector.partitionPhysicalLenses(distinctSameAreaWithCrop)
+        assertEquals(listOf("10", "11"), partitionedDistinct.primaryLenses.map { it.cameraId })
+        assertEquals(listOf("12"), partitionedDistinct.subCameraIds)
         assertEquals(
             4000 to 3000,
             partitionedDistinct.primaryLenses.first { it.cameraId == "10" }.let { it.pixelArrayWidth to it.pixelArrayHeight },

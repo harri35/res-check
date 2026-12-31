@@ -703,7 +703,9 @@ private object CameraLensDeduplicator {
         val upgradedPrimary = if (collapsedMaxPixelsByKey.isEmpty()) {
             primary
         } else {
-            primary.map { upgradePrimaryLensResolution(it, collapsedMaxPixelsByKey) }
+            val primaryCountByKey = primary.groupingBy(::opticalGroupKey).eachCount()
+            val uniqueGroupPixels = collapsedMaxPixelsByKey.filterKeys { primaryCountByKey[it] == 1 }
+            primary.map { upgradePrimaryLensResolution(it, uniqueGroupPixels) }
         }
         return CameraSpecCollector.PartitionedPhysicalLenses(primaryLenses = upgradedPrimary, subCameraIds = subIds)
     }
