@@ -1,6 +1,6 @@
 # ResCheck
 
-A fast, open-source, zero-permission Android developer & hardware utility to inspect display, screen, adaptive window, memory, processor, graphics, and platform-specific capabilities on any Android device.
+A fast, open-source, zero-permission Android developer & hardware utility to inspect display, screen, adaptive window, video playback, Camera2, graphics, sensors, and platform-specific capabilities — plus built-in interactive display tests — on any Android device.
 
 Available on Google Play: [https://play.google.com/store/apps/details?id=com.harrikirik.rescheck](https://play.google.com/store/apps/details?id=com.harrikirik.rescheck)
 
@@ -10,19 +10,22 @@ Project website: [https://harrikirik.net/rescheck](https://harrikirik.net/resche
 
 ## What ResCheck Inspects
 
-- **Device**: Model, manufacturer, codename, Android version & API level, security patch, bootloader, kernel version, uptime, and runtime VM.
-- **Display** *(per connected display)*: Physical resolution (`px`), refresh rate (`Hz`) & supported modes, HDR formats, wide color gamut, physical diagonal (`inches`), and physical DPI (`xdpi/ydpi`).
-- **Screen & Adaptive Layout**: Logical size (`dp`), smallest width (`sw<N>dp`), density bucket & scale factor, font scale, live window size & Material 3 Window Size Class, foldable posture (`Flat` / `Book` / `Tabletop`), and Wear OS round/square shape, `225 dp` layout tier, and rotary input.
-- **Hardware & Platform Capabilities**: System RAM (`total` / `available`), app heap limits (`memoryClass` / `maxMemory` / `isLowRamDevice`), SoC & CPU cores, internal storage, supported ABIs, OpenGL ES & Vulkan versions, **Android XR** spatial capabilities, and **Wear OS** zero-permission hardware features & sensor summaries (speaker, mic, NFC, LTE/eSIM, Wi-Fi, GPS, heart rate, off-body, barometer, compass, gyroscope, ambient light).
-- **Sharing & Export**: Copy individual specs or full reports, export as Plain Text (`.txt`), Markdown (`.md`), or JSON (`.json`), print / save as PDF, and send **Wear OS** reports directly to a paired Android phone for 1-tap sharing or export.
+- **Device**: Model, manufacturer, codename, Android version & API level (including minor/preview `SDK_INT_FULL`), security patch, bootloader, kernel version, uptime, runtime VM, and **Android System WebView** package & version.
+- **Display** *(per connected display)*: Physical resolution (`px`), refresh rate (`Hz`) & deduplicated supported modes, HDR formats (Dolby Vision, HDR10, HDR10+, HLG), wide color gamut, physical diagonal (`inches`), and physical DPI (`xdpi`/`ydpi`).
+- **Screen, Adaptive Layout & Developer Tools**: Logical size (`dp`), smallest width (`sw<N>dp`), canonical AOSP density bucket & scale factor, font scale, live window size & Material 3 Window Size Class, foldable posture (`Flat` / `Book` / `Tabletop`), **Physical vs. Usable vs. TV UI Resolution Explainer** (with Display Settings shortcut), **Live DP ↔ PX & SP Converter** with 1-tap Android resource qualifier copy (`sw411dp-xxhdpi`), and Wear OS round/square shape, `225 dp` layout tier, and rotary input.
+- **Interactive Display Tests**: Full-screen **Cutout & Grid Inspector** (`dp`/`px` overlay, system bars, camera cutouts, TV 5% safe area), **Dead Pixel / OLED Uniformity Test** (solid colors, 5%/50% grays, color banding gradient), and **Live Refresh-Rate (VRR) Tester** (real-time `Hz` readout, frame-time sparkline, motion & touch/idle modes) — adapted across Phone, Tablet, Foldable, Desktop, Android TV, Android XR, and Wear OS.
+- **Video Playback & Widevine DRM**: Hardware vs. software video decoders (`H.264/AVC`, `H.265/HEVC`, `VP9`, `AV1`, `Dolby Vision`, optional HW `MPEG-2`), max resolution & FPS tiers, 8-bit vs. 10-bit profiles, Secure/Tunneled/Low-latency flags, end-to-end **10-bit HDR video readiness**, actionable **recommended encode target**, and **Widevine DRM** security level (`L1`/`L3`), CDM version, and HDCP level.
+- **Camera2 Capabilities (Zero Permission)**: Per-camera breakdown without requesting `CAMERA` permission — facing (Back/Front/External), megapixels (including unbinned Quad-Bayer max-res sensors), physical sensor size, apertures (`f/`), 35 mm equivalent focal lengths, max photo/video & slow-mo tiers, zoom range, **Camera2 Hardware Level** (`LEGACY`–`LEVEL_3`), RAW/OIS/EIS/10-bit HDR/manual/burst/flash capabilities, logical multi-camera physical lenses, concurrent capture, and Camera2 Extensions (Night, HDR, Bokeh, Face Retouch, Auto).
+- **Hardware & Platform Capabilities**: System RAM (`total` / `available`), app heap limits (`memoryClass` / `maxMemory` / `isLowRamDevice`), **`4 KB` / `16 KB` memory page size**, SoC & CPU cores, internal storage, supported ABIs, **GPU renderer & vendor** (+ `GL_MAX_TEXTURE_SIZE`), OpenGL ES & Vulkan versions, deduplicated **Hardware Sensors** inventory (with wake-up indicators), **Android XR** spatial capabilities, and **Wear OS** zero-permission hardware features & sensor summaries.
+- **Sharing, Export & Diagnostics**: Copy individual specs or full reports, export enriched Plain Text (`.txt`), Markdown (`.md`), or JSON (`.json`), export a zero-permission privacy-safe **Diagnostic Report (`.md`)** with raw Android HAL/platform data for QA & bug reports, print / save as PDF, and send **Wear OS** reports directly to a paired Android phone for 1-tap sharing or export.
 
 ## Supported Form Factors
 
-- **Phones, Tablets & Foldables**: Adaptive Jetpack Compose Material 3 list-detail UI with live window & foldable posture monitoring.
+- **Phones, Tablets & Foldables**: Adaptive Jetpack Compose Material 3 list-detail UI with live window & foldable posture monitoring, interactive display tools, and DP ↔ PX converter.
 - **Desktop / ChromeOS**: Keyboard shortcuts, multi-window support, resizable split panes, and fullscreen toggle.
-- **Android TV / Google TV**: Dedicated `TvActivity` built with `androidx.tv:tv-material` and D-pad focus navigation.
+- **Android TV / Google TV**: Dedicated `TvActivity` built with `androidx.tv:tv-material`, D-pad focus navigation, read-only density reference, and TV-adapted display tests.
 - **Android XR**: Spatial Home Space & Full Space panels/orbiters plus live `XrSpecCollector` runtime capability inspection.
-- **Wear OS**: Standalone watch app built with Wear Compose Material 3 & Navigation 3, adapting across the official `225 dp` small/large round watch breakpoint, with paired-phone report handoff (`DataClient` + `RemoteActivityHelper`).
+- **Wear OS**: Standalone watch app built with Wear Compose Material 3 & Navigation 3, adapting across the official `225 dp` small/large round watch breakpoint, with OLED Uniformity & Live Refresh-Rate testers and paired-phone report handoff (`DataClient` + `RemoteActivityHelper`).
 
 ## Gradle Modules & Play Store Packaging
 
