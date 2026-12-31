@@ -91,8 +91,20 @@ class DeviceFunFactCatalogTest {
             DeviceFunFactCatalog.findFactRes("comet", "Pixel 9 Pro Fold", "Google"),
         )
         assertEquals(
+            R.string.fun_fact_pixel_9a,
+            DeviceFunFactCatalog.findFactRes("tegu", "Pixel 9a", "Google"),
+        )
+        assertEquals(
+            R.string.fun_fact_pixel_9a,
+            DeviceFunFactCatalog.findFactRes("unknown", "Pixel 9a", "Google"),
+        )
+        assertEquals(
             R.string.fun_fact_pixel_9,
             DeviceFunFactCatalog.findFactRes("caiman", "Pixel 9 Pro", "Google"),
+        )
+        assertEquals(
+            R.string.fun_fact_pixel_9,
+            DeviceFunFactCatalog.findFactRes("komodo", "Pixel 9 Pro XL", "Google"),
         )
         assertEquals(
             R.string.fun_fact_pixel_10,
