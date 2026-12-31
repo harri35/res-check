@@ -99,6 +99,15 @@ class DeviceFunFactCatalogTest {
             DeviceFunFactCatalog.findFactRes("blazer", "Pixel 10 Pro", "Google"),
         )
         assertEquals(
+            R.string.fun_fact_pixel_tablet,
+            DeviceFunFactCatalog.findFactRes("tangorpro", "Pixel Tablet", "Google"),
+        )
+        assertEquals(
+            R.string.fun_fact_pixel_3,
+            DeviceFunFactCatalog.findFactRes("blueline", "Pixel 3", "Google"),
+        )
+        assertNull(DeviceFunFactCatalog.findFactRes("sargo", "Pixel 3a", "Google"))
+        assertEquals(
             R.string.fun_fact_emulator,
             DeviceFunFactCatalog.findFactRes("emu64x", "sdk_gphone64_x86_64", "Google"),
         )

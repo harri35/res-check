@@ -13,6 +13,8 @@
     <string name="text_product">उत्पाद</string>
     <string name="text_api_level">API लेवल</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · पूर्वावलोकन)</string>
+    <string name="text_api_level_x_preview">%1$s (पूर्वावलोकन)</string>
     <string name="text_build_version">बिल्ड वर्जन</string>
     <string name="text_device_display">डिवाइस डिस्प्ले</string>
     <string name="text_display_id">डिस्प्ले आईडी</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">वर्तमान चौड़ाई अतिरिक्त बड़ी (1600dp+) है: मल्टी-कॉलम डैशबोर्ड और डेस्कटॉप विंडो के लिए उपयुक्त।</string>
     <string name="tip_low_ram_true">Low-RAM मोड सक्रिय है: बैकग्राउंड मेमोरी उपयोग कम रखें और भारी एनीमेशन से बचें।</string>
     <string name="tip_low_ram_false">मानक मेमोरी प्रोफ़ाइल: सामान्य बिटमैप कैशिंग और बैकग्राउंड सेवाएं समर्थित हैं।</string>
+    <string name="tip_display_lower_resolution_mode">डिस्प्ले कम रिज़ॉल्यूशन मोड में चल रहा है; पैनल %1$s px तक सपोर्ट करता है। आप इसे डिस्प्ले सेटिंग्स में बदल सकते हैं।</string>
+    <string name="tip_total_ram_advertised">कुल मान इंस्टॉल की गई RAM (advertisedMem) दर्शाता है; उपलब्ध मेमोरी में OS, GPU और मॉडेम के लिए आरक्षित RAM शामिल नहीं है।</string>
+    <string name="tip_total_ram_legacy">Android 13 और पुराने संस्करण कर्नेल को दिखने वाली RAM (totalMem) रिपोर्ट करते हैं, जो GPU, मॉडेम और फर्मवेयर आरक्षण के कारण घोषित स्पेक्स से थोड़ी कम होती है।</string>
+    <string name="tip_internal_storage">Android OS विभाजनों को छोड़कर बाइनरी GiB (1 GB = 1024 MB) में उपयोग योग्य /data स्थान दिखाता है — इसलिए रिटेल दशमलव GB स्पेक्स से कम दिखता है।</string>
 
     <string name="desc_model">डिवाइस हार्डवेयर का उपयोगकर्ता को दिखने वाला मॉडल नाम (जैसे Pixel 8 Pro)। बग रिपोर्ट और परीक्षण के लिए उपयोगी।</string>
     <string name="desc_build_version">उपयोगकर्ता को दिखने वाला Android OS संस्करण (जैसे 16 या 17) या प्री-रिलीज़ कोडनेम।</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">चार AKG-ट्यून स्पीकर, HDR-रेडी Super AMOLED और बॉक्स में S Pen वाला Samsung का पहला टैबलेट — एक सच्चा क्लासिक!</string>
     <string name="fun_fact_pixel_8_pro">बिल्ट-इन तापमान सेंसर, 2,400-निट Super Actua LTPO डिस्प्ले और 7 वर्षों के OS अपडेट वाला पहला Pixel!</string>
     <string name="fun_fact_pixel_8">Google का 120 Hz Actua OLED डिस्प्ले और 7 वर्षों के Android अपडेट आरामदायक कॉम्पैक्ट आकार में!</string>
+    <string name="fun_fact_pixel_tablet">Google का बहुमुखी 11-इंच Tensor G2 टैबलेट जो अपने मैग्नेटिक चार्जिंग स्पीकर डॉक पर स्मार्ट होम हब के रूप में भी काम करता है!</string>
+    <string name="fun_fact_pixel_3">क्लासिक Google Pixel 3 जिसने Night Sight फ़ोटोग्राफ़ी, ड्यूल फ़्रंट कैमरे और फ्लैगशिप कम्प्यूटेशनल इमेजिंग की शुरुआत की!</string>
     <string name="fun_fact_pixel_9">अल्ट्रासोनिक फ़िंगरप्रिंट सेंसर, बेहद चमकदार Super Actua डिस्प्ले और Tensor G4 के साथ परिष्कृत Pixel डिज़ाइन!</string>
     <string name="fun_fact_pixel_fold">सबसे पतले फ़ोल्डेबल्स में से एक, जो स्प्लिट-स्क्रीन कार्य के लिए एक बड़े वर्गाकार कैनवास में खुलता है!</string>
     <string name="fun_fact_pixel_10">TSMC-निर्मित Tensor G5 पीढ़ी जो बिल्ट-इन Qi2 Pixelsnap चुंबकीय एक्सेसरीज़ लेकर आई है!</string>
@@ -524,7 +532,7 @@
     <string name="text_cameras">कैमरे</string>
     <string name="text_camera_overview">कैमरा अवलोकन</string>
     <string name="desc_camera_overview">Android Camera2 द्वारा दिखाए गए कैमरों का सारांश, जिसमें लेंस की दिशा, उच्चतम हार्डवेयर स्तर और बिना किसी अनुमति के पढ़ी गई मुख्य क्षमताएं शामिल हैं।</string>
-    <string name="tip_camera_zero_permission">CAMERA अनुमति मांगे बिना CameraManager से पढ़ा गया। Android 10+ पर निजी कैलिब्रेशन और पोज़ कुंजियाँ छिपी रहती हैं।</string>
+    <string name="tip_camera_zero_permission">CAMERA अनुमति के बिना CameraManager से पढ़ा गया। कुछ निर्माता तृतीय-पक्ष ऐप्स से सहायक लेंस छिपा सकते हैं, क्रॉप्ड कैमरा ID दिखा सकते हैं या 48–200 MP सेंसर को पिक्सेल-बिन्ड (~12 MP) के रूप में रिपोर्ट कर सकते हैं।</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d कैमरा</item>
         <item quantity="other">%1$d कैमरे</item>

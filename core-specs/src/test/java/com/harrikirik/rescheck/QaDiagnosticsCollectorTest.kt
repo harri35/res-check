@@ -1,5 +1,6 @@
 package com.harrikirik.rescheck
 
+import android.media.MediaDrm
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.util.QaDiagnosticsCollector
@@ -96,5 +97,13 @@ class QaDiagnosticsCollectorTest {
     fun formatRawDisplayHeading_omitsDisplayNameAndMarksDefault() {
         assertEquals("- **Display 0** (default):\n", QaDiagnosticsCollector.formatRawDisplayHeading(0))
         assertEquals("- **Display 2**:\n", QaDiagnosticsCollector.formatRawDisplayHeading(2))
+    }
+
+    @Test
+    fun formatRawHdcpLevel_formatsNoDigitalOutputAndStandardLevels() {
+        assertEquals("NO_DIGITAL_OUTPUT", QaDiagnosticsCollector.formatRawHdcpLevel(MediaDrm.HDCP_NO_DIGITAL_OUTPUT))
+        assertEquals("UNKNOWN", QaDiagnosticsCollector.formatRawHdcpLevel(MediaDrm.HDCP_LEVEL_UNKNOWN))
+        assertEquals("HDCP_2.2", QaDiagnosticsCollector.formatRawHdcpLevel(MediaDrm.HDCP_V2_2))
+        assertEquals("HDCP_2.3", QaDiagnosticsCollector.formatRawHdcpLevel(MediaDrm.HDCP_V2_3))
     }
 }

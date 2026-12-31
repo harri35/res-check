@@ -65,4 +65,20 @@ class SensorSpecCollectorTest {
             chips,
         )
     }
+
+    @Test
+    fun formatHardwareSensorChips_stripsHyphenPrefixedWakeupSuffix() {
+        val raw = listOf(
+            RawHardwareSensor(
+                Sensor.TYPE_ACCELEROMETER_UNCALIBRATED,
+                "K6DS3TR Accelerometer Uncalibrated -Wakeup",
+                "STMicroelectronics",
+                isWakeUp = false,
+            ),
+        )
+
+        val chips = SensorSpecCollector.formatHardwareSensorChips(raw)
+
+        assertEquals(listOf("K6DS3TR Accelerometer Uncalibrated · STMicroelectronics"), chips)
+    }
 }

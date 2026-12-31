@@ -129,4 +129,37 @@ class DisplayResolutionAnalyzerTest {
 
         assertNull(result)
     }
+
+    @Test
+    fun `deduplicates identical supported display modes`() {
+        val modes = listOf(
+            DisplayResolutionAnalyzer.RawDisplayMode(1344, 2992, 120f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1344, 2992, 120f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1008, 2244, 120f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1008, 2244, 120f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1344, 2992, 60f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1008, 2244, 60f),
+        )
+
+        assertEquals(
+            listOf(
+                "1344x2992 @ 120.00Hz",
+                "1008x2244 @ 120.00Hz",
+                "1344x2992 @ 60.00Hz",
+                "1008x2244 @ 60.00Hz",
+            ),
+            DisplayResolutionAnalyzer.formatUniqueSupportedModes(modes),
+        )
+    }
+
+    @Test
+    fun `detects higher supported resolution mode when active mode is lower`() {
+        val modes = listOf(
+            DisplayResolutionAnalyzer.RawDisplayMode(1008, 2244, 120f),
+            DisplayResolutionAnalyzer.RawDisplayMode(1344, 2992, 120f),
+        )
+
+        assertEquals(1344 to 2992, DisplayResolutionAnalyzer.resolveHigherResolutionMode(1008, 2244, modes))
+        assertNull(DisplayResolutionAnalyzer.resolveHigherResolutionMode(1344, 2992, modes))
+    }
 }

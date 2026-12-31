@@ -13,6 +13,8 @@
     <string name="text_product">Produkto</string>
     <string name="text_api_level">Antas ng API</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Preview)</string>
+    <string name="text_api_level_x_preview">%1$s (Preview)</string>
     <string name="text_build_version">Bersyon ng build</string>
     <string name="text_device_display">Display ng device</string>
     <string name="text_display_id">ID ng Display</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">Ang kasalukuyang lapad ay Extra-Large (1600dp+): akma para sa multi-column dashboards at desktop windows.</string>
     <string name="tip_low_ram_true">Aktibo ang Low-RAM mode: panatilihing maliit ang background memory at iwasan ang mabibigat na animation.</string>
     <string name="tip_low_ram_false">Karaniwang memory profile: suportado ang normal na bitmap caching at background services.</string>
+    <string name="tip_display_lower_resolution_mode">Gumagana ang display sa mas mababang resolution mode; sumusuporta ang panel hanggang %1$s px. Maaari mo itong baguhin sa Mga Setting ng Display.</string>
+    <string name="tip_total_ram_advertised">Ipinapakita ng kabuuan ang nakalagay na RAM (advertisedMem); hindi kasama sa available na memory ang nakalaan sa OS, GPU, at modem.</string>
+    <string name="tip_total_ram_legacy">Sa Android 13 at mas luma, ang kernel-visible RAM (totalMem) ang iniuulat, na bahagyang mas mababa kaysa sa nakasaad na specs dahil sa nakalaan para sa GPU, modem, at firmware.</string>
+    <string name="tip_internal_storage">Iniuulat ang nagagamit na espasyo sa /data gamit ang binary GiB (1 GB = 1024 MB) nang hindi kasama ang mga partition ng Android OS — mas mababa kaysa sa decimal GB na specs.</string>
 
     <string name="desc_model">Ang pangalan ng modelo ng hardware na nakikita ng user (halimbawa, Pixel 8 Pro). Kapaki-pakinabang sa bug reports at device matrix.</string>
     <string name="desc_build_version">Ang bersyon ng Android OS na nakikita ng user (tulad ng 16 o 17) o codename kapag nasa preview build.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Unang tablet ng Samsung na may apat na AKG speaker, HDR-ready Super AMOLED, at kasamang S Pen — tunay na klasiko!</string>
     <string name="fun_fact_pixel_8_pro">Unang Pixel na may built-in temperature sensor, 2,400-nit Super Actua LTPO display, at 7 taon ng OS updates!</string>
     <string name="fun_fact_pixel_8">Nagdala ng 120 Hz Actua OLED display ng Google at 7 taon ng Android updates sa komportableng kompaktong laki!</string>
+    <string name="fun_fact_pixel_tablet">Ang maraming-gamit na 11-inch Tensor G2 tablet ng Google na nagiging smart home hub din sa magnetic Charging Speaker Dock nito!</string>
+    <string name="fun_fact_pixel_3">Ang klasikong Google Pixel 3 na nanguna sa Night Sight photography, dalawahang front camera, at flagship computational imaging!</string>
     <string name="fun_fact_pixel_9">Pinong flat-edge na disenyo ng Pixel na may ultrasonic fingerprint sensor, napakaliwanag na Super Actua display, at Tensor G4!</string>
     <string name="fun_fact_pixel_fold">Isa sa pinakamanipis na foldable, bumubukas sa malawak na parisukat na screen na bagay sa split-screen!</string>
     <string name="fun_fact_pixel_10">Ang TSMC-built Tensor G5 generation ng Google na may built-in na Qi2 Pixelsnap magnetic accessories!</string>
@@ -524,7 +532,7 @@
     <string name="text_cameras">Mga Camera</string>
     <string name="text_camera_overview">Pangkalahatang-ideya ng camera</string>
     <string name="desc_camera_overview">Buod ng mga camera na nakikita sa Android Camera2, kabilang ang posisyon ng lens, pinakamataas na hardware level, at mga kakayahan nang walang hinihinging pahintulot.</string>
-    <string name="tip_camera_zero_permission">Binabasa gamit ang CameraManager nang hindi humihingi ng pahintulot na CAMERA. Sa Android 10+, nananatiling nakatago ang mga pribadong calibration at pose key.</string>
+    <string name="tip_camera_zero_permission">Binabasa gamit ang CameraManager nang walang CAMERA permission. Maaaring itago ng ilang OEM ang mga auxiliary lens sa mga third-party app, magpakita ng naka-crop na camera ID, o mag-ulat ng naka-bin (~12 MP) na sensor para sa 48–200 MP camera.</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d camera</item>
         <item quantity="other">%1$d camera</item>

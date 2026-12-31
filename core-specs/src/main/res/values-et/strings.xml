@@ -13,8 +13,10 @@
     <string name="text_product">Toode</string>
     <string name="text_api_level">API tase</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Eelvaade)</string>
+    <string name="text_api_level_x_preview">%1$s (Eelvaade)</string>
     <string name="text_build_version">Järgu versioon</string>
-    <string name="text_device_display">Seadme ekraan</string>
+    <string name="text_device_display">Ekraani paneel</string>
     <string name="text_display_id">Ekraani ID</string>
     <string name="text_display_resolution_px">Füüsiline resolutsioon (px)</string>
     <string name="text_logical_size_dp">Loogiline suurus (dp)</string>
@@ -37,7 +39,7 @@
     <string name="screen_length_long_caps">Pikk</string>
     <string name="screen_length_notlong_caps">Mitte pikk</string>
     <string name="screen_length_unknown_caps">Määramata</string>
-    <string name="text_device_screen">Seadme ekraan</string>
+    <string name="text_device_screen">Ekraani paigutus</string>
     <string name="text_screen_density">Ekraani tihedus</string>
     <string name="text_density_bucket">Tiheduse grupp</string>
     <string name="text_physical_density_dpi">Füüsiline tihedus (dpi)</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">Praegune laius vastab klassile Väga suur (1600dp+): sobiv mitmeveeruliste töölaudade jaoks.</string>
     <string name="tip_low_ram_true">Low-RAM režiim on aktiivne: hoia taustamälu kasutus minimaalne ja väldi raskeid animatsioone.</string>
     <string name="tip_low_ram_false">Standardne mäluprofiil: tavaline pildipuhverdus ja taustateenused on toetatud.</string>
+    <string name="tip_display_lower_resolution_mode">Ekraan töötab madalama eraldusvõime režiimis; paneel toetab kuni %1$s px. Seda saab muuta ekraaniseadetes.</string>
+    <string name="tip_total_ram_advertised">Kogumaht näitab paigaldatud RAM-i (advertisedMem); vaba mälu ei sisalda süsteemi, GPU ja modemi broneeritud osa.</string>
+    <string name="tip_total_ram_legacy">Android 13 ja vanemad näitavad kernelile nähtavat RAM-i (totalMem), mis on GPU, modemi ja püsivara broneeringute tõttu reklaamitud mahust veidi väiksem.</string>
+    <string name="tip_internal_storage">Näitab kasutatavat /data-mahtu binaarsetes GiB-des (1 GB = 1024 MB) ilma Androidi süsteemipartitsioonideta — seetõttu väiksem kui karbil olev kümnendsüsteemi GB-arv.</string>
 
     <string name="desc_model">Kasutajale nähtav seadme riistvara mudelinimi (nt Pixel 8 Pro). Kasulik vearaportites ja seadmemaatriksites.</string>
     <string name="desc_build_version">Kasutajale kuvatav Android OS versioon (nt 16 või 17) või eelvaate koodnimi beetaversioonidel.</string>
@@ -290,7 +296,7 @@
     <string name="highlight_refresh_smooth_title">Sujuv %1$s Hz ekraan</string>
     <string name="highlight_refresh_smooth_sub">Tavapärasest kõrgem värskendussagedus hoiab igapäevase liikumise terava ja kiirena.</string>
     <string name="highlight_hdr_title">Kinokvaliteediga HDR ja rikkalikud värvid</string>
-    <string name="highlight_hdr_sub">Toetab standardit %1$s sügavama kontrasti ja erksate heledate toonide jaoks.</string>
+    <string name="highlight_hdr_sub">HDR-tugi (%1$s) sügavama kontrasti ja erksate heledate toonide jaoks.</string>
     <string name="highlight_wide_color_title">Laia värvigammaga ekraan</string>
     <string name="highlight_wide_color_sub">Kuvab rikkalikumaid ja loomulikumaid värve üle tavapärase sRGB.</string>
     <string name="highlight_sharp_dpi_title">Habemenoaterav %1$d DPI ekraan</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">Samsungi esimene tahvelarvuti nelja AKG kõlari, HDR-toega Super AMOLED ekraani ja karbis oleva S Peniga — tõeline klassika!</string>
     <string name="fun_fact_pixel_8_pro">Esimene Pixel sisseehitatud temperatuurianduri, 2400-nitise Super Actua LTPO ekraani ja 7-aastase uuendustoega!</string>
     <string name="fun_fact_pixel_8">Tõi Google\'i 120 Hz Actua OLED ekraani ja 7 aastat Androidi uuendusi mugavalt kompaktsesse suurusesse!</string>
+    <string name="fun_fact_pixel_tablet">Google\'i mitmekülgne 11-tolline Tensor G2 tahvelarvuti, mis toimib magnetilisel laadimiskõlaridokil ka nutikodu keskusena!</string>
+    <string name="fun_fact_pixel_3">Klassikaline Google Pixel 3, mis tõi esimesena öörežiimi Night Sight, topelt-esikaamera ja tipptasemel arvutusliku fotograafia!</string>
     <string name="fun_fact_pixel_9">Lihvitud lamedate servadega Pixeli disain ultraheli sõrmejäljelugeja, üliereda Super Actua ekraani ja Tensor G4-ga!</string>
     <string name="fun_fact_pixel_fold">Üks õhemaid kokkupandavaid telefone, mis avaneb avaraks ruudukujuliseks pinnaks jagatud ekraaniga tööks!</string>
     <string name="fun_fact_pixel_10">Google\'i TSMC-toodetud Tensor G5 põlvkond sisseehitatud magnetiliste Qi2 Pixelsnap tarvikutega!</string>
@@ -525,7 +533,7 @@
     <string name="text_cameras">Kaamerad</string>
     <string name="text_camera_overview">Kaamerate ülevaade</string>
     <string name="desc_camera_overview">Ülevaade Android Camera2 kaudu nähtavatest kaameratest, sh suund, kõrgeim riistvaratase ja põhivõimekused ilma lubasid küsimata.</string>
-    <string name="tip_camera_zero_permission">Loetud CameraManageri kaudu ilma CAMERA-luba küsimata. Android 10+ versioonis jäävad privaatsed kalibreerimis- ja asendiväljad peidetuks.</string>
+    <string name="tip_camera_zero_permission">Loetud CameraManageri kaudu ilma CAMERA-loata. Tootjad võivad peita lisaobjektiive kolmandate osapoolte rakenduste eest, näidata kärbitud kaamera-ID-sid või raporteerida 48–200 MP sensoreid piksliliitmise (~12 MP) kujul.</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d kaamera</item>
         <item quantity="other">%1$d kaamerat</item>

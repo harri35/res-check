@@ -13,6 +13,8 @@
     <string name="text_product">Produto</string>
     <string name="text_api_level">Nível da API</string>
     <string name="text_api_level_x_y">%1$s (%2$s)</string>
+    <string name="text_api_level_x_y_preview">%1$s (%2$s · Prévia)</string>
+    <string name="text_api_level_x_preview">%1$s (Prévia)</string>
     <string name="text_build_version">Versão da compilação</string>
     <string name="text_device_display">Tela do dispositivo</string>
     <string name="text_display_id">ID da tela</string>
@@ -37,7 +39,7 @@
     <string name="screen_length_long_caps">Longo</string>
     <string name="screen_length_notlong_caps">Não longo</string>
     <string name="screen_length_unknown_caps">Indefinido</string>
-    <string name="text_device_screen">Tela do dispositivo</string>
+    <string name="text_device_screen">Exibição e layout</string>
     <string name="text_screen_density">Densidade da tela</string>
     <string name="text_density_bucket">Balde de densidade</string>
     <string name="text_physical_density_dpi">Densidade física (dpi)</string>
@@ -209,6 +211,10 @@
     <string name="tip_window_width_xl">A largura atual é Extra Grande (1600dp+): ideal para painéis de múltiplas colunas e janelas de desktop.</string>
     <string name="tip_low_ram_true">Modo Low-RAM ativo: mantenha o uso de memória em segundo plano mínimo e evite animações pesadas.</string>
     <string name="tip_low_ram_false">Perfil de memória padrão: cache normal de bitmaps e serviços em segundo plano são suportados.</string>
+    <string name="tip_display_lower_resolution_mode">A tela está em um modo de resolução menor; o painel suporta até %1$s px. Você pode alterar isso nas Configurações de tela.</string>
+    <string name="tip_total_ram_advertised">O total reflete a RAM instalada (advertisedMem); a memória disponível exclui a parte reservada para o sistema, GPU e modem.</string>
+    <string name="tip_total_ram_legacy">O Android 13 e anteriores reportam a RAM visível ao kernel (totalMem), um pouco abaixo das especificações devido às reservas de GPU, modem e firmware.</string>
+    <string name="tip_internal_storage">Mostra o espaço útil em /data em GiB binários (1 GB = 1024 MB) excluindo partições do Android — menor que os valores decimais comerciais.</string>
 
     <string name="desc_model">Nome comercial visível ao usuário do hardware do dispositivo (por exemplo, Pixel 8 Pro). Útil para relatórios de bugs.</string>
     <string name="desc_build_version">Versão visível do sistema Android (como 16 ou 17) ou codinome em compilações preliminares.</string>
@@ -337,6 +343,8 @@
     <string name="fun_fact_galaxy_tab_s3">O primeiro tablet da Samsung com quatro alto-falantes AKG, Super AMOLED com HDR e S Pen na caixa — um verdadeiro clássico!</string>
     <string name="fun_fact_pixel_8_pro">O primeiro Pixel com sensor de temperatura integrado, tela Super Actua LTPO de 2.400 nits e 7 anos de atualizações!</string>
     <string name="fun_fact_pixel_8">Trouxe a tela Actua OLED de 120 Hz do Google e 7 anos de atualizações Android em um tamanho compacto confortável!</string>
+    <string name="fun_fact_pixel_tablet">O versátil tablet de 11 polegadas com Tensor G2 do Google que também funciona como hub de casa inteligente na base magnética com alto-falante!</string>
+    <string name="fun_fact_pixel_3">O clássico Google Pixel 3 que popularizou a fotografia Night Sight, câmera frontal dupla e fotografia computacional de ponta!</string>
     <string name="fun_fact_pixel_9">Design Pixel refinado de bordas planas com leitor ultrassônico de digitais, tela Super Actua superbrilhante e Tensor G4!</string>
     <string name="fun_fact_pixel_fold">Um dos dobráveis mais finos do mercado, abrindo em uma ampla tela quadrada ideal para tela dividida!</string>
     <string name="fun_fact_pixel_10">A geração Tensor G5 fabricada pela TSMC que inaugura acessórios magnéticos Qi2 Pixelsnap integrados!</string>
@@ -524,7 +532,7 @@
     <string name="text_cameras">Câmeras</string>
     <string name="text_camera_overview">Visão geral das câmeras</string>
     <string name="desc_camera_overview">Resumo das câmeras expostas pelo Android Camera2, incluindo posição da lente, maior nível de hardware e recursos consultados sem permissões.</string>
-    <string name="tip_camera_zero_permission">Lido via CameraManager sem solicitar a permissão CAMERA. No Android 10+, chaves privadas de calibração e pose permanecem ocultas.</string>
+    <string name="tip_camera_zero_permission">Lido via CameraManager sem permissão CAMERA. Alguns fabricantes ocultam lentes auxiliares de apps de terceiros, expõem IDs recortados ou reportam sensores de 48–200 MP com pixel binning (~12 MP).</string>
     <plurals name="camera_count">
         <item quantity="one">%1$d câmera</item>
         <item quantity="other">%1$d câmeras</item>

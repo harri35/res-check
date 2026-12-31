@@ -242,8 +242,8 @@ object VideoCodecProfileFormatter {
         if (profileLevels.isEmpty()) {
             return ProfileSummary(
                 highestProfileLevel = null,
-                bitDepthTier = if (mimeType == MIME_DOLBY_VISION) BitDepthTier.BIT_10_HDR else BitDepthTier.UNKNOWN,
-                hdrFormats = if (mimeType == MIME_DOLBY_VISION) listOf("Dolby Vision") else emptyList(),
+                bitDepthTier = BitDepthTier.UNKNOWN,
+                hdrFormats = emptyList(),
             )
         }
         val (profileMap, levelMap) = PROFILE_TABLES[mimeType] ?: (emptyMap<Int, RankedLabel>() to emptyMap())
