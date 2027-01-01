@@ -102,6 +102,10 @@ class WearSpecCollectorTest {
             SpecEntry("video_widevine_drm", SpecCategoryType.HARDWARE, "Video playback", "Widevine DRM", "L1", ""),
             SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Camera overview", "2 cameras", ""),
             SpecEntry("camera_id_0", SpecCategoryType.HARDWARE, "Cameras", "Back camera (ID 0)", "50 MP", ""),
+            SpecEntry("audio_active_output", SpecCategoryType.HARDWARE, "Audio & surround", "Audio output", "Built-in speaker · 48 kHz", ""),
+            SpecEntry("audio_surround_formats", SpecCategoryType.HARDWARE, "Audio & surround", "Surround", "Dolby Digital+", ""),
+            SpecEntry("audio_spatial", SpecCategoryType.HARDWARE, "Audio & surround", "Spatial audio", "Supported", ""),
+            SpecEntry("audio_pipeline_latency", SpecCategoryType.HARDWARE, "Audio & surround", "Pipeline", "48 kHz", ""),
             SpecEntry("hw_sensors_summary", SpecCategoryType.HARDWARE, "Sensors", "Key sensors", "Gyroscope", ""),
             SpecEntry("hw_sensors_count", SpecCategoryType.HARDWARE, "Sensors", "Total sensors", "20 sensors", ""),
             SpecEntry("hw_total_ram", SpecCategoryType.HARDWARE, "Memory", "RAM", "2.0 GB", ""),
@@ -113,7 +117,13 @@ class WearSpecCollectorTest {
         val filteredIds = WearSpecCollector.filterForWear(entries).map { it.id }
 
         assertEquals(
-            listOf("hw_total_ram", "hw_memory_page_size", "hw_gpu_renderer", "wear_screen_shape"),
+            listOf(
+                "audio_active_output",
+                "hw_total_ram",
+                "hw_memory_page_size",
+                "hw_gpu_renderer",
+                "wear_screen_shape",
+            ),
             filteredIds,
         )
     }

@@ -1,5 +1,7 @@
 package com.harrikirik.rescheck
 
+import com.harrikirik.rescheck.model.AudioDetail
+import com.harrikirik.rescheck.model.AudioOutputRouteDetail
 import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
@@ -173,6 +175,61 @@ class SpecExportFormatterTest {
         assertTrue(json.contains("\"reason\": \"SYSTEM_BARS_AND_CUTOUTS\""))
         assertTrue(json.contains("\"chips\": [\"Accelerometer\", \"Gyroscope\", \"Barometer\"]"))
         assertTrue(json.contains("\"developerTip\": \"Check wake-up sensors carefully.\""))
+    }
+
+    @Test
+    fun exportFormats_includeAudioDetailInMarkdownAndJsonOnly() {
+        val audioEntries = entries + listOf(
+            SpecEntry(
+                id = "audio_active_output",
+                categoryType = SpecCategoryType.HARDWARE,
+                sectionTitle = "Audio & surround",
+                key = "Active audio output",
+                value = "HDMI eARC · 192 kHz · 7.1 ch",
+                description = "Active audio route",
+                chipValues = listOf("HDMI eARC", "Built-in speaker"),
+                audioDetail = AudioDetail(
+                    activeRouteLabel = "HDMI eARC",
+                    hasSurroundPassthrough = true,
+                    directFormatChips = listOf("Dolby Atmos (E-AC-3 JOC)", "Dolby TrueHD"),
+                    hiResPcmChips = listOf("PCM 24-bit"),
+                    decoderChips = listOf("Opus", "FLAC"),
+                    featureChips = listOf("Pro Audio"),
+                    connectedOutputs = listOf(
+                        AudioOutputRouteDetail(
+                            typeLabel = "HDMI eARC",
+                            isActive = true,
+                            maxSampleRateLabel = "192 kHz",
+                            maxChannelsLabel = "7.1 ch",
+                            formatChips = listOf("Dolby Atmos (E-AC-3 JOC)"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val plain = SpecExportFormatter.toPlainText(audioEntries)
+        val md = SpecExportFormatter.toMarkdown(audioEntries)
+        val json = SpecExportFormatter.toJson(audioEntries)
+
+        assertTrue(plain.contains("Active audio output: HDMI eARC · 192 kHz · 7.1 ch"))
+        assertFalse(plain.contains("Direct/passthrough:"))
+
+        assertTrue(md.contains("## Audio & surround"))
+        assertTrue(md.contains("Direct/passthrough: Dolby Atmos (E-AC-3 JOC), Dolby TrueHD"))
+        assertTrue(md.contains("Hi-Res PCM: PCM 24-bit"))
+        assertTrue(md.contains("On-device decoders: Opus, FLAC"))
+        assertTrue(md.contains("Features: Pro Audio"))
+        assertTrue(md.contains("Output: HDMI eARC (active) · 192 kHz · 7.1 ch · Dolby Atmos (E-AC-3 JOC)"))
+        assertFalse(md.contains("  - Details: HDMI eARC"))
+
+        assertTrue(json.contains("\"audio\": {"))
+        assertTrue(json.contains("\"activeRoute\": \"HDMI eARC\""))
+        assertTrue(json.contains("\"hasSurroundPassthrough\": true"))
+        assertTrue(json.contains("\"directFormats\": [\"Dolby Atmos (E-AC-3 JOC)\", \"Dolby TrueHD\"]"))
+        assertTrue(json.contains("\"hiResPcm\": [\"PCM 24-bit\"]"))
+        assertTrue(json.contains("\"decoders\": [\"Opus\", \"FLAC\"]"))
+        assertTrue(json.contains("\"connectedOutputs\": [{\"type\": \"HDMI eARC\", \"isActive\": true"))
     }
 
     private fun sampleRichStructuredEntries(): List<SpecEntry> =

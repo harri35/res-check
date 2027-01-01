@@ -819,6 +819,7 @@ private val HIGHLIGHT_ICONS: Map<HighlightCategory, ImageVector> by lazy {
         HighlightCategory.HDR_COLOR to ResCheckIcons.AutoAwesome,
         HighlightCategory.VIDEO_PLAYBACK to ResCheckIcons.MovieInfo,
         HighlightCategory.CAMERA_SYSTEM to ResCheckIcons.Camera,
+        HighlightCategory.AUDIO to ResCheckIcons.AutoAwesome,
         HighlightCategory.DISPLAY_CLARITY to ResCheckIcons.Monitor,
         HighlightCategory.FORM_FACTOR to ResCheckIcons.AspectRatio,
         HighlightCategory.ANDROID_VERSION to ResCheckIcons.Verified,

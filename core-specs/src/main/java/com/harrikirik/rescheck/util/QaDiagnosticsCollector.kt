@@ -76,6 +76,7 @@ object QaDiagnosticsCollector {
         appendMemoryAndStorageRaw(builder, context)
         appendCamera2Raw(builder, context)
         appendMediaCodecsAndDrmRaw(builder)
+        appendAudioRaw(builder, context)
         appendSensorsRaw(builder, context)
         return builder.toString().trimEnd()
     }
@@ -497,6 +498,50 @@ object QaDiagnosticsCollector {
         MediaDrm.HDCP_V2_2 -> "HDCP_2.2"
         MediaDrm.HDCP_V2_3 -> "HDCP_2.3"
         else -> level.toString()
+    }
+
+    private fun appendAudioRaw(builder: StringBuilder, context: Context) {
+        builder.append("\n## Raw Audio & Spatializer\n")
+        val snapshot = runCatching { AudioPlatformProbe.probeAudio(context) }.getOrNull()
+        if (snapshot == null) {
+            builder.append("- Audio probe unavailable\n")
+            return
+        }
+        builder.append("- Native HAL: sampleRate=`").append(snapshot.nativeSampleRateHz ?: "null")
+            .append("`, framesPerBuffer=`").append(snapshot.framesPerBuffer ?: "null")
+            .append("`, lowLatency=`").append(snapshot.hasLowLatencyFeature)
+            .append("`, proAudio=`").append(snapshot.hasProAudioFeature)
+            .append("`, midi=`").append(snapshot.hasMidiFeature)
+            .append("`, unprocessedInput=`").append(snapshot.supportsUnprocessedInput).append("`\n")
+        val spatial = snapshot.spatializer
+        if (spatial != null) {
+            builder.append("- `Spatializer`: level=`").append(spatial.immersiveLevel)
+                .append("`, supported=`").append(spatial.isSupported)
+                .append("`, available=`").append(spatial.isAvailable)
+                .append("`, enabled=`").append(spatial.isEnabled)
+                .append("`, headTracker=`").append(spatial.isHeadTrackerAvailable)
+                .append("`, can51=`").append(spatial.canSpatialize51).append("`\n")
+        }
+        builder.append("- Active routing confirmed (API 33+): `").append(snapshot.isActiveRoutingKnown).append("`\n")
+        builder.append("- Direct playback: bitstream=`[").append(snapshot.bitstreamEncodings.sorted().joinToString(","))
+            .append("]`, offload=`[").append(snapshot.offloadEncodings.sorted().joinToString(","))
+            .append("]`, directPcm=`[").append(snapshot.directPcmEncodings.sorted().joinToString(","))
+            .append("]`, unverifiedLegacy=`[").append(snapshot.unverifiedDirectEncodings.sorted().joinToString(","))
+            .append("]`, maxChannels=`").append(snapshot.directMaxChannels ?: "null")
+            .append("`, maxSampleRate=`").append(snapshot.directMaxSampleRateHz ?: "null")
+            .append("`, channelMasks=`[").append(snapshot.directChannelMasks.sorted().joinToString(",") { "0x${it.toString(HEX_RADIX)}" })
+            .append("]`\n")
+        builder.append("- Connected outputs (anonymized by type): `").append(snapshot.connectedOutputs.size).append("`\n")
+        snapshot.connectedOutputs.forEach { route ->
+            builder.append("  - type=`").append(route.routeType.name).append("` (raw=").append(route.rawTypeInt)
+                .append(") active=`").append(route.isActive)
+                .append("` rates=`[").append(route.sampleRatesHz.sorted().joinToString(","))
+                .append("]` channels=`[").append(route.channelCounts.sorted().joinToString(","))
+                .append("]` masks=`[").append(route.channelMasks.sorted().joinToString(",") { "0x${it.toString(HEX_RADIX)}" })
+                .append("]` encodings=`[").append(route.encodings.sorted().joinToString(",")).append("]`\n")
+        }
+        val audioDecoders = AudioSpecCollector.mapDecoderMimeTypes(snapshot.decoderMimeTypes)
+        builder.append("- Audio decoders: `").append(audioDecoders.joinToString(", ").ifEmpty { "none" }).append("`\n")
     }
 
     private fun appendSensorsRaw(builder: StringBuilder, context: Context) {

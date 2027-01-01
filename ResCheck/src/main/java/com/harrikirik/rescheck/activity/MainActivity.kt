@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
 
     private var lastFoldablePosture: FoldablePosture = FoldablePosture.NOT_FOLDABLE
+    private var hasSeenInitialResume = false
+    private var lostWindowFocus = false
 
     private val createDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -141,6 +143,25 @@ class MainActivity : ComponentActivity() {
 
         if (BuildConfig.DEBUG && intent.getBooleanExtra("open_tv", false)) {
             startActivity(Intent(this, TvActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (hasSeenInitialResume) {
+            viewModel.refreshAudioOnForegroundReturn()
+        } else {
+            hasSeenInitialResume = true
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            lostWindowFocus = true
+        } else if (lostWindowFocus) {
+            lostWindowFocus = false
+            viewModel.refreshAudioOnForegroundReturn()
         }
     }
 

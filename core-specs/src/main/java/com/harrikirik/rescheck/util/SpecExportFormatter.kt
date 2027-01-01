@@ -1,5 +1,7 @@
 package com.harrikirik.rescheck.util
 
+import com.harrikirik.rescheck.model.AudioDetail
+import com.harrikirik.rescheck.model.AudioOutputRouteDetail
 import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.PhysicalCameraLensDetail
 import com.harrikirik.rescheck.model.ResolutionExplainerDetail
@@ -67,9 +69,11 @@ object SpecExportFormatter {
         entry.cameraDetail?.let { appendCameraMarkdown(builder, it) }
         entry.videoCodecDetail?.let { appendVideoCodecMarkdown(builder, it) }
         entry.resolutionExplainer?.let { appendResolutionExplainerMarkdown(builder, it) }
+        entry.audioDetail?.let { appendAudioMarkdown(builder, it) }
         val hasExtraChips = entry.chipValues.isNotEmpty() &&
             entry.cameraDetail == null &&
             entry.videoCodecDetail == null &&
+            entry.audioDetail == null &&
             !entry.chipValues.all { chip -> entry.value.contains(chip) }
         if (hasExtraChips) {
             builder.append("  - Details: ").append(entry.chipValues.joinToString(", ")).append('\n')
@@ -146,6 +150,34 @@ object SpecExportFormatter {
         builder.append(" · Reason: ").append(detail.reason.name).append('\n')
     }
 
+    private fun appendAudioMarkdown(builder: StringBuilder, detail: AudioDetail) {
+        if (detail.directFormatChips.isNotEmpty()) {
+            builder.append("  - Direct/passthrough: ").append(detail.directFormatChips.joinToString(", ")).append('\n')
+        }
+        if (detail.hiResPcmChips.isNotEmpty()) {
+            builder.append("  - Hi-Res PCM: ").append(detail.hiResPcmChips.joinToString(", ")).append('\n')
+        }
+        if (detail.decoderChips.isNotEmpty()) {
+            builder.append("  - On-device decoders: ").append(detail.decoderChips.joinToString(", ")).append('\n')
+        }
+        if (detail.featureChips.isNotEmpty()) {
+            builder.append("  - Features: ").append(detail.featureChips.joinToString(", ")).append('\n')
+        }
+        detail.connectedOutputs.forEach { output ->
+            builder.append("  - Output: ").append(formatAudioOutputSummary(output)).append('\n')
+        }
+    }
+
+    private fun formatAudioOutputSummary(output: AudioOutputRouteDetail): String {
+        val parts = buildList {
+            add(if (output.isActive) "${output.typeLabel} (active)" else output.typeLabel)
+            output.maxSampleRateLabel?.let { add(it) }
+            output.maxChannelsLabel?.let { add(it) }
+            if (output.formatChips.isNotEmpty()) add(output.formatChips.joinToString(", "))
+        }
+        return parts.joinToString(" · ")
+    }
+
     private fun appendJsonEntry(builder: StringBuilder, entry: SpecEntry) {
         builder.append("    {\n")
         builder.append("      \"id\": \"").append(escapeJson(entry.id)).append("\",\n")
@@ -175,6 +207,10 @@ object SpecExportFormatter {
         entry.resolutionExplainer?.let {
             builder.append(",\n      \"resolutionExplainer\": ")
             appendResolutionExplainerJson(builder, it)
+        }
+        entry.audioDetail?.let {
+            builder.append(",\n      \"audio\": ")
+            appendAudioJson(builder, it)
         }
         builder.append("\n    }")
     }
@@ -263,6 +299,49 @@ object SpecExportFormatter {
         )
         builder.append('{').append(fields.joinToString(", ")).append('}')
     }
+
+    private fun appendAudioJson(builder: StringBuilder, detail: AudioDetail) {
+        val fields = buildList {
+            detail.activeRouteLabel?.let { add("\"activeRoute\": \"${escapeJson(it)}\"") }
+            add("\"hasSurroundPassthrough\": ${detail.hasSurroundPassthrough}")
+            add("\"isSpatialSupported\": ${detail.isSpatialSupported}")
+            add("\"isSpatialAvailable\": ${detail.isSpatialAvailable}")
+            add("\"isSpatialEnabled\": ${detail.isSpatialEnabled}")
+            add("\"isHeadTrackingAvailable\": ${detail.isHeadTrackingAvailable}")
+            add("\"isProAudio\": ${detail.isProAudio}")
+            add("\"isLowLatency\": ${detail.isLowLatency}")
+            if (detail.directFormatChips.isNotEmpty()) {
+                add("\"directFormats\": ${formatJsonStringArray(detail.directFormatChips)}")
+            }
+            if (detail.hiResPcmChips.isNotEmpty()) {
+                add("\"hiResPcm\": ${formatJsonStringArray(detail.hiResPcmChips)}")
+            }
+            if (detail.decoderChips.isNotEmpty()) {
+                add("\"decoders\": ${formatJsonStringArray(detail.decoderChips)}")
+            }
+            if (detail.featureChips.isNotEmpty()) {
+                add("\"features\": ${formatJsonStringArray(detail.featureChips)}")
+            }
+            if (detail.connectedOutputs.isNotEmpty()) {
+                add("\"connectedOutputs\": ${formatAudioOutputsJson(detail.connectedOutputs)}")
+            }
+        }
+        builder.append('{').append(fields.joinToString(", ")).append('}')
+    }
+
+    private fun formatAudioOutputsJson(outputs: List<AudioOutputRouteDetail>): String =
+        outputs.joinToString(prefix = "[", postfix = "]", separator = ", ") { output ->
+            val fields = buildList {
+                add("\"type\": \"${escapeJson(output.typeLabel)}\"")
+                add("\"isActive\": ${output.isActive}")
+                output.maxSampleRateLabel?.let { add("\"maxSampleRate\": \"${escapeJson(it)}\"") }
+                output.maxChannelsLabel?.let { add("\"maxChannels\": \"${escapeJson(it)}\"") }
+                if (output.formatChips.isNotEmpty()) {
+                    add("\"formats\": ${formatJsonStringArray(output.formatChips)}")
+                }
+            }
+            "{${fields.joinToString(", ")}}"
+        }
 
     private fun appendJsonStringArray(builder: StringBuilder, items: List<String>) {
         builder.append(formatJsonStringArray(items))

@@ -14,6 +14,8 @@ import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecLayoutMode
 import com.harrikirik.rescheck.model.SpecUiState
 import com.harrikirik.rescheck.model.ThemeMode
+import com.harrikirik.rescheck.util.AudioRouteChangeMonitor
+import com.harrikirik.rescheck.util.AudioSpecCollector
 import com.harrikirik.rescheck.util.CameraSpecCollector
 import com.harrikirik.rescheck.util.GpuSpecCollector
 import com.harrikirik.rescheck.util.InfoUtil
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Closeable
 
 @Immutable
 data class WatchReportUiState(
@@ -66,9 +69,12 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
     private val _watchReportState = MutableStateFlow(WatchReportUiState())
     private var watchReportTimeoutJob: Job? = null
     private var videoProbeJob: Job? = null
+    private var audioProbeJob: Job? = null
+    private var audioLiveDebounceJob: Job? = null
     private var cameraProbeJob: Job? = null
     private var gpuProbeJob: Job? = null
     private var webViewProbeJob: Job? = null
+    private var audioRouteHandle: Closeable? = null
 
     val watchReportState: StateFlow<WatchReportUiState> = _watchReportState.asStateFlow()
 
@@ -125,7 +131,17 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         probeGpuAsync(forceRefresh = false)
         probeWebViewAsync(forceRefresh = false)
         probeVideoPlaybackAsync(forceRefresh = false)
+        probeAudioAsync(forceRefresh = false)
         probeCamerasAsync(forceRefresh = false)
+        audioRouteHandle = AudioRouteChangeMonitor.register(getApplication()) {
+            scheduleLiveAudioRefresh()
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { audioRouteHandle?.close() }
+        audioRouteHandle = null
+        super.onCleared()
     }
 
     fun refreshInfo(context: Context = getApplication()) {
@@ -133,6 +149,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         probeGpuAsync(forceRefresh = true)
         probeWebViewAsync(forceRefresh = true)
         probeVideoPlaybackAsync(forceRefresh = true)
+        probeAudioAsync(forceRefresh = true)
         probeCamerasAsync(forceRefresh = true)
     }
 
@@ -190,6 +207,36 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
                 }.onFailure { Timber.w(it, "SpecViewModel -> buildVideoEntries failed") }
                     .getOrNull() ?: return@update current
                 mergeVideoEntries(current, videoEntries)
+            }
+        }
+    }
+
+    fun refreshAudioOnForegroundReturn() {
+        scheduleLiveAudioRefresh()
+    }
+
+    private fun scheduleLiveAudioRefresh() {
+        audioLiveDebounceJob?.cancel()
+        audioLiveDebounceJob = viewModelScope.launch {
+            delay(AudioRouteChangeMonitor.ROUTE_CHANGE_DEBOUNCE_MS)
+            probeAudioAsync(forceRefresh = true)
+        }
+    }
+
+    private fun probeAudioAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        val isWatch = WearSpecCollector.isWatchDevice(appContext)
+        audioProbeJob?.cancel()
+        audioProbeJob = viewModelScope.launch {
+            val audioSnapshot = withContext(Dispatchers.IO) {
+                AudioSpecCollector.probe(appContext, forceRefresh = forceRefresh)
+            }
+            val audioEntries = runCatching {
+                AudioSpecCollector.buildEntries(appContext, audioSnapshot, isWatch = isWatch)
+            }.onFailure { Timber.w(it, "SpecViewModel -> buildAudioEntries failed") }
+                .getOrNull() ?: return@launch
+            allEntries.update { current ->
+                mergeAudioEntries(current, audioEntries)
             }
         }
     }
@@ -345,6 +392,7 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         private const val KEY_PENDING_EXPORT_IS_QA = "pending_export_is_qa"
         private const val WATCH_REPORT_SYNC_TIMEOUT_MS = 6_000L
         private const val VIDEO_ENTRY_PREFIX = "video_"
+        private const val AUDIO_ENTRY_PREFIX = "audio_"
         private const val CAMERA_ENTRY_PREFIX = "camera_"
         private const val XR_ENTRY_PREFIX = "xr_"
         private const val WEAR_ENTRY_PREFIX = "wear_"
@@ -411,12 +459,18 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
             val withoutVideo = currentEntries.filterNot { it.id.startsWith(VIDEO_ENTRY_PREFIX) }
             if (videoEntries.isEmpty()) return withoutVideo
             val insertIndex = withoutVideo.indexOfFirst {
-                it.id.startsWith(CAMERA_ENTRY_PREFIX) ||
+                it.id.startsWith(AUDIO_ENTRY_PREFIX) ||
+                    it.id.startsWith(CAMERA_ENTRY_PREFIX) ||
                     it.id.startsWith(XR_ENTRY_PREFIX) ||
                     it.id.startsWith(WEAR_ENTRY_PREFIX)
             }
             return insertAtIndex(withoutVideo, videoEntries, insertIndex)
         }
+
+        fun mergeAudioEntries(
+            currentEntries: List<SpecEntry>,
+            audioEntries: List<SpecEntry>,
+        ): List<SpecEntry> = AudioSpecCollector.mergeInto(currentEntries, audioEntries)
 
         fun mergeCameraEntries(
             currentEntries: List<SpecEntry>,

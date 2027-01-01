@@ -10,6 +10,8 @@ import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
+import com.harrikirik.rescheck.util.AudioRouteChangeMonitor
+import com.harrikirik.rescheck.util.AudioSpecCollector
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.GpuSpecCollector
 import com.harrikirik.rescheck.util.InfoUtil
@@ -20,6 +22,7 @@ import com.harrikirik.rescheck.wear.handoff.PhoneHandoffResult
 import com.harrikirik.rescheck.wear.handoff.WearPhoneHandoffClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Closeable
 import com.harrikirik.rescheck.core.R as CoreR
 
 @Immutable
@@ -64,10 +68,23 @@ class WearSpecViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow(WearUiState())
     val uiState: StateFlow<WearUiState> = _uiState.asStateFlow()
     private var gpuProbeJob: Job? = null
+    private var audioProbeJob: Job? = null
+    private var audioLiveDebounceJob: Job? = null
+    private var audioRouteHandle: Closeable? = null
 
     init {
         updateEnvironmentSnapshot(_uiState.value.snapshot)
         probeGpuAsync(forceRefresh = false)
+        probeAudioAsync(forceRefresh = false)
+        audioRouteHandle = AudioRouteChangeMonitor.register(getApplication()) {
+            scheduleLiveAudioRefresh()
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { audioRouteHandle?.close() }
+        audioRouteHandle = null
+        super.onCleared()
     }
 
     fun updateEnvironmentSnapshot(snapshot: LiveEnvironmentSnapshot, context: Context = getApplication()) {
@@ -85,6 +102,36 @@ class WearSpecViewModel(application: Application) : AndroidViewModel(application
     fun refreshSpecs(context: Context = getApplication()) {
         updateEnvironmentSnapshot(_uiState.value.snapshot, context)
         probeGpuAsync(forceRefresh = true)
+        probeAudioAsync(forceRefresh = true)
+    }
+
+    fun refreshAudioOnForegroundReturn() {
+        scheduleLiveAudioRefresh()
+    }
+
+    private fun scheduleLiveAudioRefresh() {
+        audioLiveDebounceJob?.cancel()
+        audioLiveDebounceJob = viewModelScope.launch {
+            delay(AudioRouteChangeMonitor.ROUTE_CHANGE_DEBOUNCE_MS)
+            probeAudioAsync(forceRefresh = true)
+        }
+    }
+
+    private fun probeAudioAsync(forceRefresh: Boolean) {
+        val appContext = getApplication<Application>()
+        audioProbeJob?.cancel()
+        audioProbeJob = viewModelScope.launch {
+            val audioSnapshot = withContext(Dispatchers.IO) {
+                AudioSpecCollector.probe(appContext, forceRefresh = forceRefresh)
+            }
+            val audioEntries = runCatching {
+                AudioSpecCollector.buildEntries(appContext, audioSnapshot, isWatch = true)
+            }.onFailure { Timber.w(it, "WearSpecViewModel -> buildAudioEntries failed") }
+                .getOrNull() ?: return@launch
+            _uiState.update { current ->
+                current.copy(entries = AudioSpecCollector.mergeInto(current.entries, audioEntries))
+            }
+        }
     }
 
     private fun probeGpuAsync(forceRefresh: Boolean) {

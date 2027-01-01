@@ -22,6 +22,7 @@ enum class SpecVisualKind {
     VIDEO_CODEC,
     CAMERA_SENSOR,
     RESOLUTION_EXPLAINER,
+    AUDIO_OUTPUT,
 }
 
 enum class SpecLayoutMode {
@@ -171,6 +172,33 @@ data class ResolutionExplainerDetail(
 )
 
 @Immutable
+data class AudioOutputRouteDetail(
+    val typeLabel: String,
+    val isActive: Boolean = false,
+    val maxSampleRateLabel: String? = null,
+    val maxChannelsLabel: String? = null,
+    val formatChips: List<String> = emptyList(),
+)
+
+@Immutable
+data class AudioDetail(
+    val activeRouteLabel: String? = null,
+    val isSpatialSupported: Boolean = false,
+    val isSpatialAvailable: Boolean = false,
+    val isSpatialEnabled: Boolean = false,
+    val isHeadTrackingAvailable: Boolean = false,
+    val hasSurroundPassthrough: Boolean = false,
+    val isProAudio: Boolean = false,
+    val isLowLatency: Boolean = false,
+    val metricChips: List<String> = emptyList(),
+    val directFormatChips: List<String> = emptyList(),
+    val hiResPcmChips: List<String> = emptyList(),
+    val decoderChips: List<String> = emptyList(),
+    val featureChips: List<String> = emptyList(),
+    val connectedOutputs: List<AudioOutputRouteDetail> = emptyList(),
+)
+
+@Immutable
 data class SpecEntry(
     val id: String,
     val categoryType: SpecCategoryType,
@@ -189,6 +217,7 @@ data class SpecEntry(
     val videoCodecDetail: VideoCodecDetail? = null,
     val cameraDetail: CameraDetail? = null,
     val resolutionExplainer: ResolutionExplainerDetail? = null,
+    val audioDetail: AudioDetail? = null,
     val relatedIds: List<String> = emptyList(),
 ) {
     fun toPrintablePair(): String = "$key: $value"
@@ -215,6 +244,7 @@ enum class HighlightCategory {
     HDR_COLOR,
     VIDEO_PLAYBACK,
     CAMERA_SYSTEM,
+    AUDIO,
     DISPLAY_CLARITY,
     FORM_FACTOR,
     SYSTEM_RAM,

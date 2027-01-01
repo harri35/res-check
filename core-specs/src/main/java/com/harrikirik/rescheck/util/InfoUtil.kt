@@ -104,6 +104,7 @@ object InfoUtil {
 
     data class CachedProbeSnapshots(
         val videoPlayback: VideoPlaybackSpecCollector.VideoPlaybackSnapshot? = VideoPlaybackSpecCollector.cachedSnapshot(),
+        val audio: AudioSpecCollector.AudioSnapshot? = AudioSpecCollector.cachedSnapshot(),
         val camera: CameraSpecCollector.CameraSnapshot? = CameraSpecCollector.cachedSnapshot(),
         val gpu: GpuSpecCollector.GpuSnapshot? = GpuSpecCollector.cachedSnapshot(),
         val webView: WebViewSpecCollector.WebViewSnapshot? = WebViewSpecCollector.cachedSnapshot(),
@@ -144,9 +145,14 @@ object InfoUtil {
                         ),
                     )
                 }
+                if (cachedProbes.audio != null) {
+                    entries.addAll(AudioSpecCollector.buildEntries(context, cachedProbes.audio, isWatch = false))
+                }
                 if (cachedProbes.camera != null) {
                     entries.addAll(CameraSpecCollector.buildEntries(context, cachedProbes.camera))
                 }
+            } else if (cachedProbes.audio != null) {
+                entries.addAll(AudioSpecCollector.buildEntries(context, cachedProbes.audio, isWatch = true))
             }
             entries.addAll(XrSpecCollector.collect(context, snapshot.xrSnapshot))
         }

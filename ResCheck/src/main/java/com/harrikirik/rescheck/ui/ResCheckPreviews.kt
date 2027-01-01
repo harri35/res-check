@@ -23,6 +23,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.AudioDetail
+import com.harrikirik.rescheck.model.AudioOutputRouteDetail
 import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.DeviceHighlight
@@ -764,6 +766,11 @@ private fun localizedPlatformHighlights(): List<DeviceHighlight> = listOf(
         stringResource(R.string.highlight_camera_capable_title),
         pluralStringResource(R.plurals.highlight_camera_capable_sub, 2, 2),
     ),
+    DeviceHighlight(
+        HighlightCategory.AUDIO,
+        stringResource(R.string.highlight_audio_surround_title),
+        stringResource(R.string.highlight_audio_surround_sub, "Dolby Atmos (E-AC-3 JOC), DTS-HD"),
+    ),
 )
 
 @Suppress("MagicNumber")
@@ -1174,3 +1181,81 @@ private fun sampleTvResolutionExplainer() = ResolutionExplainerDetail(
     usableHeightPx = 1080,
     reason = ResolutionExplainerReason.TV_UI_SCALING,
 )
+
+@Preview(name = "Audio & Surround (EN Dark)", device = Devices.PHONE, showBackground = true, heightDp = 1150)
+@Preview(name = "Audio & Surround (ET Dark)", device = Devices.PHONE, locale = "et", showBackground = true, heightDp = 1150)
+@Composable
+fun AudioCapabilitiesPreview() {
+    val audioEntry = previewAudioCapabilitiesEntry()
+    ResCheckTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            SpecDetailPane(
+                entry = audioEntry,
+                snapshot = LiveEnvironmentSnapshot(windowWidthDp = 411, windowHeightDp = 914),
+                relatedEntries = emptyList(),
+                showBackButton = true,
+                onBack = {},
+                onCopyText = {},
+                onShareText = {},
+                onSelectRelated = {},
+            )
+        }
+    }
+}
+
+@Composable
+private fun previewAudioCapabilitiesEntry(): SpecEntry {
+    val hdmiEarc = stringResource(R.string.audio_route_hdmi_earc)
+    val ch71 = stringResource(R.string.audio_channels_layout, "7.1", stringResource(R.string.audio_channels_count, 8))
+    val chStereo = stringResource(R.string.audio_channels_stereo)
+    return SpecEntry(
+        id = "audio_active_output",
+        categoryType = SpecCategoryType.HARDWARE,
+        sectionTitle = stringResource(R.string.text_audio_surround),
+        key = stringResource(R.string.text_audio_active_output),
+        value = "$hdmiEarc · 192 kHz · $ch71",
+        description = stringResource(R.string.desc_audio_active_output),
+        apiReference = "AudioManager.getAudioDevicesForAttributes() · getDirectProfilesForAttributes()",
+        developerTip = stringResource(R.string.tip_audio_hdmi_surround),
+        visualKind = SpecVisualKind.AUDIO_OUTPUT,
+        audioDetail = AudioDetail(
+            activeRouteLabel = hdmiEarc,
+            hasSurroundPassthrough = true,
+            isSpatialSupported = true,
+            isSpatialAvailable = true,
+            isSpatialEnabled = true,
+            isHeadTrackingAvailable = true,
+            isProAudio = true,
+            metricChips = listOf("192 kHz", ch71),
+            directFormatChips = listOf("Dolby Atmos (E-AC-3 JOC)", "Dolby TrueHD", "Dolby Digital+ (E-AC-3)", "DTS:X (UHD)"),
+            hiResPcmChips = listOf("PCM 24-bit", "PCM Float"),
+            decoderChips = listOf("Dolby Atmos (E-AC-3 JOC)", "Opus", "FLAC", "AAC"),
+            featureChips = listOf(
+                stringResource(R.string.audio_cap_pro_audio),
+                stringResource(R.string.audio_cap_low_latency),
+                stringResource(R.string.audio_cap_midi),
+            ),
+            connectedOutputs = listOf(
+                AudioOutputRouteDetail(
+                    typeLabel = hdmiEarc,
+                    isActive = true,
+                    maxSampleRateLabel = "192 kHz",
+                    maxChannelsLabel = ch71,
+                    formatChips = listOf("Dolby Atmos (E-AC-3 JOC)", "Dolby TrueHD", "DTS:X (UHD)"),
+                ),
+                AudioOutputRouteDetail(
+                    typeLabel = stringResource(R.string.audio_route_ble_headset),
+                    isActive = false,
+                    maxSampleRateLabel = "48 kHz",
+                    maxChannelsLabel = chStereo,
+                ),
+                AudioOutputRouteDetail(
+                    typeLabel = stringResource(R.string.audio_route_speaker),
+                    isActive = false,
+                    maxSampleRateLabel = "48 kHz",
+                    maxChannelsLabel = chStereo,
+                ),
+            ),
+        ),
+    )
+}
