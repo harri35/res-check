@@ -828,7 +828,7 @@
     <string name="highlight_audio_surround_title">सिनेमा सराउंड ऑडियो तैयार</string>
     <string name="highlight_audio_surround_sub">जुड़े हुए आउटपुट पर %1$s के लिए डायरेक्ट पासथ्रू।</string>
     <string name="highlight_audio_spatial_headtrack_title">हेड ट्रैकिंग के साथ Spatial Audio</string>
-    <string name="highlight_audio_spatial_headtrack_sub">लाइव हेड ट्रैकिंग के साथ हार्डवेयर मल्टी-चैनल Spatializer सक्रिय है।</string>
+    <string name="highlight_audio_spatial_headtrack_sub">हार्डवेयर मल्टी-चैनल Spatializer सक्रिय है और आपके हेडसेट के लिए हेड ट्रैकिंग उपलब्ध है।</string>
     <string name="highlight_audio_spatial_title">हार्डवेयर Spatial Audio समर्थन</string>
     <string name="highlight_audio_spatial_sub">हेडफ़ोन पर इमर्सिव मल्टी-चैनल ऑडियो के लिए Android Spatializer तैयार।</string>
     <string name="highlight_audio_pro_title">Pro Audio लो-लेटेंसी प्रमाणित</string>

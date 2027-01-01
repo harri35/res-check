@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.AudioDetail
 import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.DeviceHighlight
@@ -657,7 +658,7 @@ private object MediaAndCameraHighlights {
                 subtitleRes = R.string.highlight_audio_surround_sub,
                 subtitleArgs = listOf(surroundFormats),
             )
-            spatial?.isSpatialSupported == true && spatial.isHeadTrackingAvailable -> DeviceHighlightsAnalyzer.HighlightSpec(
+            isSpatialReadyWithHeadTracking(spatial) -> DeviceHighlightsAnalyzer.HighlightSpec(
                 category = HighlightCategory.AUDIO,
                 titleRes = R.string.highlight_audio_spatial_headtrack_title,
                 subtitleRes = R.string.highlight_audio_spatial_headtrack_sub,
@@ -674,6 +675,11 @@ private object MediaAndCameraHighlights {
             )
             else -> null
         }
+    }
+
+    private fun isSpatialReadyWithHeadTracking(spatial: AudioDetail?): Boolean {
+        if (spatial == null || !spatial.isSpatialSupported) return false
+        return spatial.isSpatialAvailable && spatial.isSpatialEnabled && spatial.isHeadTrackingAvailable
     }
 
     fun resolveCamera(

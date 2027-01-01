@@ -20,6 +20,8 @@ import kotlin.math.roundToInt
 
 class WearActivity : ComponentActivity() {
     private val viewModel: WearSpecViewModel by viewModels()
+    private var hasSeenInitialResume = false
+    private var lostWindowFocus = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -41,6 +43,25 @@ class WearActivity : ComponentActivity() {
                     onDismissHandoff = viewModel::dismissHandoffFeedback,
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (hasSeenInitialResume) {
+            viewModel.refreshAudioOnForegroundReturn()
+        } else {
+            hasSeenInitialResume = true
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            lostWindowFocus = true
+        } else if (lostWindowFocus) {
+            lostWindowFocus = false
+            viewModel.refreshAudioOnForegroundReturn()
         }
     }
 

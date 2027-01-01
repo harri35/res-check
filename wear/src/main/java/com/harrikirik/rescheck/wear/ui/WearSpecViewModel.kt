@@ -105,6 +105,10 @@ class WearSpecViewModel(application: Application) : AndroidViewModel(application
         probeAudioAsync(forceRefresh = true)
     }
 
+    fun refreshAudioOnForegroundReturn() {
+        scheduleLiveAudioRefresh()
+    }
+
     private fun scheduleLiveAudioRefresh() {
         audioLiveDebounceJob?.cancel()
         audioLiveDebounceJob = viewModelScope.launch {

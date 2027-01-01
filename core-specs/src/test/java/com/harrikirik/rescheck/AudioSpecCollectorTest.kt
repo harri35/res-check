@@ -2,6 +2,7 @@ package com.harrikirik.rescheck
 
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.AudioDetail
 import com.harrikirik.rescheck.model.HighlightCategory
@@ -9,11 +10,16 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.util.AudioPlatformProbe
+import com.harrikirik.rescheck.util.AudioPlatformProbe.DirectPlaybackClassification
+import com.harrikirik.rescheck.util.AudioPlatformProbe.RawDeviceSnapshot
 import com.harrikirik.rescheck.util.AudioSpecCollector
 import com.harrikirik.rescheck.util.AudioSpecCollector.AudioRouteType
+import com.harrikirik.rescheck.util.AudioSpecCollector.AudioSnapshot
+import com.harrikirik.rescheck.util.AudioSpecCollector.RawAudioOutputRoute
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer
 import com.harrikirik.rescheck.util.DeviceHighlightsAnalyzer.DeviceIdentity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -182,6 +188,157 @@ class AudioSpecCollectorTest {
     }
 
     @Test
+    fun buildConnectedOutputs_doesNotInferActiveRouteWhenRoutingUnavailable() {
+        val routes = AudioPlatformProbe.buildConnectedOutputs(
+            rawDevices = listOf(
+                RawDeviceSnapshot(id = 1, type = AudioDeviceInfo.TYPE_HDMI, encodings = setOf(AudioFormat.ENCODING_AC3)),
+                RawDeviceSnapshot(id = 2, type = AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, sampleRatesHz = setOf(48_000)),
+                RawDeviceSnapshot(id = 3, type = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, sampleRatesHz = setOf(48_000)),
+                RawDeviceSnapshot(id = 4, type = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE, sampleRatesHz = setOf(48_000)),
+            ),
+            activeDeviceIds = emptySet(),
+        )
+
+        assertEquals(3, routes.size)
+        assertTrue(routes.none { it.isActive })
+        assertEquals(
+            listOf(AudioRouteType.HDMI, AudioRouteType.BLUETOOTH_A2DP, AudioRouteType.BUILTIN_SPEAKER),
+            routes.map { it.routeType },
+        )
+    }
+
+    @Test
+    fun buildConnectedOutputs_keepsSameRouteTypeDevicesSeparateById() {
+        val routes = AudioPlatformProbe.buildConnectedOutputs(
+            rawDevices = listOf(
+                RawDeviceSnapshot(
+                    id = 10,
+                    type = AudioDeviceInfo.TYPE_USB_HEADSET,
+                    encodings = setOf(AudioFormat.ENCODING_PCM_16BIT),
+                    sampleRatesHz = setOf(48_000),
+                    channelCounts = setOf(2),
+                ),
+                RawDeviceSnapshot(
+                    id = 11,
+                    type = AudioDeviceInfo.TYPE_USB_DEVICE,
+                    encodings = setOf(AudioFormat.ENCODING_PCM_24BIT_PACKED),
+                    sampleRatesHz = setOf(192_000),
+                    channelCounts = setOf(2),
+                ),
+            ),
+            activeDeviceIds = setOf(10),
+        )
+
+        assertEquals(2, routes.size)
+        assertTrue(routes[0].isActive)
+        assertEquals(setOf(48_000), routes[0].sampleRatesHz)
+        assertEquals(setOf(AudioFormat.ENCODING_PCM_16BIT), routes[0].encodings)
+
+        assertFalse(routes[1].isActive)
+        assertEquals(setOf(192_000), routes[1].sampleRatesHz)
+        assertEquals(setOf(AudioFormat.ENCODING_PCM_24BIT_PACKED), routes[1].encodings)
+    }
+
+    @Test
+    fun classifyDirectSupport_separatesBitstreamFromOffloadAndDirectPcm() {
+        assertEquals(
+            DirectPlaybackClassification.BITSTREAM_SURROUND,
+            AudioPlatformProbe.classifyDirectSupport(
+                AudioFormat.ENCODING_E_AC3_JOC,
+                AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED,
+            ),
+        )
+        assertEquals(
+            DirectPlaybackClassification.OFFLOAD_ONLY,
+            AudioPlatformProbe.classifyDirectSupport(
+                AudioFormat.ENCODING_E_AC3,
+                AudioManager.DIRECT_PLAYBACK_OFFLOAD_SUPPORTED,
+            ),
+        )
+        assertEquals(
+            DirectPlaybackClassification.OFFLOAD_ONLY,
+            AudioPlatformProbe.classifyDirectSupport(
+                AudioFormat.ENCODING_E_AC3_JOC,
+                AudioManager.DIRECT_PLAYBACK_OFFLOAD_GAPLESS_SUPPORTED,
+            ),
+        )
+        assertEquals(
+            DirectPlaybackClassification.DIRECT_PCM,
+            AudioPlatformProbe.classifyDirectSupport(
+                AudioFormat.ENCODING_PCM_24BIT_PACKED,
+                AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED,
+            ),
+        )
+    }
+
+    @Test
+    fun collectConfirmedBitstreamEncodings_excludesInactiveOutputsOffloadAndLegacyUnverified() {
+        val btActiveWithInactiveHdmi = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(routeType = AudioRouteType.BLUETOOTH_A2DP, isActive = true),
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI_EARC,
+                    isActive = false,
+                    encodings = setOf(AudioFormat.ENCODING_AC3, AudioFormat.ENCODING_E_AC3_JOC),
+                ),
+            ),
+        )
+        assertTrue(AudioSpecCollector.collectConfirmedBitstreamEncodings(btActiveWithInactiveHdmi).isEmpty())
+
+        val speakerWithOffloadOnly = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.BUILTIN_SPEAKER,
+                    isActive = true,
+                    encodings = setOf(AudioFormat.ENCODING_E_AC3),
+                ),
+            ),
+            offloadEncodings = setOf(AudioFormat.ENCODING_E_AC3),
+            unverifiedDirectEncodings = setOf(AudioFormat.ENCODING_AC3),
+        )
+        assertTrue(AudioSpecCollector.collectConfirmedBitstreamEncodings(speakerWithOffloadOnly).isEmpty())
+
+        val hdmiActiveBitstream = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI_EARC,
+                    isActive = true,
+                    encodings = setOf(AudioFormat.ENCODING_AC3),
+                ),
+            ),
+            bitstreamEncodings = setOf(AudioFormat.ENCODING_E_AC3_JOC),
+        )
+        assertEquals(
+            setOf(AudioFormat.ENCODING_E_AC3_JOC, AudioFormat.ENCODING_AC3),
+            AudioSpecCollector.collectConfirmedBitstreamEncodings(hdmiActiveBitstream),
+        )
+    }
+
+    @Test
+    fun resolveSurroundSummaryValue_prioritizesHiResPcmOverDecoderOnlyFallback() {
+        val summary = AudioSpecCollector.resolveSurroundSummaryValue(
+            directSurround = emptyList(),
+            hiResPcm = listOf("PCM 24-bit", "PCM Float"),
+            decoders = listOf("Opus", "FLAC", "AAC"),
+            onDeviceSummaryFormatter = { "Stereo PCM · On-device: $it" },
+            stereoFallbackLabel = "Stereo PCM",
+        )
+        assertEquals("PCM 24-bit · PCM Float", summary)
+
+        val decoderOnly = AudioSpecCollector.resolveSurroundSummaryValue(
+            directSurround = emptyList(),
+            hiResPcm = emptyList(),
+            decoders = listOf("Opus", "FLAC", "AAC", "Dolby Digital"),
+            onDeviceSummaryFormatter = { "Stereo PCM · On-device: $it" },
+            stereoFallbackLabel = "Stereo PCM",
+        )
+        assertEquals("Stereo PCM · On-device: Opus, FLAC, AAC", decoderOnly)
+    }
+
+    @Test
     fun resolveHighlights_audioSurroundSpatialAndProAudioFollowPriorityOrder() {
         val surroundEntry = entry("audio_surround_formats").copy(
             audioDetail = AudioDetail(
@@ -190,10 +347,12 @@ class AudioSpecCollectorTest {
             ),
         )
         val spatialHeadTrackEntry = entry("audio_spatial").copy(
-            audioDetail = AudioDetail(isSpatialSupported = true, isHeadTrackingAvailable = true),
-        )
-        val spatialOnlyEntry = entry("audio_spatial").copy(
-            audioDetail = AudioDetail(isSpatialSupported = true, isHeadTrackingAvailable = false),
+            audioDetail = AudioDetail(
+                isSpatialSupported = true,
+                isSpatialAvailable = true,
+                isSpatialEnabled = true,
+                isHeadTrackingAvailable = true,
+            ),
         )
         val proAudioEntry = entry("audio_pipeline_latency").copy(
             audioDetail = AudioDetail(isProAudio = true, isLowLatency = true),
@@ -221,16 +380,6 @@ class AudioSpecCollectorTest {
             headTrackResult.specs.firstOrNull { it.category == HighlightCategory.AUDIO }?.titleRes,
         )
 
-        val spatialResult = DeviceHighlightsAnalyzer.resolveHighlights(
-            entries = listOf(spatialOnlyEntry, proAudioEntry),
-            snapshot = snapshot,
-            identity = phoneIdentity,
-        )
-        assertEquals(
-            R.string.highlight_audio_spatial_title,
-            spatialResult.specs.firstOrNull { it.category == HighlightCategory.AUDIO }?.titleRes,
-        )
-
         val proAudioResult = DeviceHighlightsAnalyzer.resolveHighlights(
             entries = listOf(proAudioEntry),
             snapshot = snapshot,
@@ -239,6 +388,48 @@ class AudioSpecCollectorTest {
         assertEquals(
             R.string.highlight_audio_pro_title,
             proAudioResult.specs.firstOrNull { it.category == HighlightCategory.AUDIO }?.titleRes,
+        )
+    }
+
+    @Test
+    fun resolveHighlights_spatialHeadTrackingRequiresEnabledAvailableSpatializer() {
+        val phoneIdentity = DeviceIdentity(deviceCodename = "test", model = "Test Device", manufacturer = "OEM", sdkInt = 34)
+        val snapshot = LiveEnvironmentSnapshot(windowWidthDp = 412, windowHeightDp = 915)
+
+        val disabledWithTracker = entry("audio_spatial").copy(
+            audioDetail = AudioDetail(
+                isSpatialSupported = true,
+                isSpatialAvailable = true,
+                isSpatialEnabled = false,
+                isHeadTrackingAvailable = true,
+            ),
+        )
+        val disabledResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(disabledWithTracker),
+            snapshot = snapshot,
+            identity = phoneIdentity,
+        )
+        assertEquals(
+            R.string.highlight_audio_spatial_title,
+            disabledResult.specs.firstOrNull { it.category == HighlightCategory.AUDIO }?.titleRes,
+        )
+
+        val unavailableWithTracker = entry("audio_spatial").copy(
+            audioDetail = AudioDetail(
+                isSpatialSupported = true,
+                isSpatialAvailable = false,
+                isSpatialEnabled = true,
+                isHeadTrackingAvailable = true,
+            ),
+        )
+        val unavailableResult = DeviceHighlightsAnalyzer.resolveHighlights(
+            entries = listOf(unavailableWithTracker),
+            snapshot = snapshot,
+            identity = phoneIdentity,
+        )
+        assertEquals(
+            R.string.highlight_audio_spatial_title,
+            unavailableResult.specs.firstOrNull { it.category == HighlightCategory.AUDIO }?.titleRes,
         )
     }
 

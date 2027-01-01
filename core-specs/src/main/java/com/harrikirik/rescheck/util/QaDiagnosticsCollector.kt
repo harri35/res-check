@@ -522,7 +522,11 @@ object QaDiagnosticsCollector {
                 .append("`, headTracker=`").append(spatial.isHeadTrackerAvailable)
                 .append("`, can51=`").append(spatial.canSpatialize51).append("`\n")
         }
-        builder.append("- Direct profiles: encodings=`[").append(snapshot.directEncodings.sorted().joinToString(","))
+        builder.append("- Active routing confirmed (API 33+): `").append(snapshot.isActiveRoutingKnown).append("`\n")
+        builder.append("- Direct playback: bitstream=`[").append(snapshot.bitstreamEncodings.sorted().joinToString(","))
+            .append("]`, offload=`[").append(snapshot.offloadEncodings.sorted().joinToString(","))
+            .append("]`, directPcm=`[").append(snapshot.directPcmEncodings.sorted().joinToString(","))
+            .append("]`, unverifiedLegacy=`[").append(snapshot.unverifiedDirectEncodings.sorted().joinToString(","))
             .append("]`, maxChannels=`").append(snapshot.directMaxChannels ?: "null")
             .append("`, maxSampleRate=`").append(snapshot.directMaxSampleRateHz ?: "null").append("`\n")
         builder.append("- Connected outputs (anonymized by type): `").append(snapshot.connectedOutputs.size).append("`\n")

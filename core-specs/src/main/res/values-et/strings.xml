@@ -829,7 +829,7 @@
     <string name="highlight_audio_surround_title">Kinokvaliteediga ruumiline heli</string>
     <string name="highlight_audio_surround_sub">Otseedastus (passthrough) vormingutele %1$s ühendatud väljundi kaudu.</string>
     <string name="highlight_audio_spatial_headtrack_title">Ruumiline heli peajälgimisega</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Riistvaraline mitmekanaliline Spatializer aktiivse pealiikumise jälgimisega.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Riistvaraline mitmekanaliline Spatializer on aktiivne ja peajälgimine on peakomplektil saadaval.</string>
     <string name="highlight_audio_spatial_title">Riistvaraline ruumiline heli</string>
     <string name="highlight_audio_spatial_sub">Androidi Spatializer on valmis kaasahaaravaks mitmekanaliliseks heliks kõrvaklappides.</string>
     <string name="highlight_audio_pro_title">Pro Audio madala viivituse sertifikaat</string>

@@ -831,7 +831,7 @@
     <string name="highlight_audio_surround_title">Cinema surround audio ready</string>
     <string name="highlight_audio_surround_sub">Direct passthrough for %1$s over your connected output.</string>
     <string name="highlight_audio_spatial_headtrack_title">Spatial Audio with head tracking</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Hardware multichannel Spatializer with live head tracking active.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Hardware multichannel Spatializer is active, with head tracking available for your headset.</string>
     <string name="highlight_audio_spatial_title">Hardware Spatial Audio support</string>
     <string name="highlight_audio_spatial_sub">Android Spatializer ready for immersive multichannel audio on headphones.</string>
     <string name="highlight_audio_pro_title">Pro Audio low-latency certified</string>

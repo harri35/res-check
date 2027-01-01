@@ -829,7 +829,7 @@
     <string name="highlight_audio_surround_title">Kino-Surround-Audio bereit</string>
     <string name="highlight_audio_surround_sub">Direkter Passthrough für %1$s über den verbundenen Ausgang.</string>
     <string name="highlight_audio_spatial_headtrack_title">3D-Audio mit Head-Tracking</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Hardware-Mehrkanal-Spatializer mit aktivem Head-Tracking.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Hardware-Mehrkanal-Spatializer ist aktiv, mit verfügbarem Head-Tracking für dein Headset.</string>
     <string name="highlight_audio_spatial_title">Hardware-3D-Audio unterstützt</string>
     <string name="highlight_audio_spatial_sub">Android-Spatializer bereit für immersiven Mehrkanalton über Kopfhörer.</string>
     <string name="highlight_audio_pro_title">Pro-Audio-Latenz zertifiziert</string>

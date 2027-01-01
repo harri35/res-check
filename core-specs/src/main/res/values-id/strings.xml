@@ -821,7 +821,7 @@
     <string name="highlight_audio_surround_title">Audio surround sinema siap</string>
     <string name="highlight_audio_surround_sub">Passthrough langsung untuk %1$s melalui output terhubung.</string>
     <string name="highlight_audio_spatial_headtrack_title">Audio Spasial dengan pelacakan kepala</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Spatializer multi-kanal perangkat keras aktif dengan pelacakan kepala.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Spatializer multi-kanal perangkat keras aktif, dengan pelacakan kepala tersedia untuk headset Anda.</string>
     <string name="highlight_audio_spatial_title">Dukungan Audio Spasial perangkat keras</string>
     <string name="highlight_audio_spatial_sub">Android Spatializer siap untuk audio multi-kanal imersif di headphone.</string>
     <string name="highlight_audio_pro_title">Bersertifikat Pro Audio latensi rendah</string>

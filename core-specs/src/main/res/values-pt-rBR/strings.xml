@@ -828,7 +828,7 @@
     <string name="highlight_audio_surround_title">Pronto para surround de cinema</string>
     <string name="highlight_audio_surround_sub">Passthrough direto para %1$s pela saída conectada.</string>
     <string name="highlight_audio_spatial_headtrack_title">Áudio Espacial com rastreamento de cabeça</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Spatializer multicanal de hardware ativo com rastreamento de cabeça.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Spatializer multicanal de hardware ativo, com rastreamento de cabeça disponível para seu fone.</string>
     <string name="highlight_audio_spatial_title">Suporte a Áudio Espacial de hardware</string>
     <string name="highlight_audio_spatial_sub">Android Spatializer pronto para áudio multicanal imersivo em fones.</string>
     <string name="highlight_audio_pro_title">Certificado Pro Audio baixa latência</string>

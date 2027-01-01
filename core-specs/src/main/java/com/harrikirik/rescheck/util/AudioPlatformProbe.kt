@@ -25,13 +25,28 @@ import timber.log.Timber
  * Isolated Android AudioManager / Spatializer / MediaCodecList Binder probe.
  *
  * Strictly zero-permission and privacy-safe: never reads [AudioDeviceInfo.getProductName] or
- * [AudioDeviceInfo.getAddress], identifying all connected outputs solely by their anonymized
- * [AudioDeviceInfo.getType] enum.
+ * [AudioDeviceInfo.getAddress], and never exposes transient [AudioDeviceInfo.getId] outside
+ * internal active-device matching.
  */
 internal object AudioPlatformProbe {
 
     private const val PROBE_SAMPLE_RATE_HZ = 48_000
     private const val MIN_POSITIONAL_CHANNEL_MASK = AudioFormat.CHANNEL_OUT_MONO
+
+    internal data class RawDeviceSnapshot(
+        val id: Int,
+        val type: Int,
+        val encodings: Set<Int> = emptySet(),
+        val sampleRatesHz: Set<Int> = emptySet(),
+        val channelCounts: Set<Int> = emptySet(),
+    )
+
+    internal enum class DirectPlaybackClassification {
+        BITSTREAM_SURROUND,
+        DIRECT_PCM,
+        OFFLOAD_ONLY,
+        NONE,
+    }
 
     private val MEDIA_ATTRIBUTES: AudioAttributes by lazy {
         AudioAttributes.Builder()
@@ -66,8 +81,8 @@ internal object AudioPlatformProbe {
         val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val isTelevision = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
-        val activeDeviceTypes = probeActiveMediaDeviceTypes(audioManager)
-        val connectedOutputs = probeConnectedOutputs(audioManager, activeDeviceTypes)
+        val activeDeviceIds = probeActiveMediaDeviceIds(audioManager)
+        val connectedOutputs = probeConnectedOutputs(audioManager, activeDeviceIds)
         val directResult = probeDirectCapabilities(audioManager)
         val spatializerInfo = probeSpatializer(audioManager)
         val decoderMimes = probeAudioDecoderMimes()
@@ -86,8 +101,12 @@ internal object AudioPlatformProbe {
         return AudioSnapshot(
             hasAudioOutputFeature = hasFeature(pm, PackageManager.FEATURE_AUDIO_OUTPUT),
             isTelevision = isTelevision,
+            isActiveRoutingKnown = connectedOutputs.any { it.isActive },
             connectedOutputs = connectedOutputs,
-            directEncodings = directResult.encodings,
+            bitstreamEncodings = directResult.bitstreamEncodings,
+            offloadEncodings = directResult.offloadEncodings,
+            directPcmEncodings = directResult.directPcmEncodings,
+            unverifiedDirectEncodings = directResult.unverifiedDirectEncodings,
             directMaxChannels = directResult.maxChannels,
             directMaxSampleRateHz = directResult.maxSampleRateHz,
             spatializer = spatializerInfo,
@@ -104,11 +123,11 @@ internal object AudioPlatformProbe {
     private fun hasFeature(pm: PackageManager, feature: String): Boolean =
         runCatching { pm.hasSystemFeature(feature) }.getOrDefault(false)
 
-    private fun probeActiveMediaDeviceTypes(audioManager: AudioManager): Set<AudioRouteType> {
+    private fun probeActiveMediaDeviceIds(audioManager: AudioManager): Set<Int> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return emptySet()
         return runCatching {
             audioManager.getAudioDevicesForAttributes(MEDIA_ATTRIBUTES)
-                .mapNotNull { mapDeviceType(it.type, includeCallOnly = true) }
+                .map { it.id }
                 .toSet()
         }.onFailure { Timber.w(it, "AudioPlatformProbe -> getAudioDevicesForAttributes failed") }
             .getOrDefault(emptySet())
@@ -116,37 +135,50 @@ internal object AudioPlatformProbe {
 
     private fun probeConnectedOutputs(
         audioManager: AudioManager,
-        activeRouteTypes: Set<AudioRouteType>,
+        activeDeviceIds: Set<Int>,
     ): List<RawAudioOutputRoute> {
         val rawDevices = runCatching {
-            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { device ->
+                RawDeviceSnapshot(
+                    id = device.id,
+                    type = device.type,
+                    encodings = extractDeviceEncodings(device),
+                    sampleRatesHz = extractDeviceSampleRates(device),
+                    channelCounts = extractDeviceChannelCounts(device),
+                )
+            }
         }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDevices failed") }
             .getOrDefault(emptyList())
-        if (rawDevices.isEmpty()) return emptyList()
-
-        val merged = LinkedHashMap<AudioRouteType, MutableRouteAccumulator>()
-        for (device in rawDevices) {
-            val isExplicitlyActive = mapDeviceType(device.type, includeCallOnly = true) in activeRouteTypes
-            val routeType = mapDeviceType(device.type, includeCallOnly = isExplicitlyActive) ?: continue
-            val acc = merged.getOrPut(routeType) { MutableRouteAccumulator(routeType, device.type) }
-            acc.isActive = acc.isActive || isExplicitlyActive
-            acc.encodings.addAll(extractDeviceEncodings(device))
-            acc.sampleRatesHz.addAll(extractDeviceSampleRates(device))
-            acc.channelCounts.addAll(extractDeviceChannelCounts(device))
-        }
-
-        val routes = merged.values.map { it.toRawRoute() }
-        return ensureSingleActiveRoute(routes)
+        return buildConnectedOutputs(rawDevices, activeDeviceIds)
     }
 
-    private fun ensureSingleActiveRoute(routes: List<RawAudioOutputRoute>): List<RawAudioOutputRoute> {
-        if (routes.isEmpty() || routes.any { it.isActive }) {
-            return routes.sortedWith(compareByDescending<RawAudioOutputRoute> { it.isActive }.thenBy { it.routeType.priority })
+    @SuppressLint("InlinedApi")
+    internal fun buildConnectedOutputs(
+        rawDevices: List<RawDeviceSnapshot>,
+        activeDeviceIds: Set<Int>,
+    ): List<RawAudioOutputRoute> {
+        if (rawDevices.isEmpty()) return emptyList()
+        val hasPrimarySpeaker = rawDevices.any { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        val byId = LinkedHashMap<Int, MutableRouteAccumulator>()
+
+        for (device in rawDevices) {
+            val isExplicitlyActive = device.id in activeDeviceIds
+            val skipRedundantSafeSpeaker = device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE &&
+                hasPrimarySpeaker &&
+                !isExplicitlyActive
+            if (skipRedundantSafeSpeaker) continue
+
+            val routeType = mapDeviceType(device.type, includeCallOnly = isExplicitlyActive) ?: continue
+            val acc = byId.getOrPut(device.id) { MutableRouteAccumulator(routeType, device.type) }
+            acc.isActive = acc.isActive || isExplicitlyActive
+            acc.encodings.addAll(device.encodings)
+            acc.sampleRatesHz.addAll(device.sampleRatesHz)
+            acc.channelCounts.addAll(device.channelCounts)
         }
-        val inferredActive = routes.minByOrNull { it.routeType.priority }?.routeType
-        return routes.map { route ->
-            if (route.routeType == inferredActive) route.copy(isActive = true) else route
-        }.sortedWith(compareByDescending<RawAudioOutputRoute> { it.isActive }.thenBy { it.routeType.priority })
+
+        return byId.values
+            .map { it.toRawRoute() }
+            .sortedWith(compareByDescending<RawAudioOutputRoute> { it.isActive }.thenBy { it.routeType.priority })
     }
 
     private fun extractDeviceEncodings(device: AudioDeviceInfo): Set<Int> {
@@ -208,7 +240,14 @@ internal object AudioPlatformProbe {
         return out
     }
 
-    private data class DirectProbeResult(val encodings: Set<Int> = emptySet(), val maxChannels: Int? = null, val maxSampleRateHz: Int? = null)
+    private data class DirectProbeResult(
+        val bitstreamEncodings: Set<Int> = emptySet(),
+        val offloadEncodings: Set<Int> = emptySet(),
+        val directPcmEncodings: Set<Int> = emptySet(),
+        val unverifiedDirectEncodings: Set<Int> = emptySet(),
+        val maxChannels: Int? = null,
+        val maxSampleRateHz: Int? = null,
+    )
 
     private fun probeDirectCapabilities(audioManager: AudioManager): DirectProbeResult = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> probeDirectProfilesApi33(audioManager)
@@ -216,28 +255,110 @@ internal object AudioPlatformProbe {
         else -> DirectProbeResult()
     }
 
+    @SuppressLint("InlinedApi")
+    internal fun classifyDirectSupport(formatCode: Int, directSupportFlags: Int): DirectPlaybackClassification {
+        val hasBitstream = (directSupportFlags and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0
+        val hasOffload = (directSupportFlags and AudioManager.DIRECT_PLAYBACK_OFFLOAD_SUPPORTED) != 0
+        return when {
+            hasBitstream && AudioSpecCollector.isSurroundEncoding(formatCode) ->
+                DirectPlaybackClassification.BITSTREAM_SURROUND
+            hasBitstream && AudioSpecCollector.isHiResPcmEncoding(formatCode) ->
+                DirectPlaybackClassification.DIRECT_PCM
+            hasOffload -> DirectPlaybackClassification.OFFLOAD_ONLY
+            else -> DirectPlaybackClassification.NONE
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun probeDirectProfilesApi33(audioManager: AudioManager): DirectProbeResult = runCatching {
         val profiles = audioManager.getDirectProfilesForAttributes(MEDIA_ATTRIBUTES)
-        val encodings = LinkedHashSet<Int>()
+        val bitstreamEncodings = LinkedHashSet<Int>()
+        val offloadEncodings = LinkedHashSet<Int>()
+        val directPcmEncodings = LinkedHashSet<Int>()
         var maxChannels: Int? = null
         var maxRate: Int? = null
+
         for (profile in profiles) {
-            if (profile.format != AudioFormat.ENCODING_INVALID) {
-                encodings.add(profile.format)
+            val formatCode = profile.format
+            if (formatCode == AudioFormat.ENCODING_INVALID) continue
+            val support = queryProfileDirectPlaybackSupport(profile)
+            val isBitstreamSupported = (support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0
+
+            when (classifyDirectSupport(formatCode, support)) {
+                DirectPlaybackClassification.BITSTREAM_SURROUND -> bitstreamEncodings.add(formatCode)
+                DirectPlaybackClassification.DIRECT_PCM -> directPcmEncodings.add(formatCode)
+                DirectPlaybackClassification.OFFLOAD_ONLY -> offloadEncodings.add(formatCode)
+                DirectPlaybackClassification.NONE -> Unit
             }
-            profile.sampleRates.maxOrNull()?.takeIf { it > 0 }?.let { rate ->
-                val current = maxRate
-                if (current == null || rate > current) maxRate = rate
-            }
-            extractProfileChannelCounts(profile).maxOrNull()?.let { ch ->
-                val current = maxChannels
-                if (current == null || ch > current) maxChannels = ch
+
+            if (isBitstreamSupported) {
+                profile.sampleRates.maxOrNull()?.takeIf { it > 0 }?.let { rate ->
+                    maxRate = maxOf(maxRate ?: rate, rate)
+                }
+                extractProfileChannelCounts(profile).maxOrNull()?.let { ch ->
+                    maxChannels = maxOf(maxChannels ?: ch, ch)
+                }
             }
         }
-        DirectProbeResult(encodings = encodings, maxChannels = maxChannels, maxSampleRateHz = maxRate)
+        DirectProbeResult(
+            bitstreamEncodings = bitstreamEncodings,
+            offloadEncodings = offloadEncodings,
+            directPcmEncodings = directPcmEncodings,
+            maxChannels = maxChannels,
+            maxSampleRateHz = maxRate,
+        )
     }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDirectProfilesForAttributes failed") }
         .getOrDefault(DirectProbeResult())
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun queryProfileDirectPlaybackSupport(profile: AudioProfile): Int {
+        val sampleRate = profile.sampleRates.filter { it > 0 }.maxOrNull() ?: PROBE_SAMPLE_RATE_HZ
+        val masks = profile.channelMasks
+            .filter { it >= MIN_POSITIONAL_CHANNEL_MASK }
+            .sortedByDescending { Integer.bitCount(it) }
+        val indexMasks = profile.channelIndexMasks
+            .filter { it > 0 }
+            .sortedByDescending { Integer.bitCount(it) }
+
+        var support = AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
+        for (mask in masks) {
+            support = support or queryFormatSupport(profile.format, sampleRate, channelMask = mask)
+            if ((support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0) break
+        }
+        if ((support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) == 0) {
+            for (indexMask in indexMasks) {
+                support = support or queryFormatSupport(profile.format, sampleRate, channelIndexMask = indexMask)
+                if ((support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0) break
+            }
+        }
+        if (masks.isEmpty() && indexMasks.isEmpty()) {
+            val fallbackMask = if (AudioSpecCollector.isSurroundEncoding(profile.format)) {
+                AudioFormat.CHANNEL_OUT_5POINT1
+            } else {
+                AudioFormat.CHANNEL_OUT_STEREO
+            }
+            support = queryFormatSupport(profile.format, sampleRate, channelMask = fallbackMask)
+        }
+        return support
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun queryFormatSupport(
+        encoding: Int,
+        sampleRateHz: Int,
+        channelMask: Int? = null,
+        channelIndexMask: Int? = null,
+    ): Int = runCatching {
+        val builder = AudioFormat.Builder()
+            .setEncoding(encoding)
+            .setSampleRate(sampleRateHz)
+        if (channelMask != null) {
+            builder.setChannelMask(channelMask)
+        } else if (channelIndexMask != null) {
+            builder.setChannelIndexMask(channelIndexMask)
+        }
+        AudioManager.getDirectPlaybackSupport(builder.build(), MEDIA_ATTRIBUTES)
+    }.getOrDefault(AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED)
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun probeDirectSupportApi29(): DirectProbeResult {
@@ -254,7 +375,8 @@ internal object AudioPlatformProbe {
             }.getOrDefault(false)
             if (supported) encodings.add(encoding)
         }
-        return DirectProbeResult(encodings = encodings)
+        // API 29-32 boolean includes hardware offload and non-routed outputs, so never treat as confirmed passthrough.
+        return DirectProbeResult(unverifiedDirectEncodings = encodings)
     }
 
     private fun probeSpatializer(audioManager: AudioManager): RawSpatializerInfo? {

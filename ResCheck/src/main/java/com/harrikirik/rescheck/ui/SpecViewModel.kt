@@ -211,6 +211,10 @@ class SpecViewModel(application: Application, private val savedStateHandle: Save
         }
     }
 
+    fun refreshAudioOnForegroundReturn() {
+        scheduleLiveAudioRefresh()
+    }
+
     private fun scheduleLiveAudioRefresh() {
         audioLiveDebounceJob?.cancel()
         audioLiveDebounceJob = viewModelScope.launch {

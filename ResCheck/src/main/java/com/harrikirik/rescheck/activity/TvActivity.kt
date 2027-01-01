@@ -21,6 +21,8 @@ import kotlin.math.roundToInt
 
 class TvActivity : ComponentActivity() {
     private val viewModel: SpecViewModel by viewModels()
+    private var hasSeenInitialResume = false
+    private var lostWindowFocus = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val darkBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -33,6 +35,25 @@ class TvActivity : ComponentActivity() {
                 pushEnvironmentSnapshot()
             }
             TvSpecScreen(viewModel = viewModel)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (hasSeenInitialResume) {
+            viewModel.refreshAudioOnForegroundReturn()
+        } else {
+            hasSeenInitialResume = true
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            lostWindowFocus = true
+        } else if (lostWindowFocus) {
+            lostWindowFocus = false
+            viewModel.refreshAudioOnForegroundReturn()
         }
     }
 

@@ -828,7 +828,7 @@
     <string name="highlight_audio_surround_title">Handa sa cinema surround audio</string>
     <string name="highlight_audio_surround_sub">Direktang passthrough para sa %1$s sa nakakonektang output.</string>
     <string name="highlight_audio_spatial_headtrack_title">Spatial Audio na may head tracking</string>
-    <string name="highlight_audio_spatial_headtrack_sub">Aktibo ang hardware multichannel Spatializer na may live head tracking.</string>
+    <string name="highlight_audio_spatial_headtrack_sub">Aktibo ang hardware multichannel Spatializer, at available ang head tracking para sa iyong headset.</string>
     <string name="highlight_audio_spatial_title">Suportado ang hardware Spatial Audio</string>
     <string name="highlight_audio_spatial_sub">Handa ang Android Spatializer para sa immersive multichannel audio sa headphones.</string>
     <string name="highlight_audio_pro_title">Pro Audio low-latency certified</string>
