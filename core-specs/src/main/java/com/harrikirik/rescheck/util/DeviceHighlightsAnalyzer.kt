@@ -163,6 +163,7 @@ object DeviceHighlightsAnalyzer {
             MediaAndCameraHighlights.resolveCamera(byId.values.mapNotNull { it.cameraDetail }, cameraLabels)
                 ?.let { candidates.add(it) }
             MediaAndCameraHighlights.resolveVideo(byId)?.let { candidates.add(it) }
+            MediaAndCameraHighlights.resolveAudio(byId)?.let { candidates.add(it) }
         }
         addModernAndroidHighlight(identity.sdkInt, candidates)
         addDensityHighlight(byId["screen_density"], byId["display_0_physical_dpi"], candidates)
@@ -638,6 +639,42 @@ private object MediaAndCameraHighlights {
     private const val MAX_HIGHLIGHT_CODEC_NAMES = 2
     private const val MIN_MULTI_LENS_HIGHLIGHT = 2
     private const val MAX_CAMERA_HIGHLIGHT_TAGS = 3
+    private const val MAX_AUDIO_SURROUND_HIGHLIGHT_TAGS = 3
+
+    fun resolveAudio(byId: Map<String, SpecEntry>): DeviceHighlightsAnalyzer.HighlightSpec? {
+        val surround = byId["audio_surround_formats"]?.audioDetail
+        val spatial = byId["audio_spatial"]?.audioDetail
+        val pipeline = byId["audio_pipeline_latency"]?.audioDetail
+        val surroundFormats = surround?.takeIf { it.hasSurroundPassthrough }
+            ?.directFormatChips
+            ?.takeIf { it.isNotEmpty() }
+            ?.take(MAX_AUDIO_SURROUND_HIGHLIGHT_TAGS)
+            ?.joinToString(", ")
+        return when {
+            surroundFormats != null -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.AUDIO,
+                titleRes = R.string.highlight_audio_surround_title,
+                subtitleRes = R.string.highlight_audio_surround_sub,
+                subtitleArgs = listOf(surroundFormats),
+            )
+            spatial?.isSpatialSupported == true && spatial.isHeadTrackingAvailable -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.AUDIO,
+                titleRes = R.string.highlight_audio_spatial_headtrack_title,
+                subtitleRes = R.string.highlight_audio_spatial_headtrack_sub,
+            )
+            spatial?.isSpatialSupported == true -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.AUDIO,
+                titleRes = R.string.highlight_audio_spatial_title,
+                subtitleRes = R.string.highlight_audio_spatial_sub,
+            )
+            pipeline?.isProAudio == true -> DeviceHighlightsAnalyzer.HighlightSpec(
+                category = HighlightCategory.AUDIO,
+                titleRes = R.string.highlight_audio_pro_title,
+                subtitleRes = R.string.highlight_audio_pro_sub,
+            )
+            else -> null
+        }
+    }
 
     fun resolveCamera(
         cameras: List<CameraDetail>,

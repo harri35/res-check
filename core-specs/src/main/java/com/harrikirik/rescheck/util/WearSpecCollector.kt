@@ -29,6 +29,9 @@ object WearSpecCollector {
         "screen_foldable_posture",
         "screen_window_size_class",
         "device_webview",
+        "audio_surround_formats",
+        "audio_spatial",
+        "audio_pipeline_latency",
     )
 
     private const val VIDEO_SPEC_ID_PREFIX = "video_"

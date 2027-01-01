@@ -110,6 +110,36 @@ class SpecViewModelTest {
     }
 
     @Test
+    fun mergeAudioAndVideoEntries_keepVideoBeforeAudioBeforeCameraAndXr() {
+        val base = listOf(
+            SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),
+            SpecEntry("camera_overview", SpecCategoryType.HARDWARE, "Cameras", "Cameras", "2 cameras", ""),
+            SpecEntry("xr_platform_apis", SpecCategoryType.HARDWARE, "XR", "XR APIs", "Spatial", ""),
+        )
+        val audio = listOf(
+            SpecEntry("audio_active_output", SpecCategoryType.HARDWARE, "Audio & surround", "Active output", "Speaker", ""),
+            SpecEntry("audio_spatial", SpecCategoryType.HARDWARE, "Audio & surround", "Spatial", "Supported", ""),
+        )
+        val video = listOf(
+            SpecEntry("video_recommended_encode", SpecCategoryType.HARDWARE, "Video playback", "Target", "AV1", ""),
+        )
+
+        val withAudioFirst = SpecViewModel.mergeAudioEntries(base, audio)
+        val withBoth = SpecViewModel.mergeVideoEntries(withAudioFirst, video)
+        assertEquals(
+            listOf(
+                "hw_vulkan_version",
+                "video_recommended_encode",
+                "audio_active_output",
+                "audio_spatial",
+                "camera_overview",
+                "xr_platform_apis",
+            ),
+            withBoth.map { it.id },
+        )
+    }
+
+    @Test
     fun mergeCameraEntries_insertsAfterVideoBeforeXrAndReplacesOnRefresh() {
         val base = listOf(
             SpecEntry("hw_vulkan_version", SpecCategoryType.HARDWARE, "Graphics", "Vulkan", "1.3", ""),

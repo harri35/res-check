@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.harrikirik.rescheck.core.R
+import com.harrikirik.rescheck.model.AudioDetail
+import com.harrikirik.rescheck.model.AudioOutputRouteDetail
 import com.harrikirik.rescheck.model.CameraDetail
 import com.harrikirik.rescheck.model.CameraHardwareLevel
 import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
@@ -85,6 +87,7 @@ fun SpecVisualizerSection(
         SpecVisualKind.VIDEO_CODEC,
         SpecVisualKind.CAMERA_SENSOR,
         SpecVisualKind.RESOLUTION_EXPLAINER,
+        SpecVisualKind.AUDIO_OUTPUT,
         -> RenderStructuredSpecVisualizer(
             entry = entry,
             onOpenDisplaySettings = onOpenDisplaySettings,
@@ -113,6 +116,9 @@ private fun RenderStructuredSpecVisualizer(
                 onOpenDisplaySettings = onOpenDisplaySettings,
                 modifier = modifier,
             )
+        }
+        SpecVisualKind.AUDIO_OUTPUT -> entry.audioDetail?.let { detail ->
+            AudioOutputVisualizer(detail = detail, modifier = modifier)
         }
         else -> Unit
     }
@@ -613,6 +619,122 @@ private fun CameraPhysicalLensesBox(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AudioOutputVisualizer(
+    detail: AudioDetail,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        AudioStatusRow(detail = detail)
+        if (detail.metricChips.isNotEmpty()) {
+            ChipValueFlowRow(values = detail.metricChips)
+        }
+        if (detail.directFormatChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.audio_detail_direct_label),
+                chips = detail.directFormatChips,
+            )
+        }
+        if (detail.hiResPcmChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.audio_detail_hires_label),
+                chips = detail.hiResPcmChips,
+            )
+        }
+        if (detail.decoderChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.audio_detail_decoders_label),
+                chips = detail.decoderChips,
+            )
+        }
+        if (detail.featureChips.isNotEmpty()) {
+            CameraLabeledChipsGroup(
+                title = stringResource(R.string.audio_detail_features_label),
+                chips = detail.featureChips,
+            )
+        }
+        if (detail.connectedOutputs.isNotEmpty()) {
+            AudioConnectedOutputsBox(outputs = detail.connectedOutputs)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AudioStatusRow(detail: AudioDetail) {
+    val activeRoute = detail.activeRouteLabel
+    val showSpatialActive = detail.isSpatialSupported && detail.isSpatialAvailable && detail.isSpatialEnabled
+    val showProAudio = detail.isProAudio
+    if (activeRoute == null && !showSpatialActive && !showProAudio) return
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (activeRoute != null) {
+            CameraStatusBadge(
+                label = activeRoute,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                bold = true,
+            )
+        }
+        if (showSpatialActive) {
+            CameraStatusBadge(
+                label = stringResource(R.string.audio_spatial_active),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                bold = true,
+            )
+        }
+        if (showProAudio) {
+            CameraStatusBadge(
+                label = stringResource(R.string.audio_cap_pro_audio),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                bold = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AudioConnectedOutputsBox(outputs: List<AudioOutputRouteDetail>) {
+    val activeTag = stringResource(R.string.audio_badge_active_route)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.audio_detail_outputs_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            outputs.forEach { output ->
+                val parts = buildList {
+                    add(if (output.isActive) "${output.typeLabel} ($activeTag)" else output.typeLabel)
+                    output.maxSampleRateLabel?.let { add(it) }
+                    output.maxChannelsLabel?.let { add(it) }
+                    if (output.formatChips.isNotEmpty()) add(output.formatChips.joinToString(", "))
+                }
+                Text(
+                    text = parts.joinToString(" · "),
+                    style = ApiCodeTextStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
