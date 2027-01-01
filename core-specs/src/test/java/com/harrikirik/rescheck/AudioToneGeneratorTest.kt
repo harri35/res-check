@@ -235,4 +235,59 @@ class AudioToneGeneratorTest {
         )
         assertTrue(AudioTestPlayer.hasExternalStereoRoute(unknownChannelsBtSnapshot))
     }
+
+    @Test
+    fun resolve51CapabilityReason_handlesPreApi33UnknownActiveRoutingAndApi33InactiveRoutes() {
+        val preApi33Hdmi51 = AudioSnapshot(
+            isActiveRoutingKnown = false,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI,
+                    isActive = false,
+                    pcmChannelCounts = setOf(2, 6),
+                ),
+            ),
+        )
+        assertEquals(
+            Surround51CapabilityReason.MULTICHANNEL_OUTPUT,
+            AudioTestPlayer.resolve51CapabilityReason(preApi33Hdmi51),
+        )
+
+        val preApi33StereoBitstreamOnly = AudioSnapshot(
+            isActiveRoutingKnown = false,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI,
+                    isActive = false,
+                    encodings = setOf(AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_AC3),
+                    pcmChannelCounts = setOf(2),
+                ),
+            ),
+            bitstreamEncodings = setOf(AudioFormat.ENCODING_AC3),
+        )
+        assertEquals(
+            Surround51CapabilityReason.NONE,
+            AudioTestPlayer.resolve51CapabilityReason(preApi33StereoBitstreamOnly),
+        )
+
+        val api33InactiveHdmiActiveBt = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.BLUETOOTH_A2DP,
+                    isActive = true,
+                    pcmChannelCounts = setOf(2),
+                ),
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI_EARC,
+                    isActive = false,
+                    pcmChannelCounts = setOf(2, 6, 8),
+                ),
+            ),
+        )
+        assertEquals(
+            Surround51CapabilityReason.NONE,
+            AudioTestPlayer.resolve51CapabilityReason(api33InactiveHdmiActiveBt),
+        )
+    }
 }

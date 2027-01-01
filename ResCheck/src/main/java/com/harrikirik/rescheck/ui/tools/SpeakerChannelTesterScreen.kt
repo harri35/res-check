@@ -3,6 +3,7 @@
 package com.harrikirik.rescheck.ui.tools
 
 import android.content.Context
+import android.media.AudioManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -254,20 +255,27 @@ private fun SpeakerTesterEffects(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnStateUpdated by rememberUpdatedState(onStateUpdated)
+    val latestOnRouteChanged by rememberUpdatedState(onRouteChanged)
+    DisposableEffect(context) {
+        val activity = context.findHostActivity()
+        val previousStream = activity?.volumeControlStream
+        activity?.volumeControlStream = AudioManager.STREAM_MUSIC
+        val handle = AudioRouteChangeMonitor.register(context) { latestOnRouteChanged() }
+        onDispose {
+            runCatching { handle.close() }
+            if (activity != null && previousStream != null) {
+                activity.volumeControlStream = previousStream
+            }
+        }
+    }
     DisposableEffect(player) {
         onDispose { player?.close() }
-    }
-    DisposableEffect(context) {
-        val handle = AudioRouteChangeMonitor.register(context) {
-            onRouteChanged()
-        }
-        onDispose { runCatching { handle.close() } }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         player?.stop()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        onRouteChanged()
+        latestOnRouteChanged()
     }
     LaunchedEffect(refreshTrigger) {
         val snapshot = withContext(Dispatchers.IO) {
@@ -277,9 +285,15 @@ private fun SpeakerTesterEffects(
     }
     LaunchedEffect(lifecycleOwner, context) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastActiveIds = AudioTestPlayer.readActiveOutputDeviceIds(context)
             while (true) {
                 delay(VOLUME_POLL_INTERVAL_MS)
                 latestOnStateUpdated(null, AudioTestPlayer.readMediaVolumePercent(context))
+                val currentActiveIds = AudioTestPlayer.readActiveOutputDeviceIds(context)
+                if (currentActiveIds != lastActiveIds) {
+                    lastActiveIds = currentActiveIds
+                    latestOnRouteChanged()
+                }
             }
         }
     }

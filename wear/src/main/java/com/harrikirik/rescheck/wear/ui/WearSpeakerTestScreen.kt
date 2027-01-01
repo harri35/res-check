@@ -141,12 +141,13 @@ private fun WearSpeakerEffects(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnStateUpdated by rememberUpdatedState(onStateUpdated)
+    val latestOnRouteChanged by rememberUpdatedState(onRouteChanged)
     DisposableEffect(player) {
         onDispose { player?.close() }
     }
     DisposableEffect(context) {
         val handle = AudioRouteChangeMonitor.register(context) {
-            onRouteChanged()
+            latestOnRouteChanged()
         }
         onDispose { runCatching { handle.close() } }
     }
@@ -154,7 +155,7 @@ private fun WearSpeakerEffects(
         player?.stop()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        onRouteChanged()
+        latestOnRouteChanged()
     }
     LaunchedEffect(refreshTrigger) {
         val updated = withContext(Dispatchers.IO) {
@@ -164,9 +165,15 @@ private fun WearSpeakerEffects(
     }
     LaunchedEffect(lifecycleOwner, context) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastActiveIds = AudioTestPlayer.readActiveOutputDeviceIds(context)
             while (true) {
                 delay(WEAR_VOLUME_POLL_INTERVAL_MS)
                 latestOnStateUpdated(null, AudioTestPlayer.readMediaVolumePercent(context))
+                val currentActiveIds = AudioTestPlayer.readActiveOutputDeviceIds(context)
+                if (currentActiveIds != lastActiveIds) {
+                    lastActiveIds = currentActiveIds
+                    latestOnRouteChanged()
+                }
             }
         }
     }

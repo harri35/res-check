@@ -31,7 +31,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.Closeable
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 @Immutable
@@ -68,8 +67,9 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
 
     private val trackLock = Any()
+    private val stateLock = Any()
     private val playbackMutex = Mutex()
-    private val playbackToken = AtomicLong(0L)
+    private var playbackToken: Long = 0L
 
     @Volatile
     private var activeTrack: AudioTrack? = null
@@ -141,34 +141,54 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
     }
 
     fun stop() {
-        playbackToken.incrementAndGet()
-        val jobToCancel = playbackJob
-        playbackJob = null
+        val jobToCancel: Job?
+        synchronized(stateLock) {
+            playbackToken++
+            jobToCancel = playbackJob
+            playbackJob = null
+            if (_state.value !is AudioPlaybackState.Idle) {
+                _state.value = AudioPlaybackState.Idle
+            }
+        }
         jobToCancel?.cancel()
         interruptActiveTrack()
-        if (_state.value !is AudioPlaybackState.Idle) {
-            _state.value = AudioPlaybackState.Idle
-        }
     }
 
     override fun close() {
         stop()
     }
 
+    private fun isCurrentToken(token: Long): Boolean = synchronized(stateLock) { playbackToken == token }
+
     private fun updateState(token: Long, newState: AudioPlaybackState) {
-        if (playbackToken.get() == token) {
-            _state.value = newState
+        synchronized(stateLock) {
+            if (playbackToken == token) {
+                _state.value = newState
+            }
         }
     }
 
     private fun launchPlayback(block: suspend (Long) -> Unit) {
-        val token = playbackToken.incrementAndGet()
-        playbackJob?.cancel()
+        val token: Long
+        val previousJob: Job?
+        synchronized(stateLock) {
+            playbackToken++
+            token = playbackToken
+            previousJob = playbackJob
+        }
+        previousJob?.cancel()
         interruptActiveTrack()
-        playbackJob = scope.launch(Dispatchers.Default) {
+        val job = scope.launch(Dispatchers.Default) {
             playbackMutex.withLock {
-                if (!currentCoroutineContext().isActive || playbackToken.get() != token) return@withLock
+                if (!currentCoroutineContext().isActive || !isCurrentToken(token)) return@withLock
                 runLockedPlayback(token, block)
+            }
+        }
+        synchronized(stateLock) {
+            if (playbackToken == token) {
+                playbackJob = job
+            } else {
+                job.cancel()
             }
         }
     }
@@ -196,8 +216,10 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         } finally {
             runCatching { noisyHandle.invoke() }
             runCatching { focusHandle.invoke() }
-            if (playbackToken.get() == token && _state.value !is AudioPlaybackState.Unavailable) {
-                _state.value = AudioPlaybackState.Idle
+            synchronized(stateLock) {
+                if (playbackToken == token && _state.value !is AudioPlaybackState.Unavailable) {
+                    _state.value = AudioPlaybackState.Idle
+                }
             }
         }
     }
@@ -216,17 +238,12 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         val totalToneFrames = pcm.size / channelCount
         return try {
             track.play()
-            var offset = 0
-            while (offset < pcm.size && currentCoroutineContext().isActive) {
-                val count = minOf(chunkSamples, pcm.size - offset)
-                val written = track.write(pcm, offset, count, AudioTrack.WRITE_BLOCKING)
-                if (written < 0) return false
-                offset += count
-                onProgress?.invoke((offset.toFloat() / pcm.size.toFloat()).coerceIn(0f, 1f))
+            if (!writeAllSamples(track, pcm, chunkSamples, totalToneFrames, onProgress)) {
+                return false
             }
             if (currentCoroutineContext().isActive) {
-                track.write(silenceTail, 0, silenceTail.size, AudioTrack.WRITE_BLOCKING)
-                waitForPlaybackDrain(track = track, targetFrames = totalToneFrames)
+                writeAllSamples(track, silenceTail, chunkSamples, totalToneFrames, onProgress)
+                waitForPlaybackDrain(track = track, targetFrames = totalToneFrames, onProgress = onProgress)
             }
             true
         } finally {
@@ -246,21 +263,52 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         }
     }
 
+    private suspend fun writeAllSamples(
+        track: AudioTrack,
+        samples: ShortArray,
+        chunkSamples: Int,
+        totalToneFrames: Int,
+        onProgress: ((Float) -> Unit)?,
+    ): Boolean {
+        var offset = 0
+        while (offset < samples.size && currentCoroutineContext().isActive) {
+            val count = minOf(chunkSamples, samples.size - offset)
+            val written = track.write(samples, offset, count, AudioTrack.WRITE_BLOCKING)
+            if (written <= 0) return false
+            offset += written
+            onProgress?.invoke(playbackProgress(track, totalToneFrames))
+        }
+        return offset >= samples.size
+    }
+
     private suspend fun waitForPlaybackDrain(
         track: AudioTrack,
         targetFrames: Int,
+        onProgress: ((Float) -> Unit)?,
     ) {
         val bufferFrames = runCatching { track.bufferSizeInFrames }.getOrDefault(TRAILING_SILENCE_FRAMES)
         val bufferDurationMs = (bufferFrames.toLong() * MS_PER_SECOND) / AudioToneGenerator.DEFAULT_SAMPLE_RATE_HZ
         val timeoutMs = maxOf(bufferDurationMs * 2L, MIN_DRAIN_TIMEOUT_MS)
         val deadlineNs = System.nanoTime() + timeoutMs * NS_PER_MS
         while (currentCoroutineContext().isActive && System.nanoTime() < deadlineNs) {
-            val headFrames = runCatching { track.playbackHeadPosition.toLong() and UNSIGNED_INT_MASK }
-                .getOrDefault(targetFrames.toLong())
+            val headFrames = readPlaybackHeadFrames(track) ?: targetFrames.toLong()
+            if (targetFrames > 0) {
+                onProgress?.invoke((headFrames.toFloat() / targetFrames.toFloat()).coerceIn(0f, 1f))
+            }
             if (headFrames >= targetFrames.toLong()) break
             delay(DRAIN_POLL_INTERVAL_MS)
         }
     }
+
+    private fun playbackProgress(track: AudioTrack, totalToneFrames: Int): Float {
+        if (totalToneFrames <= 0) return 1f
+        val headFrames = readPlaybackHeadFrames(track) ?: 0L
+        return (headFrames.toFloat() / totalToneFrames.toFloat()).coerceIn(0f, 1f)
+    }
+
+    private fun readPlaybackHeadFrames(track: AudioTrack): Long? = runCatching {
+        track.playbackHeadPosition.toLong() and UNSIGNED_INT_MASK
+    }.getOrNull()
 
     private fun createAudioTrack(channelCount: Int): AudioTrack? = runCatching {
         val channelMask = when (channelCount) {
@@ -311,7 +359,7 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
             val lostFocus = change == AudioManager.AUDIOFOCUS_LOSS ||
                 change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
                 change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
-            if (lostFocus && playbackToken.get() == token) {
+            if (lostFocus && isCurrentToken(token)) {
                 stop()
             }
         }
@@ -355,7 +403,7 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
     private fun registerBecomingNoisyReceiver(token: Long): () -> Unit {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && playbackToken.get() == token) {
+                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && isCurrentToken(token)) {
                     stop()
                 }
             }
@@ -405,9 +453,24 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
             ((current.toFloat() / max.toFloat()) * MAX_PERCENT).roundToInt().coerceIn(0, MAX_PERCENT)
         }.getOrNull()
 
+        fun readActiveOutputDeviceIds(context: Context): Set<Int> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return emptySet()
+            return runCatching {
+                val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return emptySet()
+                manager.getAudioDevicesForAttributes(MEDIA_ATTRIBUTES).map { it.id }.toSet()
+            }.getOrDefault(emptySet())
+        }
+
         fun resolve51CapabilityReason(snapshot: AudioSpecCollector.AudioSnapshot?): Surround51CapabilityReason {
             if (snapshot == null) return Surround51CapabilityReason.NONE
-            val pcmChannels = AudioSpecCollector.resolveActivePcmChannelInfo(snapshot).maxChannels ?: 0
+            val pcmChannels = if (snapshot.isActiveRoutingKnown) {
+                AudioSpecCollector.resolveActivePcmChannelInfo(snapshot).maxChannels ?: 0
+            } else {
+                maxOf(
+                    snapshot.connectedOutputs.flatMap { it.pcmChannelCounts }.maxOrNull() ?: 0,
+                    snapshot.directPcmMaxChannels ?: 0,
+                )
+            }
             return when {
                 pcmChannels >= SURROUND_51_CHANNELS -> Surround51CapabilityReason.MULTICHANNEL_OUTPUT
                 isSpatial51Ready(snapshot.spatializer) -> Surround51CapabilityReason.SPATIALIZER_HEADSET
