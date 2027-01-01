@@ -32,8 +32,6 @@ object AudioSpecCollector {
     private const val MAX_SUMMARY_DECODER_CHIPS = 3
     private const val CHANNELS_MONO = 1
     private const val CHANNELS_STEREO = 2
-    private const val CHANNELS_51 = 6
-    private const val CHANNELS_71 = 8
 
     @Suppress("MagicNumber")
     enum class AudioRouteType(
@@ -69,6 +67,7 @@ object AudioSpecCollector {
         val encodings: Set<Int> = emptySet(),
         val sampleRatesHz: Set<Int> = emptySet(),
         val channelCounts: Set<Int> = emptySet(),
+        val channelMasks: Set<Int> = emptySet(),
     )
 
     data class RawSpatializerInfo(
@@ -91,6 +90,7 @@ object AudioSpecCollector {
         val unverifiedDirectEncodings: Set<Int> = emptySet(),
         val directMaxChannels: Int? = null,
         val directMaxSampleRateHz: Int? = null,
+        val directChannelMasks: Set<Int> = emptySet(),
         val spatializer: RawSpatializerInfo? = null,
         val nativeSampleRateHz: Int? = null,
         val framesPerBuffer: Int? = null,
@@ -134,6 +134,18 @@ object AudioSpecCollector {
         AudioFormat.ENCODING_PCM_32BIT to "PCM 32-bit",
         AudioFormat.ENCODING_PCM_FLOAT to "PCM Float",
         AudioFormat.ENCODING_DSD to "DSD",
+    )
+
+    @SuppressLint("InlinedApi")
+    private val POSITIONAL_SURROUND_LAYOUTS: List<Pair<Int, String>> = listOf(
+        AudioFormat.CHANNEL_OUT_9POINT1POINT6 to "9.1.6",
+        AudioFormat.CHANNEL_OUT_9POINT1POINT4 to "9.1.4",
+        AudioFormat.CHANNEL_OUT_7POINT1POINT4 to "7.1.4",
+        AudioFormat.CHANNEL_OUT_7POINT1POINT2 to "7.1.2",
+        AudioFormat.CHANNEL_OUT_5POINT1POINT4 to "5.1.4",
+        AudioFormat.CHANNEL_OUT_7POINT1_SURROUND to "7.1",
+        AudioFormat.CHANNEL_OUT_5POINT1POINT2 to "5.1.2",
+        AudioFormat.CHANNEL_OUT_5POINT1 to "5.1",
     )
 
     private val DECODER_MIME_LABELS: List<Pair<String, String>> = listOf(
@@ -273,20 +285,35 @@ object AudioSpecCollector {
         return out
     }
 
+    internal fun resolveSurroundLayout(channelMasks: Set<Int>, maxChannels: Int?): String? {
+        val targetChannels = maxChannels?.takeIf { it > CHANNELS_STEREO }
+        return POSITIONAL_SURROUND_LAYOUTS.firstOrNull { (mask, _) ->
+            mask in channelMasks && (targetChannels == null || Integer.bitCount(mask) == targetChannels)
+        }?.second
+    }
+
     internal fun resolveSurroundSummaryValue(
         directSurround: List<String>,
         hiResPcm: List<String>,
         decoders: List<String>,
-        onDeviceSummaryFormatter: (String) -> String,
-        stereoFallbackLabel: String,
+        pcmLabel: String,
+        onDeviceSummaryFormatter: (pcmLabel: String, decoders: String) -> String,
     ): String = when {
         directSurround.isNotEmpty() -> directSurround.take(MAX_SUMMARY_SURROUND_CHIPS).joinToString(" · ")
         hiResPcm.isNotEmpty() -> hiResPcm.joinToString(" · ")
         decoders.isNotEmpty() -> onDeviceSummaryFormatter(
+            pcmLabel,
             decoders.take(MAX_SUMMARY_DECODER_CHIPS).joinToString(", "),
         )
-        else -> stereoFallbackLabel
+        else -> pcmLabel
     }
+
+    internal fun resolvePipelineSummaryParts(
+        rateLabel: String?,
+        bufferLabel: String?,
+        tierLabel: String?,
+        featureChips: List<String>,
+    ): List<String> = listOfNotNull(rateLabel, bufferLabel, tierLabel).ifEmpty { featureChips }
 
     internal fun mapDecoderMimeTypes(mimeTypes: Set<String>): List<String> {
         val normalized = mimeTypes.map { it.lowercase(Locale.ROOT) }
@@ -385,7 +412,8 @@ object AudioSpecCollector {
             ?: snapshot.nativeSampleRateHz
         val rateLabel = formatSampleRateKhz(maxRateHz)?.let { context.getString(R.string.audio_sample_rate_khz, it) }
         val maxChannels = maxOfNullable(activeRoutes.flatMap { it.channelCounts }.maxOrNull(), snapshot.directMaxChannels)
-        val channelsLabel = formatChannelsLabel(context, maxChannels)
+        val activeMasks = activeRoutes.flatMap { it.channelMasks }.toSet() + snapshot.directChannelMasks
+        val channelsLabel = formatChannelsLabel(context, maxChannels, activeMasks)
 
         val directSurround = mapSurroundEncodings(collectConfirmedBitstreamEncodings(snapshot))
         val hiResPcm = mapHiResPcmEncodings(collectActiveHiResPcmEncodings(snapshot))
@@ -432,7 +460,7 @@ object AudioSpecCollector {
                 context.getString(R.string.audio_sample_rate_khz, it)
             }
         }
-        val soleChannels = sole?.let { formatChannelsLabel(context, it.channelCounts.maxOrNull()) }
+        val soleChannels = sole?.let { formatChannelsLabel(context, it.channelCounts.maxOrNull(), it.channelMasks) }
         val metricChips = listOfNotNull(soleRate, soleChannels)
         val summaryParts = if (sole != null) {
             listOfNotNull(routeLabels.firstOrNull(), soleRate, soleChannels)
@@ -468,7 +496,7 @@ object AudioSpecCollector {
         val routeRate = formatSampleRateKhz(route.sampleRatesHz.maxOrNull())?.let {
             context.getString(R.string.audio_sample_rate_khz, it)
         }
-        val routeChannels = formatChannelsLabel(context, route.channelCounts.maxOrNull())
+        val routeChannels = formatChannelsLabel(context, route.channelCounts.maxOrNull(), route.channelMasks)
         val formats = (mapSurroundEncodings(route.encodings) + mapHiResPcmEncodings(route.encodings)).distinct()
         AudioOutputRouteDetail(
             typeLabel = routeTypeLabel(context, route.routeType),
@@ -489,12 +517,15 @@ object AudioSpecCollector {
         val decoders = mapDecoderMimeTypes(snapshot.decoderMimeTypes)
         if (directSurround.isEmpty() && hiResPcm.isEmpty() && decoders.isEmpty()) return null
 
+        val pcmLabel = resolveActivePcmLabel(context, snapshot)
         val value = resolveSurroundSummaryValue(
             directSurround = directSurround,
             hiResPcm = hiResPcm,
             decoders = decoders,
-            onDeviceSummaryFormatter = { formatted -> context.getString(R.string.audio_on_device_summary, formatted) },
-            stereoFallbackLabel = context.getString(R.string.audio_stereo_pcm_only),
+            pcmLabel = pcmLabel,
+            onDeviceSummaryFormatter = { pcm, formattedDecoders ->
+                context.getString(R.string.audio_on_device_summary, pcm, formattedDecoders)
+            },
         )
         val tip = context.getString(
             if (directSurround.isNotEmpty()) R.string.tip_audio_hdmi_surround else R.string.tip_audio_stereo_fallback,
@@ -519,6 +550,27 @@ object AudioSpecCollector {
             ),
             relatedIds = listOf("audio_active_output", "audio_spatial", "video_hdr_playback"),
         )
+    }
+
+    private fun resolveActivePcmLabel(context: Context, snapshot: AudioSnapshot): String {
+        val activeRoutes = snapshot.connectedOutputs.filter { it.isActive }
+        if (activeRoutes.isEmpty()) return context.getString(R.string.audio_pcm_only)
+
+        val activeMaxChannels = maxOfNullable(
+            activeRoutes.flatMap { it.channelCounts }.maxOrNull(),
+            snapshot.directMaxChannels,
+        ) ?: return context.getString(R.string.audio_pcm_only)
+
+        val activeMasks = activeRoutes.flatMap { it.channelMasks }.toSet() + snapshot.directChannelMasks
+        val layoutOrCount = resolveSurroundLayout(activeMasks, activeMaxChannels)
+            ?: context.getString(R.string.audio_channels_count, activeMaxChannels)
+        return when {
+            activeMaxChannels == CHANNELS_MONO -> context.getString(R.string.audio_mono_pcm_only)
+            activeMaxChannels == CHANNELS_STEREO -> context.getString(R.string.audio_stereo_pcm_only)
+            activeMaxChannels > CHANNELS_STEREO ->
+                context.getString(R.string.audio_multichannel_pcm_detail, layoutOrCount)
+            else -> context.getString(R.string.audio_pcm_only)
+        }
     }
 
     private fun buildSpatializerEntry(
@@ -609,7 +661,7 @@ object AudioSpecCollector {
             snapshot.hasLowLatencyFeature -> context.getString(R.string.audio_cap_low_latency)
             else -> null
         }
-        val summaryParts = listOfNotNull(rateLabel, bufferLabel, tierLabel)
+        val summaryParts = resolvePipelineSummaryParts(rateLabel, bufferLabel, tierLabel, featureChips)
         val tipRes = when {
             snapshot.hasProAudioFeature -> R.string.tip_audio_latency_pro
             snapshot.hasLowLatencyFeature -> R.string.tip_audio_latency_low
@@ -654,13 +706,23 @@ object AudioSpecCollector {
         }
     }
 
-    private fun formatChannelsLabel(context: Context, channels: Int?): String? = when {
-        channels == null || channels <= 0 -> null
-        channels == CHANNELS_MONO -> context.getString(R.string.audio_channels_mono)
-        channels == CHANNELS_STEREO -> context.getString(R.string.audio_channels_stereo)
-        channels == CHANNELS_51 -> context.getString(R.string.audio_channels_51)
-        channels == CHANNELS_71 -> context.getString(R.string.audio_channels_71)
-        else -> context.getString(R.string.audio_channels_count, channels)
+    private fun formatChannelsLabel(
+        context: Context,
+        channels: Int?,
+        channelMasks: Set<Int> = emptySet(),
+    ): String? {
+        val validChannels = channels?.takeIf { it > 0 } ?: return null
+        val layout = resolveSurroundLayout(channelMasks, validChannels)
+        return when {
+            validChannels == CHANNELS_MONO -> context.getString(R.string.audio_channels_mono)
+            validChannels == CHANNELS_STEREO -> context.getString(R.string.audio_channels_stereo)
+            layout != null -> context.getString(
+                R.string.audio_channels_layout,
+                layout,
+                context.getString(R.string.audio_channels_count, validChannels),
+            )
+            else -> context.getString(R.string.audio_channels_count, validChannels)
+        }
     }
 
     internal fun routeTypeLabel(context: Context, type: AudioRouteType): String =

@@ -528,13 +528,16 @@ object QaDiagnosticsCollector {
             .append("]`, directPcm=`[").append(snapshot.directPcmEncodings.sorted().joinToString(","))
             .append("]`, unverifiedLegacy=`[").append(snapshot.unverifiedDirectEncodings.sorted().joinToString(","))
             .append("]`, maxChannels=`").append(snapshot.directMaxChannels ?: "null")
-            .append("`, maxSampleRate=`").append(snapshot.directMaxSampleRateHz ?: "null").append("`\n")
+            .append("`, maxSampleRate=`").append(snapshot.directMaxSampleRateHz ?: "null")
+            .append("`, channelMasks=`[").append(snapshot.directChannelMasks.sorted().joinToString(",") { "0x${it.toString(HEX_RADIX)}" })
+            .append("]`\n")
         builder.append("- Connected outputs (anonymized by type): `").append(snapshot.connectedOutputs.size).append("`\n")
         snapshot.connectedOutputs.forEach { route ->
             builder.append("  - type=`").append(route.routeType.name).append("` (raw=").append(route.rawTypeInt)
                 .append(") active=`").append(route.isActive)
                 .append("` rates=`[").append(route.sampleRatesHz.sorted().joinToString(","))
                 .append("]` channels=`[").append(route.channelCounts.sorted().joinToString(","))
+                .append("]` masks=`[").append(route.channelMasks.sorted().joinToString(",") { "0x${it.toString(HEX_RADIX)}" })
                 .append("]` encodings=`[").append(route.encodings.sorted().joinToString(",")).append("]`\n")
         }
         val audioDecoders = AudioSpecCollector.mapDecoderMimeTypes(snapshot.decoderMimeTypes)

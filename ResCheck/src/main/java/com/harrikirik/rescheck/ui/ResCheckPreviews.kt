@@ -1206,7 +1206,7 @@ fun AudioCapabilitiesPreview() {
 @Composable
 private fun previewAudioCapabilitiesEntry(): SpecEntry {
     val hdmiEarc = stringResource(R.string.audio_route_hdmi_earc)
-    val ch71 = stringResource(R.string.audio_channels_71)
+    val ch71 = stringResource(R.string.audio_channels_layout, "7.1", stringResource(R.string.audio_channels_count, 8))
     val chStereo = stringResource(R.string.audio_channels_stereo)
     return SpecEntry(
         id = "audio_active_output",

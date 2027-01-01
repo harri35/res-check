@@ -39,6 +39,7 @@ internal object AudioPlatformProbe {
         val encodings: Set<Int> = emptySet(),
         val sampleRatesHz: Set<Int> = emptySet(),
         val channelCounts: Set<Int> = emptySet(),
+        val channelMasks: Set<Int> = emptySet(),
     )
 
     internal enum class DirectPlaybackClassification {
@@ -109,6 +110,7 @@ internal object AudioPlatformProbe {
             unverifiedDirectEncodings = directResult.unverifiedDirectEncodings,
             directMaxChannels = directResult.maxChannels,
             directMaxSampleRateHz = directResult.maxSampleRateHz,
+            directChannelMasks = directResult.channelMasks,
             spatializer = spatializerInfo,
             nativeSampleRateHz = nativeSampleRateHz,
             framesPerBuffer = framesPerBuffer,
@@ -145,6 +147,7 @@ internal object AudioPlatformProbe {
                     encodings = extractDeviceEncodings(device),
                     sampleRatesHz = extractDeviceSampleRates(device),
                     channelCounts = extractDeviceChannelCounts(device),
+                    channelMasks = extractDeviceChannelMasks(device),
                 )
             }
         }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDevices failed") }
@@ -174,6 +177,7 @@ internal object AudioPlatformProbe {
             acc.encodings.addAll(device.encodings)
             acc.sampleRatesHz.addAll(device.sampleRatesHz)
             acc.channelCounts.addAll(device.channelCounts)
+            acc.channelMasks.addAll(device.channelMasks)
         }
 
         return byId.values
@@ -240,6 +244,25 @@ internal object AudioPlatformProbe {
         return out
     }
 
+    private fun extractDeviceChannelMasks(device: AudioDeviceInfo): Set<Int> {
+        val out = LinkedHashSet<Int>()
+        runCatching {
+            device.channelMasks.filter { it >= MIN_POSITIONAL_CHANNEL_MASK }.forEach { out.add(it) }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                device.audioProfiles.forEach { profile ->
+                    extractProfilePositionalMasks(profile).forEach { out.add(it) }
+                }
+            }
+        }
+        return out
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun extractProfilePositionalMasks(profile: AudioProfile): List<Int> =
+        profile.channelMasks.filter { it >= MIN_POSITIONAL_CHANNEL_MASK }
+
     private data class DirectProbeResult(
         val bitstreamEncodings: Set<Int> = emptySet(),
         val offloadEncodings: Set<Int> = emptySet(),
@@ -247,6 +270,7 @@ internal object AudioPlatformProbe {
         val unverifiedDirectEncodings: Set<Int> = emptySet(),
         val maxChannels: Int? = null,
         val maxSampleRateHz: Int? = null,
+        val channelMasks: Set<Int> = emptySet(),
     )
 
     private fun probeDirectCapabilities(audioManager: AudioManager): DirectProbeResult = when {
@@ -275,6 +299,7 @@ internal object AudioPlatformProbe {
         val bitstreamEncodings = LinkedHashSet<Int>()
         val offloadEncodings = LinkedHashSet<Int>()
         val directPcmEncodings = LinkedHashSet<Int>()
+        val directChannelMasks = LinkedHashSet<Int>()
         var maxChannels: Int? = null
         var maxRate: Int? = null
 
@@ -298,6 +323,7 @@ internal object AudioPlatformProbe {
                 extractProfileChannelCounts(profile).maxOrNull()?.let { ch ->
                     maxChannels = maxOf(maxChannels ?: ch, ch)
                 }
+                directChannelMasks.addAll(extractProfilePositionalMasks(profile))
             }
         }
         DirectProbeResult(
@@ -306,6 +332,7 @@ internal object AudioPlatformProbe {
             directPcmEncodings = directPcmEncodings,
             maxChannels = maxChannels,
             maxSampleRateHz = maxRate,
+            channelMasks = directChannelMasks,
         )
     }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDirectProfilesForAttributes failed") }
         .getOrDefault(DirectProbeResult())
@@ -471,6 +498,7 @@ internal object AudioPlatformProbe {
         val encodings: MutableSet<Int> = LinkedHashSet()
         val sampleRatesHz: MutableSet<Int> = LinkedHashSet()
         val channelCounts: MutableSet<Int> = LinkedHashSet()
+        val channelMasks: MutableSet<Int> = LinkedHashSet()
 
         fun toRawRoute(): RawAudioOutputRoute = RawAudioOutputRoute(
             routeType = routeType,
@@ -479,6 +507,7 @@ internal object AudioPlatformProbe {
             encodings = encodings.toSet(),
             sampleRatesHz = sampleRatesHz.toSet(),
             channelCounts = channelCounts.toSet(),
+            channelMasks = channelMasks.toSet(),
         )
     }
 }

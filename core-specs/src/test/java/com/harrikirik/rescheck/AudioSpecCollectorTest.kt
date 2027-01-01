@@ -318,24 +318,79 @@ class AudioSpecCollectorTest {
     }
 
     @Test
-    fun resolveSurroundSummaryValue_prioritizesHiResPcmOverDecoderOnlyFallback() {
+    fun resolveSurroundSummaryValue_prioritizesHiResPcmAndUsesProvidedPcmLabel() {
         val summary = AudioSpecCollector.resolveSurroundSummaryValue(
             directSurround = emptyList(),
             hiResPcm = listOf("PCM 24-bit", "PCM Float"),
             decoders = listOf("Opus", "FLAC", "AAC"),
-            onDeviceSummaryFormatter = { "Stereo PCM · On-device: $it" },
-            stereoFallbackLabel = "Stereo PCM",
+            pcmLabel = "Stereo PCM",
+            onDeviceSummaryFormatter = { pcm, dec -> "$pcm · On-device: $dec" },
         )
         assertEquals("PCM 24-bit · PCM Float", summary)
 
-        val decoderOnly = AudioSpecCollector.resolveSurroundSummaryValue(
+        val multichannelDecoder = AudioSpecCollector.resolveSurroundSummaryValue(
             directSurround = emptyList(),
             hiResPcm = emptyList(),
             decoders = listOf("Opus", "FLAC", "AAC", "Dolby Digital"),
-            onDeviceSummaryFormatter = { "Stereo PCM · On-device: $it" },
-            stereoFallbackLabel = "Stereo PCM",
+            pcmLabel = "Multichannel PCM (5.1.2)",
+            onDeviceSummaryFormatter = { pcm, dec -> "$pcm · On-device: $dec" },
         )
-        assertEquals("Stereo PCM · On-device: Opus, FLAC, AAC", decoderOnly)
+        assertEquals("Multichannel PCM (5.1.2) · On-device: Opus, FLAC, AAC", multichannelDecoder)
+
+        val unknownRoutePcm = AudioSpecCollector.resolveSurroundSummaryValue(
+            directSurround = emptyList(),
+            hiResPcm = emptyList(),
+            decoders = emptyList(),
+            pcmLabel = "PCM",
+            onDeviceSummaryFormatter = { pcm, dec -> "$pcm · On-device: $dec" },
+        )
+        assertEquals("PCM", unknownRoutePcm)
+    }
+
+    @Test
+    fun resolveSurroundLayout_requiresMatchingPositionalChannelMask() {
+        assertEquals(
+            "5.1.2",
+            AudioSpecCollector.resolveSurroundLayout(setOf(AudioFormat.CHANNEL_OUT_5POINT1POINT2), maxChannels = 8),
+        )
+        assertEquals(
+            "7.1",
+            AudioSpecCollector.resolveSurroundLayout(setOf(AudioFormat.CHANNEL_OUT_7POINT1_SURROUND), maxChannels = 8),
+        )
+        assertEquals(
+            "5.1",
+            AudioSpecCollector.resolveSurroundLayout(setOf(AudioFormat.CHANNEL_OUT_5POINT1), maxChannels = 6),
+        )
+        assertEquals(
+            "7.1.4",
+            AudioSpecCollector.resolveSurroundLayout(setOf(AudioFormat.CHANNEL_OUT_7POINT1POINT4), maxChannels = 12),
+        )
+        // Generic 8-channel index mask or count without positional mask must never infer 7.1.
+        assertNull(AudioSpecCollector.resolveSurroundLayout(emptySet(), maxChannels = 8))
+        // Mismatched lower positional mask must not label an 8-channel device as 5.1.
+        assertNull(AudioSpecCollector.resolveSurroundLayout(setOf(AudioFormat.CHANNEL_OUT_5POINT1), maxChannels = 8))
+    }
+
+    @Test
+    fun resolvePipelineSummaryParts_fallsBackToFeatureChipsWhenMetricsAndTierAbsent() {
+        assertEquals(
+            listOf("MIDI", "Unprocessed input"),
+            AudioSpecCollector.resolvePipelineSummaryParts(
+                rateLabel = null,
+                bufferLabel = null,
+                tierLabel = null,
+                featureChips = listOf("MIDI", "Unprocessed input"),
+            ),
+        )
+        assertEquals(
+            listOf("48 kHz", "240 frames (5.0 ms)", "Pro Audio (≤ 20 ms)"),
+            AudioSpecCollector.resolvePipelineSummaryParts(
+                rateLabel = "48 kHz",
+                bufferLabel = "240 frames (5.0 ms)",
+                tierLabel = "Pro Audio (≤ 20 ms)",
+                featureChips = listOf("Pro Audio (≤ 20 ms)", "MIDI"),
+            ),
+        )
     }
 
     @Test
