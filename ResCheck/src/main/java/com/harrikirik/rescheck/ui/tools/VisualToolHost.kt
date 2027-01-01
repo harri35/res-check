@@ -72,6 +72,10 @@ fun VisualToolHost(
                 onClose = onClose,
                 isTvMode = effectiveTvMode,
             )
+            VisualToolType.SPEAKER_CHANNEL_TESTER -> SpeakerChannelTesterScreen(
+                onClose = onClose,
+                isTvMode = effectiveTvMode,
+            )
         }
     }
 }

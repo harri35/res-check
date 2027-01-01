@@ -93,6 +93,11 @@ fun WearVisualToolScreen(tool: VisualToolType) {
         onDispose { view.keepScreenOn = previous }
     }
 
+    if (tool == VisualToolType.SPEAKER_CHANNEL_TESTER) {
+        WearSpeakerTestScreen()
+        return
+    }
+
     ScreenScaffold(
         timeText = {},
         scrollIndicator = null,
@@ -102,6 +107,7 @@ fun WearVisualToolScreen(tool: VisualToolType) {
             VisualToolType.UNIFORMITY_TEST -> WearUniformityTestScreen()
             VisualToolType.REFRESH_RATE_TESTER -> WearRefreshRateTestScreen()
             VisualToolType.GRID_CUTOUT_INSPECTOR -> WearRoundGridInspectorScreen()
+            VisualToolType.SPEAKER_CHANNEL_TESTER -> Unit
         }
     }
 }

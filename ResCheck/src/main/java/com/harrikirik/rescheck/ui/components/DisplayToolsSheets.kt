@@ -46,6 +46,7 @@ fun iconForVisualTool(tool: VisualToolType): ImageVector = when (tool) {
     VisualToolType.GRID_CUTOUT_INSPECTOR -> ResCheckIcons.AspectRatio
     VisualToolType.UNIFORMITY_TEST -> ResCheckIcons.Contrast
     VisualToolType.REFRESH_RATE_TESTER -> ResCheckIcons.Bolt
+    VisualToolType.SPEAKER_CHANNEL_TESTER -> ResCheckIcons.VolumeUp
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
