@@ -747,7 +747,7 @@ object AudioSpecCollector {
         }
     }
 
-    internal fun routeTypeLabel(context: Context, type: AudioRouteType): String =
+    fun routeTypeLabel(context: Context, type: AudioRouteType): String =
         context.getString(type.labelRes)
 
     private fun maxOfNullable(a: Int?, b: Int?): Int? = when {

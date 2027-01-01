@@ -9,6 +9,7 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
+import com.harrikirik.rescheck.model.AudioTestChannel
 import com.harrikirik.rescheck.model.DeviceHighlight
 import com.harrikirik.rescheck.model.DeviceOverviewHighlights
 import com.harrikirik.rescheck.model.HighlightCategory
@@ -16,6 +17,7 @@ import com.harrikirik.rescheck.model.LiveEnvironmentSnapshot
 import com.harrikirik.rescheck.model.SpecCategoryType
 import com.harrikirik.rescheck.model.SpecEntry
 import com.harrikirik.rescheck.model.SpecVisualKind
+import com.harrikirik.rescheck.util.AudioPlaybackState
 import com.harrikirik.rescheck.util.FrameRateSnapshot
 import com.harrikirik.rescheck.wear.ui.theme.ResCheckWearTheme
 
@@ -266,6 +268,23 @@ fun WearRefreshRateTestPreview() {
                     minFrameMs = 16.4f,
                     maxFrameMs = 17.1f,
                     sampleCount = 30,
+                ),
+            )
+        }
+    }
+}
+
+@WearPreviewDevices
+@Composable
+fun WearSpeakerTestPreview() {
+    ResCheckWearTheme(useDynamicColor = false) {
+        AppScaffold(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            WearSpeakerTestScreen(
+                previewData = WearSpeakerPreviewData(
+                    outputLabel = "Bluetooth A2DP",
+                    volumePercent = 65,
+                    hasExternalStereo = true,
+                    playbackState = AudioPlaybackState.PlayingChannel(AudioTestChannel.LEFT),
                 ),
             )
         }

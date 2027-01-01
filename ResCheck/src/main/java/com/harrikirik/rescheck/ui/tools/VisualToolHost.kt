@@ -72,6 +72,10 @@ fun VisualToolHost(
                 onClose = onClose,
                 isTvMode = effectiveTvMode,
             )
+            VisualToolType.SPEAKER_CHANNEL_TESTER -> SpeakerChannelTesterScreen(
+                onClose = onClose,
+                isTvMode = effectiveTvMode,
+            )
         }
     }
 }
@@ -112,7 +116,7 @@ internal fun Context.isTelevisionDevice(): Boolean {
     return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 }
 
-private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+internal tailrec fun Context.findHostActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findHostActivity()
     else -> null

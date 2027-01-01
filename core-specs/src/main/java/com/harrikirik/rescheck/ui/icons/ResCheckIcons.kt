@@ -1292,6 +1292,75 @@ object ResCheckIcons {
         }
     }
 
+    val VolumeUp: ImageVector by lazy {
+        icon("VolumeUp", autoMirror = true) {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(14f, 20.73f)
+                verticalLineTo(18.68f)
+                quadToRelative(2.25f, -0.65f, 3.63f, -2.5f)
+                reflectiveQuadTo(19f, 11.98f)
+                reflectiveQuadToRelative(-1.38f, -4.2f)
+                quadTo(16.25f, 5.93f, 14f, 5.27f)
+                verticalLineTo(3.22f)
+                quadToRelative(3.1f, 0.7f, 5.05f, 3.14f)
+                reflectiveQuadTo(21f, 11.98f)
+                reflectiveQuadToRelative(-1.95f, 5.61f)
+                reflectiveQuadTo(14f, 20.73f)
+                close()
+                moveTo(3f, 15f)
+                verticalLineTo(9f)
+                horizontalLineTo(7f)
+                lineToRelative(5f, -5f)
+                verticalLineTo(20f)
+                lineTo(7f, 15f)
+                horizontalLineTo(3f)
+                close()
+                moveToRelative(11f, 1f)
+                verticalLineTo(7.95f)
+                quadTo(15.18f, 8.5f, 15.84f, 9.6f)
+                reflectiveQuadTo(16.5f, 12f)
+                quadToRelative(0f, 1.27f, -0.66f, 2.36f)
+                reflectiveQuadTo(14f, 16f)
+                close()
+                moveTo(10f, 8.85f)
+                lineTo(7.85f, 11f)
+                horizontalLineTo(5f)
+                verticalLineToRelative(2f)
+                horizontalLineTo(7.85f)
+                lineTo(10f, 15.15f)
+                verticalLineTo(8.85f)
+                close()
+                moveTo(7.5f, 12f)
+                close()
+            }
+        }
+    }
+
+    val VolumeMute: ImageVector by lazy {
+        icon("VolumeMute", autoMirror = true) {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(7f, 15f)
+                verticalLineTo(9f)
+                horizontalLineToRelative(4f)
+                lineToRelative(5f, -5f)
+                verticalLineTo(20f)
+                lineToRelative(-5f, -5f)
+                horizontalLineTo(7f)
+                close()
+                moveToRelative(2f, -2f)
+                horizontalLineToRelative(2.85f)
+                lineTo(14f, 15.15f)
+                verticalLineTo(8.85f)
+                lineTo(11.85f, 11f)
+                horizontalLineTo(9f)
+                verticalLineToRelative(2f)
+                close()
+                moveToRelative(2.5f, -1f)
+                close()
+            }
+        }
+    }
+
     private fun icon(
         name: String,
         autoMirror: Boolean = false,
