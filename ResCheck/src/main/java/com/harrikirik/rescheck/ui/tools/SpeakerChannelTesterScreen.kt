@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.harrikirik.rescheck.core.R
 import com.harrikirik.rescheck.model.AudioChannelMode
 import com.harrikirik.rescheck.model.AudioTestChannel
@@ -78,6 +81,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val VOLUME_REFRESH_DELAY_MS = 60L
+private const val VOLUME_POLL_INTERVAL_MS = 500L
 
 data class SpeakerTesterPreviewData(
     val activeOutputLabel: String = "Bluetooth A2DP",
@@ -121,7 +125,7 @@ fun SpeakerChannelTesterScreen(
     val livePlaybackState by (player?.state?.collectAsState() ?: remember { mutableStateOf(AudioPlaybackState.Idle) })
     var audioSnapshot by remember { mutableStateOf(AudioSpecCollector.cachedSnapshot()) }
     var volumePercent by remember(previewData) {
-        mutableStateOf(previewData?.volumePercent ?: if (isInspection) 60 else AudioTestPlayer.readMediaVolumePercent(context))
+        mutableStateOf(resolveInitialVolumePercent(context, previewData, isInspection))
     }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var selectedMode by rememberSaveable { mutableStateOf(previewData?.initialMode ?: AudioChannelMode.STEREO) }
@@ -133,8 +137,8 @@ fun SpeakerChannelTesterScreen(
             context = context,
             player = player,
             refreshTrigger = refreshTrigger,
-            onSnapshotUpdated = { snapshot, vol ->
-                audioSnapshot = snapshot
+            onStateUpdated = { snapshot, vol ->
+                if (snapshot != null) audioSnapshot = snapshot
                 volumePercent = vol
             },
             onRouteChanged = { refreshTrigger++ },
@@ -171,6 +175,16 @@ fun SpeakerChannelTesterScreen(
         },
         modifier = modifier,
     )
+}
+
+private fun resolveInitialVolumePercent(
+    context: Context,
+    previewData: SpeakerTesterPreviewData?,
+    isInspection: Boolean,
+): Int? = when {
+    previewData != null -> previewData.volumePercent
+    isInspection -> 60
+    else -> AudioTestPlayer.readMediaVolumePercent(context)
 }
 
 @Composable
@@ -235,9 +249,11 @@ private fun SpeakerTesterEffects(
     context: Context,
     player: AudioTestPlayer?,
     refreshTrigger: Int,
-    onSnapshotUpdated: (AudioSpecCollector.AudioSnapshot, Int?) -> Unit,
+    onStateUpdated: (AudioSpecCollector.AudioSnapshot?, Int?) -> Unit,
     onRouteChanged: () -> Unit,
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnStateUpdated by rememberUpdatedState(onStateUpdated)
     DisposableEffect(player) {
         onDispose { player?.close() }
     }
@@ -257,7 +273,15 @@ private fun SpeakerTesterEffects(
         val snapshot = withContext(Dispatchers.IO) {
             AudioSpecCollector.probe(context, forceRefresh = refreshTrigger > 0)
         }
-        onSnapshotUpdated(snapshot, AudioTestPlayer.readMediaVolumePercent(context))
+        latestOnStateUpdated(snapshot, AudioTestPlayer.readMediaVolumePercent(context))
+    }
+    LaunchedEffect(lifecycleOwner, context) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(VOLUME_POLL_INTERVAL_MS)
+                latestOnStateUpdated(null, AudioTestPlayer.readMediaVolumePercent(context))
+            }
+        }
     }
 }
 
@@ -283,11 +307,11 @@ private fun handleSpeakerTesterKeyEvent(
     actions: SpeakerTesterActions,
     onVolumeKeyPressed: () -> Unit,
 ): Boolean {
-    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) return false
-    if (isVolumeKey(event.key)) {
+    if (isVolumeKey(event.key) && (event.type == KeyEventType.KeyDown || event.type == KeyEventType.KeyUp)) {
         onVolumeKeyPressed()
         return false
     }
+    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) return false
     if (uiState.isTvMode) return false
 
     val shortcutChannel = resolveChannelShortcut(event.key, uiState.selectedMode)

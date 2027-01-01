@@ -20,7 +20,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
@@ -67,6 +68,7 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
 
     private val trackLock = Any()
+    private val playbackMutex = Mutex()
     private val playbackToken = AtomicLong(0L)
 
     @Volatile
@@ -161,37 +163,43 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
 
     private fun launchPlayback(block: suspend (Long) -> Unit) {
         val token = playbackToken.incrementAndGet()
-        val previousJob = playbackJob
-        previousJob?.cancel()
+        playbackJob?.cancel()
         interruptActiveTrack()
-        val job = scope.launch(Dispatchers.Default) {
-            runCatching { previousJob?.cancelAndJoin() }
-            if (!currentCoroutineContext().isActive || playbackToken.get() != token) return@launch
-            val focusHandle = acquireAudioFocus(token)
-            if (focusHandle == null) {
-                updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_focus_denied))
-                return@launch
-            }
-            val noisyHandle = registerBecomingNoisyReceiver(token)
-            try {
-                block(token)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (err: IllegalStateException) {
-                Timber.w(err, "AudioTestPlayer -> playback failed")
-                updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_playback_unavailable))
-            } catch (err: IllegalArgumentException) {
-                Timber.w(err, "AudioTestPlayer -> invalid audio format")
-                updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_playback_unavailable))
-            } finally {
-                runCatching { noisyHandle.invoke() }
-                runCatching { focusHandle.invoke() }
-                if (playbackToken.get() == token && _state.value !is AudioPlaybackState.Unavailable) {
-                    _state.value = AudioPlaybackState.Idle
-                }
+        playbackJob = scope.launch(Dispatchers.Default) {
+            playbackMutex.withLock {
+                if (!currentCoroutineContext().isActive || playbackToken.get() != token) return@withLock
+                runLockedPlayback(token, block)
             }
         }
-        playbackJob = job
+    }
+
+    private suspend fun runLockedPlayback(
+        token: Long,
+        block: suspend (Long) -> Unit,
+    ) {
+        val focusHandle = acquireAudioFocus(token)
+        if (focusHandle == null) {
+            updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_focus_denied))
+            return
+        }
+        val noisyHandle = registerBecomingNoisyReceiver(token)
+        try {
+            block(token)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (err: IllegalStateException) {
+            Timber.w(err, "AudioTestPlayer -> playback failed")
+            updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_playback_unavailable))
+        } catch (err: IllegalArgumentException) {
+            Timber.w(err, "AudioTestPlayer -> invalid audio format")
+            updateState(token, AudioPlaybackState.Unavailable(R.string.tool_audio_playback_unavailable))
+        } finally {
+            runCatching { noisyHandle.invoke() }
+            runCatching { focusHandle.invoke() }
+            if (playbackToken.get() == token && _state.value !is AudioPlaybackState.Unavailable) {
+                _state.value = AudioPlaybackState.Idle
+            }
+        }
     }
 
     private suspend fun streamPcm(
@@ -205,6 +213,7 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         }
         val chunkSamples = CHUNK_FRAMES * channelCount
         val silenceTail = ShortArray(TRAILING_SILENCE_FRAMES * channelCount)
+        val totalToneFrames = pcm.size / channelCount
         return try {
             track.play()
             var offset = 0
@@ -217,6 +226,7 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
             }
             if (currentCoroutineContext().isActive) {
                 track.write(silenceTail, 0, silenceTail.size, AudioTrack.WRITE_BLOCKING)
+                waitForPlaybackDrain(track = track, targetFrames = totalToneFrames)
             }
             true
         } finally {
@@ -233,6 +243,22 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
                 track.stop()
             }
             runCatching { track.release() }
+        }
+    }
+
+    private suspend fun waitForPlaybackDrain(
+        track: AudioTrack,
+        targetFrames: Int,
+    ) {
+        val bufferFrames = runCatching { track.bufferSizeInFrames }.getOrDefault(TRAILING_SILENCE_FRAMES)
+        val bufferDurationMs = (bufferFrames.toLong() * MS_PER_SECOND) / AudioToneGenerator.DEFAULT_SAMPLE_RATE_HZ
+        val timeoutMs = maxOf(bufferDurationMs * 2L, MIN_DRAIN_TIMEOUT_MS)
+        val deadlineNs = System.nanoTime() + timeoutMs * NS_PER_MS
+        while (currentCoroutineContext().isActive && System.nanoTime() < deadlineNs) {
+            val headFrames = runCatching { track.playbackHeadPosition.toLong() and UNSIGNED_INT_MASK }
+                .getOrDefault(targetFrames.toLong())
+            if (headFrames >= targetFrames.toLong()) break
+            delay(DRAIN_POLL_INTERVAL_MS)
         }
     }
 
@@ -357,6 +383,11 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         private const val BYTES_PER_PCM16_SAMPLE = 2
         private const val CHUNK_FRAMES = 1_920 // 40 ms @ 48 kHz
         private const val TRAILING_SILENCE_FRAMES = 4_800 // 100 ms @ 48 kHz
+        private const val DRAIN_POLL_INTERVAL_MS = 20L
+        private const val MIN_DRAIN_TIMEOUT_MS = 1_500L
+        private const val MS_PER_SECOND = 1_000L
+        private const val NS_PER_MS = 1_000_000L
+        private const val UNSIGNED_INT_MASK = 0xFFFF_FFFFL
         private const val MAX_PERCENT = 100
 
         private val MEDIA_ATTRIBUTES: AudioAttributes by lazy {
@@ -377,10 +408,8 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
         fun resolve51CapabilityReason(snapshot: AudioSpecCollector.AudioSnapshot?): Surround51CapabilityReason {
             if (snapshot == null) return Surround51CapabilityReason.NONE
             val pcmChannels = AudioSpecCollector.resolveActivePcmChannelInfo(snapshot).maxChannels ?: 0
-            val hasDirectSurround = AudioSpecCollector.collectConfirmedBitstreamEncodings(snapshot).isNotEmpty()
             return when {
-                pcmChannels >= SURROUND_51_CHANNELS || hasDirectSurround ->
-                    Surround51CapabilityReason.MULTICHANNEL_OUTPUT
+                pcmChannels >= SURROUND_51_CHANNELS -> Surround51CapabilityReason.MULTICHANNEL_OUTPUT
                 isSpatial51Ready(snapshot.spatializer) -> Surround51CapabilityReason.SPATIALIZER_HEADSET
                 else -> Surround51CapabilityReason.NONE
             }
@@ -395,7 +424,11 @@ class AudioTestPlayer(context: Context, private val scope: CoroutineScope) : Clo
             if (snapshot == null) return false
             val activeRoutes = snapshot.connectedOutputs.filter { it.isActive }
             val routes = activeRoutes.ifEmpty { snapshot.connectedOutputs }
-            return routes.any { it.routeType.isExternalOrHdmi }
+            return routes.any { route ->
+                if (!route.routeType.isExternalOrHdmi) return@any false
+                val maxChannels = route.pcmChannelCounts.maxOrNull() ?: route.channelCounts.maxOrNull()
+                maxChannels == null || maxChannels >= STEREO_CHANNELS
+            }
         }
     }
 }

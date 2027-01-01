@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -55,8 +58,11 @@ import com.harrikirik.rescheck.util.AudioRouteChangeMonitor
 import com.harrikirik.rescheck.util.AudioSpecCollector
 import com.harrikirik.rescheck.util.AudioTestPlayer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.harrikirik.rescheck.core.R as CoreR
+
+private const val WEAR_VOLUME_POLL_INTERVAL_MS = 500L
 
 data class WearSpeakerPreviewData(
     val outputLabel: String = "Built-in speaker",
@@ -92,8 +98,8 @@ fun WearSpeakerTestScreen(previewData: WearSpeakerPreviewData? = null) {
             context = context,
             player = player,
             refreshTrigger = refreshTrigger,
-            onSnapshotUpdated = { updated, vol ->
-                snapshot = updated
+            onStateUpdated = { updated, vol ->
+                if (updated != null) snapshot = updated
                 volumePercent = vol
             },
             onRouteChanged = { refreshTrigger++ },
@@ -130,9 +136,11 @@ private fun WearSpeakerEffects(
     context: Context,
     player: AudioTestPlayer?,
     refreshTrigger: Int,
-    onSnapshotUpdated: (AudioSpecCollector.AudioSnapshot, Int?) -> Unit,
+    onStateUpdated: (AudioSpecCollector.AudioSnapshot?, Int?) -> Unit,
     onRouteChanged: () -> Unit,
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnStateUpdated by rememberUpdatedState(onStateUpdated)
     DisposableEffect(player) {
         onDispose { player?.close() }
     }
@@ -152,7 +160,15 @@ private fun WearSpeakerEffects(
         val updated = withContext(Dispatchers.IO) {
             AudioSpecCollector.probe(context, forceRefresh = refreshTrigger > 0)
         }
-        onSnapshotUpdated(updated, AudioTestPlayer.readMediaVolumePercent(context))
+        latestOnStateUpdated(updated, AudioTestPlayer.readMediaVolumePercent(context))
+    }
+    LaunchedEffect(lifecycleOwner, context) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(WEAR_VOLUME_POLL_INTERVAL_MS)
+                latestOnStateUpdated(null, AudioTestPlayer.readMediaVolumePercent(context))
+            }
+        }
     }
 }
 

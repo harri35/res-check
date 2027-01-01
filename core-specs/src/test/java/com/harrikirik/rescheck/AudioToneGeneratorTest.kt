@@ -176,4 +176,63 @@ class AudioToneGeneratorTest {
         )
         assertFalse(AudioTestPlayer.hasExternalStereoRoute(speakerOnlySnapshot))
     }
+
+    @Test
+    fun resolve51CapabilityReason_rejectsStereoHdmiAndBitstreamOnlyRoutes() {
+        val stereoHdmiSnapshot = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI,
+                    isActive = true,
+                    encodings = setOf(AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_AC3),
+                    pcmChannelCounts = setOf(2),
+                ),
+            ),
+            bitstreamEncodings = setOf(AudioFormat.ENCODING_AC3),
+        )
+        assertEquals(
+            Surround51CapabilityReason.NONE,
+            AudioTestPlayer.resolve51CapabilityReason(stereoHdmiSnapshot),
+        )
+        assertTrue(AudioTestPlayer.hasExternalStereoRoute(stereoHdmiSnapshot))
+    }
+
+    @Test
+    fun hasExternalStereoRoute_rejectsKnownMonoExternalRoutesAndPreservesUnknownFallback() {
+        val monoScoSnapshot = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.BLUETOOTH_SCO,
+                    isActive = true,
+                    pcmChannelCounts = setOf(1),
+                ),
+            ),
+        )
+        assertFalse(AudioTestPlayer.hasExternalStereoRoute(monoScoSnapshot))
+
+        val monoFallbackChannelCountSnapshot = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.USB_AUDIO,
+                    isActive = true,
+                    channelCounts = setOf(1),
+                ),
+            ),
+        )
+        assertFalse(AudioTestPlayer.hasExternalStereoRoute(monoFallbackChannelCountSnapshot))
+
+        val unknownChannelsBtSnapshot = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.BLUETOOTH_A2DP,
+                    isActive = true,
+                ),
+            ),
+        )
+        assertTrue(AudioTestPlayer.hasExternalStereoRoute(unknownChannelsBtSnapshot))
+    }
 }
