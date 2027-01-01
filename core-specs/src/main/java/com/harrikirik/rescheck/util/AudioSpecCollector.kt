@@ -68,6 +68,8 @@ object AudioSpecCollector {
         val sampleRatesHz: Set<Int> = emptySet(),
         val channelCounts: Set<Int> = emptySet(),
         val channelMasks: Set<Int> = emptySet(),
+        val pcmChannelCounts: Set<Int> = emptySet(),
+        val pcmChannelMasks: Set<Int> = emptySet(),
     )
 
     data class RawSpatializerInfo(
@@ -91,6 +93,8 @@ object AudioSpecCollector {
         val directMaxChannels: Int? = null,
         val directMaxSampleRateHz: Int? = null,
         val directChannelMasks: Set<Int> = emptySet(),
+        val directPcmMaxChannels: Int? = null,
+        val directPcmChannelMasks: Set<Int> = emptySet(),
         val spatializer: RawSpatializerInfo? = null,
         val nativeSampleRateHz: Int? = null,
         val framesPerBuffer: Int? = null,
@@ -134,6 +138,16 @@ object AudioSpecCollector {
         AudioFormat.ENCODING_PCM_32BIT to "PCM 32-bit",
         AudioFormat.ENCODING_PCM_FLOAT to "PCM Float",
         AudioFormat.ENCODING_DSD to "DSD",
+    )
+
+    @SuppressLint("InlinedApi")
+    private val PCM_ENCODINGS: Set<Int> = setOf(
+        AudioFormat.ENCODING_DEFAULT,
+        AudioFormat.ENCODING_PCM_8BIT,
+        AudioFormat.ENCODING_PCM_16BIT,
+        AudioFormat.ENCODING_PCM_24BIT_PACKED,
+        AudioFormat.ENCODING_PCM_32BIT,
+        AudioFormat.ENCODING_PCM_FLOAT,
     )
 
     @SuppressLint("InlinedApi")
@@ -244,6 +258,8 @@ object AudioSpecCollector {
         val ms = computeBufferLatencyMs(framesPerBuffer, sampleRateHz) ?: return null
         return String.format(Locale.ROOT, "%.1f", ms)
     }
+
+    internal fun isPcmEncoding(encoding: Int): Boolean = encoding in PCM_ENCODINGS
 
     internal fun isSurroundEncoding(encoding: Int): Boolean =
         SURROUND_ENCODING_LABELS.any { it.first == encoding }
@@ -552,16 +568,22 @@ object AudioSpecCollector {
         )
     }
 
-    private fun resolveActivePcmLabel(context: Context, snapshot: AudioSnapshot): String {
+    internal data class ActivePcmChannelInfo(val maxChannels: Int?, val channelMasks: Set<Int>)
+
+    internal fun resolveActivePcmChannelInfo(snapshot: AudioSnapshot): ActivePcmChannelInfo {
         val activeRoutes = snapshot.connectedOutputs.filter { it.isActive }
-        if (activeRoutes.isEmpty()) return context.getString(R.string.audio_pcm_only)
+        if (activeRoutes.isEmpty()) return ActivePcmChannelInfo(null, emptySet())
+        val maxChannels = maxOfNullable(
+            activeRoutes.flatMap { it.pcmChannelCounts }.maxOrNull(),
+            snapshot.directPcmMaxChannels,
+        )
+        val masks = activeRoutes.flatMap { it.pcmChannelMasks }.toSet() + snapshot.directPcmChannelMasks
+        return ActivePcmChannelInfo(maxChannels, masks)
+    }
 
-        val activeMaxChannels = maxOfNullable(
-            activeRoutes.flatMap { it.channelCounts }.maxOrNull(),
-            snapshot.directMaxChannels,
-        ) ?: return context.getString(R.string.audio_pcm_only)
-
-        val activeMasks = activeRoutes.flatMap { it.channelMasks }.toSet() + snapshot.directChannelMasks
+    private fun resolveActivePcmLabel(context: Context, snapshot: AudioSnapshot): String {
+        val (activeMaxChannels, activeMasks) = resolveActivePcmChannelInfo(snapshot)
+        if (activeMaxChannels == null) return context.getString(R.string.audio_pcm_only)
         val layoutOrCount = resolveSurroundLayout(activeMasks, activeMaxChannels)
             ?: context.getString(R.string.audio_channels_count, activeMaxChannels)
         return when {

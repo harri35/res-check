@@ -40,6 +40,8 @@ internal object AudioPlatformProbe {
         val sampleRatesHz: Set<Int> = emptySet(),
         val channelCounts: Set<Int> = emptySet(),
         val channelMasks: Set<Int> = emptySet(),
+        val pcmChannelCounts: Set<Int> = emptySet(),
+        val pcmChannelMasks: Set<Int> = emptySet(),
     )
 
     internal enum class DirectPlaybackClassification {
@@ -111,6 +113,8 @@ internal object AudioPlatformProbe {
             directMaxChannels = directResult.maxChannels,
             directMaxSampleRateHz = directResult.maxSampleRateHz,
             directChannelMasks = directResult.channelMasks,
+            directPcmMaxChannels = directResult.pcmMaxChannels,
+            directPcmChannelMasks = directResult.pcmChannelMasks,
             spatializer = spatializerInfo,
             nativeSampleRateHz = nativeSampleRateHz,
             framesPerBuffer = framesPerBuffer,
@@ -148,6 +152,8 @@ internal object AudioPlatformProbe {
                     sampleRatesHz = extractDeviceSampleRates(device),
                     channelCounts = extractDeviceChannelCounts(device),
                     channelMasks = extractDeviceChannelMasks(device),
+                    pcmChannelCounts = extractDevicePcmChannelCounts(device),
+                    pcmChannelMasks = extractDevicePcmChannelMasks(device),
                 )
             }
         }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDevices failed") }
@@ -178,6 +184,8 @@ internal object AudioPlatformProbe {
             acc.sampleRatesHz.addAll(device.sampleRatesHz)
             acc.channelCounts.addAll(device.channelCounts)
             acc.channelMasks.addAll(device.channelMasks)
+            acc.pcmChannelCounts.addAll(device.pcmChannelCounts)
+            acc.pcmChannelMasks.addAll(device.pcmChannelMasks)
         }
 
         return byId.values
@@ -263,6 +271,38 @@ internal object AudioPlatformProbe {
     private fun extractProfilePositionalMasks(profile: AudioProfile): List<Int> =
         profile.channelMasks.filter { it >= MIN_POSITIONAL_CHANNEL_MASK }
 
+    private fun extractDevicePcmChannelCounts(device: AudioDeviceInfo): Set<Int> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val profiles = runCatching { device.audioProfiles }.getOrDefault(emptyList())
+            if (profiles.isNotEmpty()) {
+                return profiles
+                    .filter { AudioSpecCollector.isPcmEncoding(it.format) }
+                    .flatMap { extractProfileChannelCounts(it) }
+                    .toSet()
+            }
+        }
+        val legacyEncodings = runCatching { device.encodings.toList() }.getOrDefault(emptyList())
+        if (legacyEncodings.any { !AudioSpecCollector.isPcmEncoding(it) }) return emptySet()
+        return runCatching { device.channelCounts.filter { it > 0 }.toSet() }.getOrDefault(emptySet())
+    }
+
+    private fun extractDevicePcmChannelMasks(device: AudioDeviceInfo): Set<Int> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val profiles = runCatching { device.audioProfiles }.getOrDefault(emptyList())
+            if (profiles.isNotEmpty()) {
+                return profiles
+                    .filter { AudioSpecCollector.isPcmEncoding(it.format) }
+                    .flatMap { extractProfilePositionalMasks(it) }
+                    .toSet()
+            }
+        }
+        val legacyEncodings = runCatching { device.encodings.toList() }.getOrDefault(emptyList())
+        if (legacyEncodings.any { !AudioSpecCollector.isPcmEncoding(it) }) return emptySet()
+        return runCatching {
+            device.channelMasks.filter { it >= MIN_POSITIONAL_CHANNEL_MASK }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
     private data class DirectProbeResult(
         val bitstreamEncodings: Set<Int> = emptySet(),
         val offloadEncodings: Set<Int> = emptySet(),
@@ -271,6 +311,8 @@ internal object AudioPlatformProbe {
         val maxChannels: Int? = null,
         val maxSampleRateHz: Int? = null,
         val channelMasks: Set<Int> = emptySet(),
+        val pcmMaxChannels: Int? = null,
+        val pcmChannelMasks: Set<Int> = emptySet(),
     )
 
     private fun probeDirectCapabilities(audioManager: AudioManager): DirectProbeResult = when {
@@ -296,46 +338,65 @@ internal object AudioPlatformProbe {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun probeDirectProfilesApi33(audioManager: AudioManager): DirectProbeResult = runCatching {
         val profiles = audioManager.getDirectProfilesForAttributes(MEDIA_ATTRIBUTES)
-        val bitstreamEncodings = LinkedHashSet<Int>()
-        val offloadEncodings = LinkedHashSet<Int>()
-        val directPcmEncodings = LinkedHashSet<Int>()
-        val directChannelMasks = LinkedHashSet<Int>()
-        var maxChannels: Int? = null
-        var maxRate: Int? = null
-
+        val acc = DirectProbeAccumulator()
         for (profile in profiles) {
             val formatCode = profile.format
             if (formatCode == AudioFormat.ENCODING_INVALID) continue
             val support = queryProfileDirectPlaybackSupport(profile)
-            val isBitstreamSupported = (support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0
+            acc.recordEncoding(formatCode, classifyDirectSupport(formatCode, support))
+            if ((support and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED) != 0) {
+                acc.recordBitstreamMetrics(
+                    formatCode = formatCode,
+                    maxRate = profile.sampleRates.maxOrNull()?.takeIf { it > 0 },
+                    maxChannels = extractProfileChannelCounts(profile).maxOrNull(),
+                    masks = extractProfilePositionalMasks(profile),
+                )
+            }
+        }
+        acc.toResult()
+    }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDirectProfilesForAttributes failed") }
+        .getOrDefault(DirectProbeResult())
 
-            when (classifyDirectSupport(formatCode, support)) {
+    private class DirectProbeAccumulator {
+        private val bitstreamEncodings = LinkedHashSet<Int>()
+        private val offloadEncodings = LinkedHashSet<Int>()
+        private val directPcmEncodings = LinkedHashSet<Int>()
+        private val channelMasks = LinkedHashSet<Int>()
+        private val pcmChannelMasks = LinkedHashSet<Int>()
+        private var maxChannels: Int? = null
+        private var maxRate: Int? = null
+        private var pcmMaxChannels: Int? = null
+
+        fun recordEncoding(formatCode: Int, classification: DirectPlaybackClassification) {
+            when (classification) {
                 DirectPlaybackClassification.BITSTREAM_SURROUND -> bitstreamEncodings.add(formatCode)
                 DirectPlaybackClassification.DIRECT_PCM -> directPcmEncodings.add(formatCode)
                 DirectPlaybackClassification.OFFLOAD_ONLY -> offloadEncodings.add(formatCode)
                 DirectPlaybackClassification.NONE -> Unit
             }
+        }
 
-            if (isBitstreamSupported) {
-                profile.sampleRates.maxOrNull()?.takeIf { it > 0 }?.let { rate ->
-                    maxRate = maxOf(maxRate ?: rate, rate)
-                }
-                extractProfileChannelCounts(profile).maxOrNull()?.let { ch ->
-                    maxChannels = maxOf(maxChannels ?: ch, ch)
-                }
-                directChannelMasks.addAll(extractProfilePositionalMasks(profile))
+        fun recordBitstreamMetrics(formatCode: Int, maxRate: Int?, maxChannels: Int?, masks: List<Int>) {
+            maxRate?.let { this.maxRate = maxOf(this.maxRate ?: it, it) }
+            maxChannels?.let { this.maxChannels = maxOf(this.maxChannels ?: it, it) }
+            channelMasks.addAll(masks)
+            if (AudioSpecCollector.isPcmEncoding(formatCode)) {
+                maxChannels?.let { pcmMaxChannels = maxOf(pcmMaxChannels ?: it, it) }
+                pcmChannelMasks.addAll(masks)
             }
         }
-        DirectProbeResult(
+
+        fun toResult(): DirectProbeResult = DirectProbeResult(
             bitstreamEncodings = bitstreamEncodings,
             offloadEncodings = offloadEncodings,
             directPcmEncodings = directPcmEncodings,
             maxChannels = maxChannels,
             maxSampleRateHz = maxRate,
-            channelMasks = directChannelMasks,
+            channelMasks = channelMasks,
+            pcmMaxChannels = pcmMaxChannels,
+            pcmChannelMasks = pcmChannelMasks,
         )
-    }.onFailure { Timber.w(it, "AudioPlatformProbe -> getDirectProfilesForAttributes failed") }
-        .getOrDefault(DirectProbeResult())
+    }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun queryProfileDirectPlaybackSupport(profile: AudioProfile): Int {
@@ -499,6 +560,8 @@ internal object AudioPlatformProbe {
         val sampleRatesHz: MutableSet<Int> = LinkedHashSet()
         val channelCounts: MutableSet<Int> = LinkedHashSet()
         val channelMasks: MutableSet<Int> = LinkedHashSet()
+        val pcmChannelCounts: MutableSet<Int> = LinkedHashSet()
+        val pcmChannelMasks: MutableSet<Int> = LinkedHashSet()
 
         fun toRawRoute(): RawAudioOutputRoute = RawAudioOutputRoute(
             routeType = routeType,
@@ -508,6 +571,8 @@ internal object AudioPlatformProbe {
             sampleRatesHz = sampleRatesHz.toSet(),
             channelCounts = channelCounts.toSet(),
             channelMasks = channelMasks.toSet(),
+            pcmChannelCounts = pcmChannelCounts.toSet(),
+            pcmChannelMasks = pcmChannelMasks.toSet(),
         )
     }
 }

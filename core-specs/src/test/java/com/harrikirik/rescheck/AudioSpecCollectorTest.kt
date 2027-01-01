@@ -394,6 +394,63 @@ class AudioSpecCollectorTest {
     }
 
     @Test
+    fun resolveActivePcmChannelInfo_excludesCompressedOffloadChannelsAndMasks() {
+        assertTrue(AudioSpecCollector.isPcmEncoding(AudioFormat.ENCODING_PCM_16BIT))
+        assertTrue(AudioSpecCollector.isPcmEncoding(AudioFormat.ENCODING_PCM_FLOAT))
+        assertFalse(AudioSpecCollector.isPcmEncoding(AudioFormat.ENCODING_E_AC3))
+        assertFalse(AudioSpecCollector.isPcmEncoding(AudioFormat.ENCODING_AAC_LC))
+
+        val speakerWith51Offload = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.BUILTIN_SPEAKER,
+                    isActive = true,
+                    encodings = setOf(AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_E_AC3),
+                    channelCounts = setOf(2, 6),
+                    channelMasks = setOf(AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.CHANNEL_OUT_5POINT1),
+                    pcmChannelCounts = setOf(2),
+                    pcmChannelMasks = setOf(AudioFormat.CHANNEL_OUT_STEREO),
+                ),
+            ),
+            directMaxChannels = 6,
+            directChannelMasks = setOf(AudioFormat.CHANNEL_OUT_5POINT1),
+        )
+        val speakerPcmInfo = AudioSpecCollector.resolveActivePcmChannelInfo(speakerWith51Offload)
+        assertEquals(2, speakerPcmInfo.maxChannels)
+        assertEquals(setOf(AudioFormat.CHANNEL_OUT_STEREO), speakerPcmInfo.channelMasks)
+
+        val unknownPcmChannels = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI,
+                    isActive = true,
+                    channelCounts = setOf(6),
+                    channelMasks = setOf(AudioFormat.CHANNEL_OUT_5POINT1),
+                ),
+            ),
+            directMaxChannels = 6,
+        )
+        assertNull(AudioSpecCollector.resolveActivePcmChannelInfo(unknownPcmChannels).maxChannels)
+
+        val hdmiMultichannelPcm = AudioSnapshot(
+            isActiveRoutingKnown = true,
+            connectedOutputs = listOf(
+                RawAudioOutputRoute(
+                    routeType = AudioRouteType.HDMI_EARC,
+                    isActive = true,
+                    pcmChannelCounts = setOf(2, 8),
+                    pcmChannelMasks = setOf(AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.CHANNEL_OUT_5POINT1POINT2),
+                ),
+            ),
+        )
+        val hdmiPcmInfo = AudioSpecCollector.resolveActivePcmChannelInfo(hdmiMultichannelPcm)
+        assertEquals(8, hdmiPcmInfo.maxChannels)
+        assertEquals("5.1.2", AudioSpecCollector.resolveSurroundLayout(hdmiPcmInfo.channelMasks, hdmiPcmInfo.maxChannels))
+    }
+
+    @Test
     fun resolveHighlights_audioSurroundSpatialAndProAudioFollowPriorityOrder() {
         val surroundEntry = entry("audio_surround_formats").copy(
             audioDetail = AudioDetail(
