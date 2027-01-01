@@ -51,6 +51,7 @@ import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OpenOnPhoneDialog
 import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
+import androidx.wear.compose.material3.OutlinedCard
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -651,8 +652,12 @@ private fun TransformingLazyColumnItemScope.WearDetailInfoCard(
 }
 
 @Composable
-fun WearHighlightsScreen(uiState: WearUiState) {
-    val columnState = rememberTransformingLazyColumnState()
+fun WearHighlightsScreen(
+    uiState: WearUiState,
+    versionName: String = BuildConfig.VERSION_NAME,
+    initialAnchorItemIndex: Int = -1,
+) {
+    val columnState = rememberTransformingLazyColumnState(initialAnchorItemIndex = initialAnchorItemIndex)
     val transformationSpec = rememberTransformationSpec()
     val scrollCaptureInProgress = LocalScrollCaptureInProgress.current
 
@@ -684,17 +689,33 @@ fun WearHighlightsScreen(uiState: WearUiState) {
                 WearHighlightCard(highlight = highlight, transformationSpec = transformationSpec)
             }
             item(key = "app_version") {
-                Text(
-                    text = stringResource(CoreR.string.app_version_full, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
+                WearAppVersionCard(
+                    versionText = stringResource(CoreR.string.app_version_full, versionName),
+                    transformationSpec = transformationSpec,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.WearAppVersionCard(
+    versionText: String,
+    transformationSpec: TransformationSpec,
+) {
+    OutlinedCard(
+        modifier = cardListModifier(transformationSpec),
+        transformation = SurfaceTransformation(transformationSpec),
+    ) {
+        Text(
+            text = versionText,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

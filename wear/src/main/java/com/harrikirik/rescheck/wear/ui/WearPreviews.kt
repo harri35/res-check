@@ -226,6 +226,23 @@ fun WearHighlightsPreview() {
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
+@Composable
+fun WearHighlightsVersionFooterPreview() {
+    val state = sampleWearUiState()
+    val lastIndex = 1 + (if (state.highlights.funFact != null) 1 else 0) + state.highlights.highlights.size
+    ResCheckWearTheme(useDynamicColor = false) {
+        AppScaffold(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            WearHighlightsScreen(
+                uiState = state,
+                versionName = "5.2.0-development-debug",
+                initialAnchorItemIndex = lastIndex,
+            )
+        }
+    }
+}
+
+@WearPreviewDevices
 @Composable
 fun WearRoundGridInspectorPreview() {
     ResCheckWearTheme(useDynamicColor = false) {
